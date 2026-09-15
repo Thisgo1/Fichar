@@ -1,7 +1,6 @@
 import { createApp } from './app';
+import { env } from './config/env';
 
-const port = Number(process.env.PORT ?? 3000);
-
-createApp().listen(port, () => {
-  console.log(`Servidor rodando na porta ${port}`);
+createApp().listen(env.port, () => {
+  console.log(`Servidor rodando na porta ${env.port}`);
 });
