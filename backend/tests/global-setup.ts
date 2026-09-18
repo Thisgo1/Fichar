@@ -6,8 +6,7 @@ const testDbPath = path.join(__dirname, '..', 'prisma', 'test.db');
 
 export default function setup(): void {
   fs.rmSync(testDbPath, { force: true });
-  execSync('npx prisma db push --skip-generate', {
-    env: { ...process.env, DATABASE_URL: 'file:./test.db' },
-    stdio: 'ignore',
-  });
+  const env = { ...process.env, DATABASE_URL: 'file:./test.db' };
+  execSync('npx prisma db push --skip-generate', { env, stdio: 'ignore' });
+  execSync('npx prisma db seed', { env, stdio: 'ignore' });
 }
