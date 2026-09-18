@@ -1,46 +1,23 @@
-"use client"
-
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
-import {
-  ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart"
-
-const chartData = [
-  { tick: 1, value: 10 },
-  { tick: 2, value: 10 }, // Valor repetido = Reta
-  { tick: 3, value: 10 }, // Valor repetido = Reta
-  { tick: 4, value: 25 }, // Começa a subir
-  { tick: 5, value: 60 },
-  { tick: 6, value: 150 },
-]
-
-const chartConfig = {
-  value: {
-    label: "Crescimento",
-    color: "var(--primary)",
-  },
-} satisfies ChartConfig
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './auth/auth-context'
+import { ProtectedRoute } from './components/protected-route'
+import { HomePage } from './pages/home-page'
+import { LoginPage } from './pages/login-page'
+import { RegisterPage } from './pages/register-page'
 
 export default function App() {
   return (
-    <div className="p-8">
-      <ChartContainer config={chartConfig} className="h-[300px] w-full">
-        <AreaChart data={chartData}>
-          <CartesianGrid vertical={false} />
-          <XAxis dataKey="tick" />
-          <ChartTooltip content={<ChartTooltipContent />} />
-          <Area
-            dataKey="value"
-            type="monotone" // <--- Isso cria a curva suave
-            stroke="hsl(var(--primary))"
-            fill="hsl(var(--primary))"
-            fillOpacity={0.2}
-          />
-        </AreaChart>
-      </ChartContainer>
-    </div>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<HomePage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   )
 }
