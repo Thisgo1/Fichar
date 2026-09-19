@@ -37,7 +37,7 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
     throw new AppError(409, 'Email já cadastrado');
   }
 
-  const passwordHash = await bcrypt.hash(input.password, 10);
+  const passwordHash = await bcrypt.hash(input.password, env.bcryptRounds);
   const user = await createUser({ name: input.name, email: input.email, passwordHash });
 
   return { user: toPublicUser(user), token: signToken(user.id) };

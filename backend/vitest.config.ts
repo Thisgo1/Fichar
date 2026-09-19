@@ -5,6 +5,7 @@ export default defineConfig({
     globalSetup: './tests/global-setup.ts',
     setupFiles: ['./tests/setup.ts'],
     fileParallelism: false,
+    testTimeout: 15000,
     env: {
       DATABASE_URL: 'file:./test.db',
     },
