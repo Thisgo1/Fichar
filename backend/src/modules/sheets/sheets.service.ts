@@ -14,6 +14,7 @@ export interface SheetDto {
   name: string;
   templateId: string;
   values: Record<string, unknown>;
+  owner: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,12 +31,14 @@ function validateValues(system: string, values: unknown): void {
 
 function toSheetDto(
   sheet: Pick<CharacterSheet, 'id' | 'name' | 'templateId' | 'values' | 'createdAt' | 'updatedAt'>,
+  owner = true,
 ): SheetDto {
   return {
     id: sheet.id,
     name: sheet.name,
     templateId: sheet.templateId,
     values: JSON.parse(sheet.values) as Record<string, unknown>,
+    owner,
     createdAt: sheet.createdAt,
     updatedAt: sheet.updatedAt,
   };
@@ -68,7 +71,7 @@ export async function listSheets(userId: string): Promise<SheetDto[]> {
     where: { userId },
     orderBy: { createdAt: 'desc' },
   });
-  return sheets.map(toSheetDto);
+  return sheets.map((sheet) => toSheetDto(sheet));
 }
 
 async function findOwnedSheet(userId: string, id: string): Promise<CharacterSheet & { template: SheetTemplate }> {
@@ -82,9 +85,30 @@ async function findOwnedSheet(userId: string, id: string): Promise<CharacterShee
   return sheet;
 }
 
+async function sharesMesaWithSheet(sheetId: string, userId: string): Promise<boolean> {
+  const membro = await prisma.membro.findFirst({
+    where: {
+      sheetId,
+      mesa: {
+        OR: [{ ownerId: userId }, { members: { some: { userId } } }],
+      },
+    },
+  });
+  return membro !== null;
+}
+
 export async function getSheet(userId: string, id: string): Promise<SheetDto> {
-  const sheet = await findOwnedSheet(userId, id);
-  return toSheetDto(sheet);
+  const sheet = await prisma.characterSheet.findUnique({ where: { id } });
+  if (!sheet) {
+    throw new AppError(404, 'Ficha não encontrada');
+  }
+
+  const isOwner = sheet.userId === userId;
+  if (!isOwner && !(await sharesMesaWithSheet(sheet.id, userId))) {
+    throw new AppError(404, 'Ficha não encontrada');
+  }
+
+  return toSheetDto(sheet, isOwner);
 }
 
 export async function updateSheet(
