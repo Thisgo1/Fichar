@@ -21,6 +21,7 @@ const TABS: Array<{ value: 'TODAS' | SheetKind; label: string }> = [
   { value: 'NPC', label: 'NPCs' },
   { value: 'ITEM', label: 'Itens' },
   { value: 'FAMILIAR', label: 'Familiares' },
+  { value: 'MAGIA', label: 'Magias' },
 ]
 
 export function SheetsPage() {

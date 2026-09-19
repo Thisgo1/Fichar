@@ -54,6 +54,62 @@ describe('SheetForm', () => {
     })
   })
 
+  it('checkbox e checklist: renderiza e envia boolean e array', async () => {
+    const onSubmit = vi.fn()
+    const template = {
+      ...dnd5eTemplate,
+      fields: {
+        sections: [
+          {
+            key: 's',
+            label: 'Seção',
+            fields: [
+              { key: 'ritual', label: 'Pode ser Ritual', type: 'checkbox' as const },
+              { key: 'components', label: 'Componentes', type: 'checklist' as const, options: ['V', 'S', 'M'] },
+            ],
+          },
+        ],
+      },
+    }
+    render(<SheetForm template={template} onSubmit={onSubmit} />)
+
+    await userEvent.click(screen.getByLabelText('Pode ser Ritual'))
+    await userEvent.click(screen.getByLabelText('Componentes: V'))
+    await userEvent.click(screen.getByLabelText('Componentes: M'))
+    await userEvent.type(screen.getByLabelText(/^Nome do personagem/), 'Detectar Magia')
+    await userEvent.click(screen.getByRole('button', { name: /salvar ficha/i }))
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: 'Detectar Magia',
+      values: { ritual: true, components: ['V', 'M'] },
+    })
+  })
+
+  it('checkbox desmarcado envia false e checklist vazio é omitido', async () => {
+    const onSubmit = vi.fn()
+    const template = {
+      ...dnd5eTemplate,
+      fields: {
+        sections: [
+          {
+            key: 's',
+            label: 'Seção',
+            fields: [
+              { key: 'ritual', label: 'Pode ser Ritual', type: 'checkbox' as const },
+              { key: 'components', label: 'Componentes', type: 'checklist' as const, options: ['V', 'S', 'M'] },
+            ],
+          },
+        ],
+      },
+    }
+    render(<SheetForm template={template} onSubmit={onSubmit} />)
+
+    await userEvent.type(screen.getByLabelText(/^Nome do personagem/), 'X')
+    await userEvent.click(screen.getByRole('button', { name: /salvar ficha/i }))
+
+    expect(onSubmit).toHaveBeenCalledWith({ name: 'X', values: { ritual: false } })
+  })
+
   it('renderiza select com opções do template', async () => {
     const onSubmit = vi.fn()
     const templateWithSelect = {

@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 function displayValue(value: unknown): string {
   if (value === undefined || value === null || value === '') return '—'
+  if (typeof value === 'boolean') return value ? 'Sim' : 'Não'
+  if (Array.isArray(value)) return value.length ? value.join(', ') : '—'
   return String(value)
 }
 

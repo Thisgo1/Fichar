@@ -1,4 +1,4 @@
-export type SheetKind = 'PERSONAGEM' | 'MONSTRO' | 'NPC' | 'ITEM' | 'FAMILIAR'
+export type SheetKind = 'PERSONAGEM' | 'MONSTRO' | 'NPC' | 'ITEM' | 'FAMILIAR' | 'MAGIA'
 
 export const SHEET_KIND_LABELS: Record<SheetKind, string> = {
   PERSONAGEM: 'Personagem',
@@ -6,12 +6,13 @@ export const SHEET_KIND_LABELS: Record<SheetKind, string> = {
   NPC: 'NPC',
   ITEM: 'Item',
   FAMILIAR: 'Familiar',
+  MAGIA: 'Magia',
 }
 
 export interface TemplateField {
   key: string
   label: string
-  type: 'text' | 'number' | 'textarea' | 'select'
+  type: 'text' | 'number' | 'textarea' | 'select' | 'checkbox' | 'checklist'
   required?: boolean
   min?: number
   max?: number

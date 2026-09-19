@@ -35,6 +35,49 @@ function FieldInput({
   const id = `field-${field.key}`
   const common = { id, value, onChange: (e: { target: { value: string } }) => onChange(e.target.value) }
 
+  if (field.type === 'checkbox') {
+    return (
+      <input
+        id={id}
+        type="checkbox"
+        className="h-4 w-4 accent-primary"
+        checked={value === 'true'}
+        onChange={(e) => onChange(e.target.checked ? 'true' : '')}
+      />
+    )
+  }
+
+  if (field.type === 'checklist') {
+    const selected = value ? value.split(',') : []
+    return (
+      <div className="flex flex-wrap gap-3" role="group" aria-label={field.label}>
+        {(field.options ?? []).map((option) => {
+          const optionId = `field-${field.key}-${option}`
+          return (
+            <div key={option} className="flex items-center gap-1">
+              <input
+                id={optionId}
+                type="checkbox"
+                aria-label={`${field.label}: ${option}`}
+                className="h-4 w-4 accent-primary"
+                checked={selected.includes(option)}
+                onChange={(e) => {
+                  const next = e.target.checked
+                    ? [...selected, option]
+                    : selected.filter((o) => o !== option)
+                  onChange(next.join(','))
+                }}
+              />
+              <Label htmlFor={optionId} className="font-normal">
+                {option}
+              </Label>
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+
   if (field.type === 'textarea') {
     return (
       <textarea
@@ -93,6 +136,15 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
     for (const section of template.fields.sections) {
       for (const field of section.fields) {
         const raw = values[field.key]
+        if (field.type === 'checkbox') {
+          result[field.key] = raw === 'true'
+          continue
+        }
+        if (field.type === 'checklist') {
+          const arr = raw ? raw.split(',').filter(Boolean) : []
+          if (arr.length > 0) result[field.key] = arr
+          continue
+        }
         if (raw === '' || raw === undefined) continue
         result[field.key] = field.type === 'number' ? Number(raw) : raw
       }
