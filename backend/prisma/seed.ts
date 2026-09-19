@@ -3,6 +3,7 @@ import {
   dnd5eTemplateSections,
   dnd5eEstatBlockSections,
   dnd5eItemSections,
+  dnd5eMagiaSections,
 } from '../src/modules/templates/template-5e';
 import type { TemplateSection } from '../src/modules/templates/template-5e';
 
@@ -16,6 +17,7 @@ const templates: Array<{ kind: string; name: string; sections: TemplateSection[]
   { kind: 'NPC', name: 'NPC D&D 5e', sections: dnd5eEstatBlockSections },
   { kind: 'FAMILIAR', name: 'Familiar D&D 5e', sections: dnd5eEstatBlockSections },
   { kind: 'ITEM', name: 'Item D&D 5e', sections: dnd5eItemSections },
+  { kind: 'MAGIA', name: 'Magia D&D 5e', sections: dnd5eMagiaSections },
 ];
 
 async function main(): Promise<void> {

@@ -1,7 +1,7 @@
 export interface TemplateField {
   key: string;
   label: string;
-  type: 'text' | 'number' | 'textarea' | 'select';
+  type: 'text' | 'number' | 'textarea' | 'select' | 'checkbox' | 'checklist';
   required?: boolean;
   min?: number;
   max?: number;
@@ -184,7 +184,7 @@ export const dnd5eItemSections: TemplateSection[] = [
         type: 'select',
         options: ['Nenhum', 'Comum', 'Incomum', 'Raro', 'Muito Raro', 'Lendário', 'Artefato'],
       },
-      { key: 'attunement', label: 'Sintonização', type: 'select', options: ['Não', 'Sim'] },
+      { key: 'attunement', label: 'Requer Sintonização', type: 'checkbox' },
       { key: 'quantity', label: 'Quantidade', type: 'number', min: 0 },
       { key: 'value', label: 'Valor (PO)', type: 'number', min: 0 },
       { key: 'weight', label: 'Peso (lb)', type: 'number', min: 0 },
@@ -196,6 +196,42 @@ export const dnd5eItemSections: TemplateSection[] = [
     fields: [
       { key: 'properties', label: 'Propriedades', type: 'textarea' },
       { key: 'notes', label: 'Notas', type: 'textarea' },
+    ],
+  },
+];
+
+const escolas = [
+  'Abjuração',
+  'Adivinhação',
+  'Conjuração',
+  'Divinação',
+  'Encantamento',
+  'Evocação',
+  'Ilusão',
+  'Necromancia',
+  'Transmutação',
+];
+
+export const dnd5eMagiaSections: TemplateSection[] = [
+  {
+    key: 'caster',
+    label: 'Lançamento',
+    fields: [
+      { key: 'level', label: 'Nível', type: 'number', required: true, min: 0, max: 9 },
+      { key: 'school', label: 'Escola', type: 'select', options: escolas, required: true },
+      { key: 'castingTime', label: 'Tempo de Lançamento', type: 'text' },
+      { key: 'rangeArea', label: 'Alcance/Área', type: 'text' },
+      { key: 'duration', label: 'Duração', type: 'text' },
+      { key: 'components', label: 'Componentes', type: 'checklist', options: ['V', 'S', 'M'], required: true },
+      { key: 'ritual', label: 'Pode ser Ritual', type: 'checkbox' },
+    ],
+  },
+  {
+    key: 'corpo',
+    label: 'Corpo',
+    fields: [
+      { key: 'classes', label: 'Classes', type: 'text' },
+      { key: 'description', label: 'Descrição', type: 'textarea' },
     ],
   },
 ];

@@ -201,11 +201,11 @@ export async function joinMesa(mesaId: string, userId: string, input: JoinMesaIn
     throw new AppError(404, 'Ficha não encontrada');
   }
 
-  if (sheet.kind === 'MONSTRO' || sheet.kind === 'ITEM' || sheet.kind === 'FAMILIAR') {
-    throw new AppError(400, 'Esta ficha não pode entrar em uma mesa como membro');
-  }
   if (sheet.kind === 'NPC' && !isOwner) {
     throw new AppError(400, 'Apenas o mestre pode entrar na mesa com um NPC');
+  }
+  if (sheet.kind !== 'PERSONAGEM' && sheet.kind !== 'NPC') {
+    throw new AppError(400, 'Esta ficha não pode entrar em uma mesa como membro');
   }
 
   try {

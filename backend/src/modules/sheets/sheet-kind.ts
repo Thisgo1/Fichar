@@ -1,4 +1,4 @@
-export const SHEET_KINDS = ['PERSONAGEM', 'MONSTRO', 'NPC', 'ITEM', 'FAMILIAR'] as const;
+export const SHEET_KINDS = ['PERSONAGEM', 'MONSTRO', 'NPC', 'ITEM', 'FAMILIAR', 'MAGIA'] as const;
 
 export type SheetKind = (typeof SHEET_KINDS)[number];
 

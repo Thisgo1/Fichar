@@ -28,7 +28,7 @@ export const dnd5eEstatBlockSchema = z.object({
 export const dnd5eItemSchema = z.object({
   itemType: z.string().optional(),
   rarity: z.string().optional(),
-  attunement: z.string().optional(),
+  attunement: z.boolean().optional(),
   quantity: z.number().int().min(0).optional(),
   value: z.number().int().min(0).optional(),
   weight: z.number().int().min(0).optional(),
@@ -36,5 +36,20 @@ export const dnd5eItemSchema = z.object({
   notes: z.string().optional(),
 });
 
+const COMPONENTES = ['V', 'S', 'M'] as const;
+
+export const dnd5eMagiaSchema = z.object({
+  level: z.number().int().min(0).max(9),
+  school: z.string().min(1),
+  castingTime: z.string().optional(),
+  rangeArea: z.string().optional(),
+  duration: z.string().optional(),
+  components: z.array(z.enum(COMPONENTES)).min(0),
+  ritual: z.boolean().optional(),
+  classes: z.string().optional(),
+  description: z.string().optional(),
+});
+
 export type Dnd5eEstatBlock = z.infer<typeof dnd5eEstatBlockSchema>;
 export type Dnd5eItem = z.infer<typeof dnd5eItemSchema>;
+export type Dnd5eMagia = z.infer<typeof dnd5eMagiaSchema>;

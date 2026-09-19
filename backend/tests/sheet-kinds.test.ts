@@ -55,7 +55,7 @@ describe('templates por kind', () => {
 
     expect(response.status).toBe(200);
     const kinds = response.body.map((t: { kind: string }) => t.kind).sort();
-    expect(kinds).toEqual(['FAMILIAR', 'ITEM', 'MONSTRO', 'NPC', 'PERSONAGEM']);
+    expect(kinds).toEqual(['FAMILIAR', 'ITEM', 'MAGIA', 'MONSTRO', 'NPC', 'PERSONAGEM']);
     for (const t of response.body) {
       expect(t.system).toBe('D&D 5e');
     }

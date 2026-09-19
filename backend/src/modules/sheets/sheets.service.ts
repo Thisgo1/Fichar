@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { AppError } from '../../errors/app-error';
 import { dnd5eValuesSchema } from './sheet-values-5e';
-import { dnd5eEstatBlockSchema, dnd5eItemSchema } from './sheet-values-5e-arsenal';
+import { dnd5eEstatBlockSchema, dnd5eItemSchema, dnd5eMagiaSchema } from './sheet-values-5e-arsenal';
 import type { SheetKind } from './sheet-kind';
 import type { CreateSheetInput, UpdateSheetInput } from './sheets.schemas';
 
@@ -13,6 +13,7 @@ const validators: Record<string, z.ZodType> = {
   'D&D 5e:NPC': dnd5eEstatBlockSchema,
   'D&D 5e:FAMILIAR': dnd5eEstatBlockSchema,
   'D&D 5e:ITEM': dnd5eItemSchema,
+  'D&D 5e:MAGIA': dnd5eMagiaSchema,
 };
 
 export interface SheetDto {
