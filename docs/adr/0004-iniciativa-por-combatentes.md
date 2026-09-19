@@ -1,0 +1,3 @@
+# Iniciativa por linhas de Combatente, sem entidade Combate
+
+A Iniciativa poderia listar apenas Membros (monstros ficariam no papel, e a entidade Combate chegaria pronta na V2), ou exigir que monstro na mesa fosse Membro (inflando o modelo de mesa/posse). Decidimos linhas genéricas de **Combatente** já no v1: Membros e Familiares são combatentes-natos, e o Mestre pode posicionar fichas de Monstro na Iniciativa sem torná-los Membros — assim o rastreamento de turno funciona numa mesa real desde o início. Não criamos entidade Combate/Encontro: histórico por combate, loot de encontro e afins ficam para a V2, que poderá envolver as mesmas linhas de Combatente sem reconstruí-las.

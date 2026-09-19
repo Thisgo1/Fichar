@@ -27,7 +27,7 @@ Ficha de objeto de jogo (arma, poção, relíquia).
 _Avoid_: objeto, equipamento
 
 **Familiar**:
-Ficha de companheiro vinculada a um Personagem específico.
+Ficha de companheiro vinculada a um Personagem específico; na Mesa entra com o dono e tem HP Atual próprio.
 _Avoid_: pet, mascote
 
 **Template**:
@@ -63,8 +63,12 @@ Pontos de vida de um Membro naquela Mesa; pertence à Mesa, não à Ficha.
 _Avoid_: vida, hit points
 
 **Iniciativa**:
-Ordem de turno corrente da Mesa, administrada pelo Mestre e visível a todos.
+Ordem de turno corrente da Mesa, com rodada e turno atual, administrada pelo Mestre e visível a todos.
 _Avoid_: ordem de combate
+
+**Combatente**:
+O que ocupa uma linha na Iniciativa: um Membro, um Familiar ou um Monstro posicionado pelo Mestre.
+_Avoid_: unidade, token, participante de combate
 
 **Descanso**:
 Ação na Mesa que restaura HP conforme as regras do sistema em uso (no D&D 5e, curto ou longo).
