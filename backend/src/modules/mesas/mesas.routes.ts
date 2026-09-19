@@ -37,7 +37,7 @@ mesasRouter.get(
   authGuard,
   async (req, res, next) => {
     try {
-      res.json(await mesasService.getConvitePreview(req.params.code as string));
+      res.json(await mesasService.getConvitePreview(req.params.code as string, req.userId!));
     } catch (err) {
       next(err);
     }

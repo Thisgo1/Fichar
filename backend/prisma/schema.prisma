@@ -14,30 +14,35 @@ model User {
   passwordHash String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-  sheets       CharacterSheet[]
+  sheets       Sheet[]
   ownedMesas   Mesa[]   @relation("MesaOwner")
   memberships  Membro[]
 }
 
 model SheetTemplate {
-  id        String           @id @default(cuid())
+  id        String   @id @default(cuid())
   name      String
   system    String
+  kind      String   @default("PERSONAGEM")
   fields    String
-  createdAt DateTime         @default(now())
-  sheets    CharacterSheet[]
+  createdAt DateTime @default(now())
+  sheets    Sheet[]
 }
 
-model CharacterSheet {
-  id          String     @id @default(cuid())
+model Sheet {
+  id          String        @id @default(cuid())
+  kind        String        @default("PERSONAGEM")
   name        String
   values      String
   userId      String
-  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   templateId  String
   template    SheetTemplate @relation(fields: [templateId], references: [id])
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  parentId    String?
+  parent      Sheet?        @relation("SheetFamiliar", fields: [parentId], references: [id], onDelete: Cascade)
+  children    Sheet[]       @relation("SheetFamiliar")
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
   memberships Membro[]
 }
 
@@ -59,7 +64,7 @@ model Membro {
   userId    String
   user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   sheetId   String
-  sheet     CharacterSheet  @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  sheet     Sheet           @relation(fields: [sheetId], references: [id], onDelete: Cascade)
   createdAt DateTime        @default(now())
 
   @@unique([mesaId, userId])

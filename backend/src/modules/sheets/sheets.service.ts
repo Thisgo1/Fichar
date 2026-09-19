@@ -1,26 +1,34 @@
-import type { CharacterSheet, SheetTemplate } from '@prisma/client';
+import type { Sheet, SheetTemplate } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { AppError } from '../../errors/app-error';
 import { dnd5eValuesSchema } from './sheet-values-5e';
+import { dnd5eEstatBlockSchema, dnd5eItemSchema } from './sheet-values-5e-arsenal';
+import type { SheetKind } from './sheet-kind';
 import type { CreateSheetInput, UpdateSheetInput } from './sheets.schemas';
 
 const validators: Record<string, z.ZodType> = {
-  'D&D 5e': dnd5eValuesSchema,
+  'D&D 5e:PERSONAGEM': dnd5eValuesSchema,
+  'D&D 5e:MONSTRO': dnd5eEstatBlockSchema,
+  'D&D 5e:NPC': dnd5eEstatBlockSchema,
+  'D&D 5e:FAMILIAR': dnd5eEstatBlockSchema,
+  'D&D 5e:ITEM': dnd5eItemSchema,
 };
 
 export interface SheetDto {
   id: string;
+  kind: SheetKind;
   name: string;
   templateId: string;
+  parentId: string | null;
   values: Record<string, unknown>;
   owner: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
 
-function validateValues(system: string, values: unknown): void {
-  const validator = validators[system];
+function validateValues(system: string, kind: string, values: unknown): void {
+  const validator = validators[`${system}:${kind}`];
   if (!validator) {
     return;
   }
@@ -30,18 +38,40 @@ function validateValues(system: string, values: unknown): void {
 }
 
 function toSheetDto(
-  sheet: Pick<CharacterSheet, 'id' | 'name' | 'templateId' | 'values' | 'createdAt' | 'updatedAt'>,
+  sheet: Pick<
+    Sheet,
+    'id' | 'kind' | 'name' | 'templateId' | 'parentId' | 'values' | 'createdAt' | 'updatedAt'
+  >,
   owner = true,
 ): SheetDto {
   return {
     id: sheet.id,
+    kind: sheet.kind as SheetKind,
     name: sheet.name,
     templateId: sheet.templateId,
+    parentId: sheet.parentId,
     values: JSON.parse(sheet.values) as Record<string, unknown>,
     owner,
     createdAt: sheet.createdAt,
     updatedAt: sheet.updatedAt,
   };
+}
+
+async function validateParent(
+  userId: string,
+  parentId: string | null | undefined,
+): Promise<string | null> {
+  if (parentId === undefined || parentId === null) {
+    return null;
+  }
+  const parent = await prisma.sheet.findUnique({ where: { id: parentId } });
+  if (!parent || parent.userId !== userId) {
+    throw new AppError(404, 'Ficha pai não encontrada');
+  }
+  if (parent.kind !== 'PERSONAGEM') {
+    throw new AppError(400, 'O pai de um familiar deve ser um Personagem');
+  }
+  return parent.id;
 }
 
 export async function createSheet(userId: string, input: CreateSheetInput): Promise<SheetDto> {
@@ -52,30 +82,42 @@ export async function createSheet(userId: string, input: CreateSheetInput): Prom
     throw new AppError(400, 'Template não encontrado');
   }
 
-  validateValues(template.system, input.values);
+  const kind = template.kind as SheetKind;
+  if (kind === 'FAMILIAR') {
+    if (!input.parentId) {
+      throw new AppError(400, 'Familiar precisa apontar para um Personagem (parentId)');
+    }
+  } else if (input.parentId) {
+    throw new AppError(400, 'Apenas familiares têm ficha pai');
+  }
 
-  const sheet = await prisma.characterSheet.create({
+  validateValues(template.system, kind, input.values);
+  const parentId = await validateParent(userId, input.parentId);
+
+  const sheet = await prisma.sheet.create({
     data: {
+      kind,
       name: input.name,
       values: JSON.stringify(input.values),
       userId,
       templateId: template.id,
+      parentId,
     },
   });
 
   return toSheetDto(sheet);
 }
 
-export async function listSheets(userId: string): Promise<SheetDto[]> {
-  const sheets = await prisma.characterSheet.findMany({
-    where: { userId },
+export async function listSheets(userId: string, kind?: SheetKind): Promise<SheetDto[]> {
+  const sheets = await prisma.sheet.findMany({
+    where: { userId, ...(kind ? { kind } : {}) },
     orderBy: { createdAt: 'desc' },
   });
   return sheets.map((sheet) => toSheetDto(sheet));
 }
 
-async function findOwnedSheet(userId: string, id: string): Promise<CharacterSheet & { template: SheetTemplate }> {
-  const sheet = await prisma.characterSheet.findUnique({
+async function findOwnedSheet(userId: string, id: string): Promise<Sheet & { template: SheetTemplate }> {
+  const sheet = await prisma.sheet.findUnique({
     where: { id },
     include: { template: true },
   });
@@ -98,7 +140,7 @@ async function sharesMesaWithSheet(sheetId: string, userId: string): Promise<boo
 }
 
 export async function getSheet(userId: string, id: string): Promise<SheetDto> {
-  const sheet = await prisma.characterSheet.findUnique({ where: { id } });
+  const sheet = await prisma.sheet.findUnique({ where: { id } });
   if (!sheet) {
     throw new AppError(404, 'Ficha não encontrada');
   }
@@ -118,20 +160,26 @@ export async function updateSheet(
 ): Promise<SheetDto> {
   const sheet = await findOwnedSheet(userId, id);
 
-  const data: { name?: string; values?: string } = {};
+  const data: { name?: string; values?: string; parentId?: string | null } = {};
   if (input.name !== undefined) {
     data.name = input.name;
   }
   if (input.values !== undefined) {
-    validateValues(sheet.template.system, input.values);
+    validateValues(sheet.template.system, sheet.kind, input.values);
     data.values = JSON.stringify(input.values);
   }
+  if (input.parentId !== undefined) {
+    if (sheet.kind !== 'FAMILIAR') {
+      throw new AppError(400, 'Apenas familiares têm ficha pai');
+    }
+    data.parentId = await validateParent(userId, input.parentId);
+  }
 
-  const updated = await prisma.characterSheet.update({ where: { id }, data });
+  const updated = await prisma.sheet.update({ where: { id }, data });
   return toSheetDto(updated);
 }
 
 export async function deleteSheet(userId: string, id: string): Promise<void> {
   await findOwnedSheet(userId, id);
-  await prisma.characterSheet.delete({ where: { id } });
+  await prisma.sheet.delete({ where: { id } });
 }

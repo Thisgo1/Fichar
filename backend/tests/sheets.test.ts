@@ -28,7 +28,7 @@ async function authHeader(email = `user${Math.random()}@test.com`): Promise<stri
 
 async function getTemplateId(token: string): Promise<string> {
   const response = await request(app).get('/templates').set('Authorization', token);
-  const template = response.body.find((t: { system: string }) => t.system === 'D&D 5e');
+  const template = response.body.find((t: { kind: string }) => t.kind === 'PERSONAGEM');
   return template.id;
 }
 

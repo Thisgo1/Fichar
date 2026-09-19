@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { authGuard } from '../../middleware/auth-guard';
 import { validateBody } from '../../middleware/validate-body';
+import { AppError } from '../../errors/app-error';
+import { isSheetKind } from './sheet-kind';
 import { createSheetSchema, updateSheetSchema } from './sheets.schemas';
 import * as sheetsService from './sheets.service';
 
@@ -17,7 +19,11 @@ sheetsRouter.post('/sheets', authGuard, validateBody(createSheetSchema), async (
 
 sheetsRouter.get('/sheets', authGuard, async (req, res, next) => {
   try {
-    res.json(await sheetsService.listSheets(req.userId!));
+    const { kind } = req.query;
+    if (kind !== undefined && !isSheetKind(kind)) {
+      throw new AppError(400, 'Tipo de ficha inválido');
+    }
+    res.json(await sheetsService.listSheets(req.userId!, kind));
   } catch (err) {
     next(err);
   }

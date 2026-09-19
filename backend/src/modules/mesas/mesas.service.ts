@@ -1,4 +1,4 @@
-import type { Membro, Mesa, User, CharacterSheet } from '@prisma/client';
+import type { Membro, Mesa, User, Sheet } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { AppError } from '../../errors/app-error';
 import { generateInviteCode, normalizeInviteCode } from '../../lib/invite-code';
@@ -46,11 +46,12 @@ export interface ConvitePreviewDto {
   name: string;
   ownerName: string;
   memberCount: number;
+  role: 'MESTRE' | 'JOGADOR' | 'VISITANTE';
 }
 
-type MembroCompleto = Membro & { user: User; sheet: CharacterSheet };
+type MembroCompleto = Membro & { user: User; sheet: Sheet };
 
-function sheetResumo(sheet: CharacterSheet): FichaResumo {
+function sheetResumo(sheet: Sheet): FichaResumo {
   const resumo: FichaResumo = { id: sheet.id, name: sheet.name };
   try {
     const values = JSON.parse(sheet.values) as Record<string, unknown>;
@@ -132,19 +133,26 @@ export async function listMyMesas(userId: string): Promise<MesaSummaryDto[]> {
   }));
 }
 
-export async function getConvitePreview(code: string): Promise<ConvitePreviewDto> {
+export async function getConvitePreview(code: string, userId: string): Promise<ConvitePreviewDto> {
   const mesa = await prisma.mesa.findUnique({
     where: { inviteCode: normalizeInviteCode(code) },
-    include: { owner: true, _count: { select: { members: true } } },
+    include: {
+      owner: true,
+      _count: { select: { members: true } },
+      members: { where: { userId } },
+    },
   });
   if (!mesa) {
     throw new AppError(404, 'Convite inválido');
   }
+  const role: ConvitePreviewDto['role'] =
+    mesa.ownerId === userId ? 'MESTRE' : mesa.members.length > 0 ? 'JOGADOR' : 'VISITANTE';
   return {
     mesaId: mesa.id,
     name: mesa.name,
     ownerName: mesa.owner.name,
     memberCount: mesa._count.members,
+    role,
   };
 }
 
@@ -188,9 +196,16 @@ export async function joinMesa(mesaId: string, userId: string, input: JoinMesaIn
     throw new AppError(403, 'Código de convite inválido');
   }
 
-  const sheet = await prisma.characterSheet.findUnique({ where: { id: input.sheetId } });
+  const sheet = await prisma.sheet.findUnique({ where: { id: input.sheetId } });
   if (!sheet || sheet.userId !== userId) {
     throw new AppError(404, 'Ficha não encontrada');
+  }
+
+  if (sheet.kind === 'MONSTRO' || sheet.kind === 'ITEM' || sheet.kind === 'FAMILIAR') {
+    throw new AppError(400, 'Esta ficha não pode entrar em uma mesa como membro');
+  }
+  if (sheet.kind === 'NPC' && !isOwner) {
+    throw new AppError(400, 'Apenas o mestre pode entrar na mesa com um NPC');
   }
 
   try {
