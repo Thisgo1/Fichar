@@ -56,6 +56,11 @@ export function EntrarMesaPage() {
     return <p className="text-muted-foreground">Carregando...</p>
   }
 
+  const joinable =
+    preview.role === 'MESTRE'
+      ? sheets.filter((s) => s.kind === 'PERSONAGEM' || s.kind === 'NPC')
+      : sheets.filter((s) => s.kind === 'PERSONAGEM')
+
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       <Card>
@@ -67,9 +72,9 @@ export function EntrarMesaPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <p className="text-sm">Com qual ficha você quer entrar?</p>
-          {sheets.length === 0 ? (
+          {joinable.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Você ainda não tem fichas.{' '}
+              Você ainda não tem fichas que possam entrar aqui.{' '}
               <Link to="/sheets/new" className="text-primary underline">
                 Crie uma ficha
               </Link>{' '}
@@ -77,7 +82,7 @@ export function EntrarMesaPage() {
             </p>
           ) : (
             <div className="flex flex-col gap-2">
-              {sheets.map((sheet) => (
+              {joinable.map((sheet) => (
                 <label key={sheet.id} htmlFor={`ficha-${sheet.id}`} className="flex items-center gap-2 text-sm">
                   <input
                     id={`ficha-${sheet.id}`}

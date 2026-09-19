@@ -7,6 +7,9 @@ import { getConvitePreview, joinMesa } from '../lib/mesas-api'
 import { listSheets } from '../lib/sheets-api'
 import { ApiError } from '../lib/api'
 import { sampleSheet, mesaLobby } from '../tests/fixtures'
+import type { SheetDto } from '../sheets/types'
+
+const npcSheet: SheetDto = { ...sampleSheet, id: 'sheet-npc', kind: 'NPC', name: 'Tharivol' }
 
 vi.mock('../lib/mesas-api', () => ({
   getConvitePreview: vi.fn(),
@@ -40,7 +43,7 @@ describe('EntrarMesaPage', () => {
   })
 
   it('mostra preview da mesa e as próprias fichas para escolher', async () => {
-    previewMock.mockResolvedValueOnce({ mesaId: 'mesa-1', name: 'Mesa Mágica', ownerName: 'Thisgrão', memberCount: 1 })
+    previewMock.mockResolvedValueOnce({ mesaId: 'mesa-1', name: 'Mesa Mágica', ownerName: 'Thisgrão', memberCount: 1, role: 'VISITANTE' })
     sheetsMock.mockResolvedValueOnce([sampleSheet])
 
     renderPage()
@@ -51,7 +54,7 @@ describe('EntrarMesaPage', () => {
   })
 
   it('entra com a ficha selecionada e navega para o lobby', async () => {
-    previewMock.mockResolvedValueOnce({ mesaId: 'mesa-1', name: 'Mesa Mágica', ownerName: 'Thisgrão', memberCount: 1 })
+    previewMock.mockResolvedValueOnce({ mesaId: 'mesa-1', name: 'Mesa Mágica', ownerName: 'Thisgrão', memberCount: 1, role: 'VISITANTE' })
     sheetsMock.mockResolvedValueOnce([sampleSheet])
     joinMock.mockResolvedValueOnce(mesaLobby.members[1])
 
@@ -73,5 +76,24 @@ describe('EntrarMesaPage', () => {
     renderPage()
 
     expect(await screen.findByText('Convite inválido')).toBeInTheDocument()
+  })
+
+  it('visitante só pode entrar com Personagem (NPC escondido)', async () => {
+    previewMock.mockResolvedValueOnce({ mesaId: 'mesa-1', name: 'Mesa', ownerName: 'Mestre', memberCount: 0, role: 'VISITANTE' })
+    sheetsMock.mockResolvedValueOnce([sampleSheet, npcSheet])
+
+    renderPage()
+
+    expect(await screen.findByLabelText('Gandalf')).toBeInTheDocument()
+    expect(screen.queryByText('Tharivol')).not.toBeInTheDocument()
+  })
+
+  it('mestre pode entrar com NPC', async () => {
+    previewMock.mockResolvedValueOnce({ mesaId: 'mesa-1', name: 'Mesa', ownerName: 'Mestre', memberCount: 0, role: 'MESTRE' })
+    sheetsMock.mockResolvedValueOnce([sampleSheet, npcSheet])
+
+    renderPage()
+
+    expect(await screen.findByLabelText('Tharivol')).toBeInTheDocument()
   })
 })

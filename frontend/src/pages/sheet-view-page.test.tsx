@@ -50,6 +50,14 @@ describe('SheetViewPage', () => {
     expect(editar).toHaveAttribute('href', '/sheets/sheet-1/edit')
   })
 
+  it('mostra o kind da ficha como badge', async () => {
+    getSheetMock.mockResolvedValueOnce({ ...sampleSheet, owner: false })
+    renderPage()
+
+    expect(await screen.findByText('Gandalf')).toBeInTheDocument()
+    expect(screen.getByText('Personagem')).toBeInTheDocument()
+  })
+
   it('esconde link de edição para colegas de mesa', async () => {
     getSheetMock.mockResolvedValueOnce({ ...sampleSheet, owner: false })
     renderPage()

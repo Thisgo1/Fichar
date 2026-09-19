@@ -5,6 +5,7 @@ export const dnd5eTemplate: SheetTemplateDto = {
   id: 'tpl-1',
   name: 'Ficha D&D 5e',
   system: 'D&D 5e',
+  kind: 'PERSONAGEM',
   fields: {
     sections: [
       {
@@ -31,6 +32,7 @@ export const dnd5eTemplate: SheetTemplateDto = {
 
 export const sampleSheet: SheetDto = {
   id: 'sheet-1',
+  kind: 'PERSONAGEM',
   name: 'Gandalf',
   templateId: 'tpl-1',
   values: {
@@ -42,6 +44,30 @@ export const sampleSheet: SheetDto = {
   },
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+}
+
+export const estBlockTemplate: SheetTemplateDto = {
+  id: 'tpl-monstro',
+  name: 'Monstro D&D 5e',
+  system: 'D&D 5e',
+  kind: 'MONSTRO',
+  fields: {
+    sections: [
+      {
+        key: 'identity',
+        label: 'Identidade',
+        fields: [
+          { key: 'size', label: 'Tamanho', type: 'select', options: ['Pequeno', 'Médio'] },
+          { key: 'type', label: 'Tipo', type: 'text' },
+        ],
+      },
+      {
+        key: 'defense',
+        label: 'Defesa',
+        fields: [{ key: 'armorClass', label: 'Classe de Armadura', type: 'number' }],
+      },
+    ],
+  },
 }
 
 export const mesaResumo: MesaSummaryDto = {

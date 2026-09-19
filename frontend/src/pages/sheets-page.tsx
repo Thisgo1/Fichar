@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { deleteSheet, listSheets } from '../lib/sheets-api'
-import type { SheetDto } from '../sheets/types'
+import { SHEET_KIND_LABELS, type SheetDto, type SheetKind } from '../sheets/types'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -14,8 +14,18 @@ function summary(sheet: SheetDto): string {
   return [race, cls && `${cls} (nível ${level ?? '?'})`].filter(Boolean).join(' · ')
 }
 
+const TABS: Array<{ value: 'TODAS' | SheetKind; label: string }> = [
+  { value: 'TODAS', label: 'Todas' },
+  { value: 'PERSONAGEM', label: 'Personagens' },
+  { value: 'MONSTRO', label: 'Monstros' },
+  { value: 'NPC', label: 'NPCs' },
+  { value: 'ITEM', label: 'Itens' },
+  { value: 'FAMILIAR', label: 'Familiares' },
+]
+
 export function SheetsPage() {
   const [sheets, setSheets] = useState<SheetDto[] | null>(null)
+  const [kindFilter, setKindFilter] = useState<'TODAS' | SheetKind>('TODAS')
 
   useEffect(() => {
     listSheets().then(setSheets)
@@ -31,6 +41,8 @@ export function SheetsPage() {
     return <p className="text-muted-foreground">Carregando...</p>
   }
 
+  const visiveis = kindFilter === 'TODAS' ? sheets : sheets.filter((s) => s.kind === kindFilter)
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
@@ -40,15 +52,33 @@ export function SheetsPage() {
         </Link>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((tab) => (
+          <Button
+            key={tab.value}
+            size="sm"
+            variant={kindFilter === tab.value ? 'default' : 'outline'}
+            onClick={() => setKindFilter(tab.value)}
+          >
+            {tab.label}
+          </Button>
+        ))}
+      </div>
+
       {sheets.length === 0 ? (
         <p className="text-muted-foreground">
           Nenhuma ficha ainda. Crie sua primeira ficha de personagem!
         </p>
+      ) : visiveis.length === 0 ? (
+        <p className="text-muted-foreground">Nenhuma ficha deste tipo ainda.</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sheets.map((sheet) => (
+          {visiveis.map((sheet) => (
             <Card key={sheet.id}>
               <CardHeader>
+                <span className="text-xs font-semibold uppercase text-muted-foreground">
+                  {SHEET_KIND_LABELS[sheet.kind]}
+                </span>
                 <CardTitle>{sheet.name}</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">

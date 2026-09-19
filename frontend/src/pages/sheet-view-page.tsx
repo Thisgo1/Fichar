@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getSheet, listTemplates } from '../lib/sheets-api'
 import { ApiError } from '../lib/api'
-import type { SheetDto, SheetTemplateDto } from '../sheets/types'
+import { SHEET_KIND_LABELS, type SheetDto, type SheetTemplateDto } from '../sheets/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 function displayValue(value: unknown): string {
@@ -46,7 +46,12 @@ export function SheetViewPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold">{sheet.name}</h2>
+        <div className="flex flex-col">
+          <span className="text-xs font-semibold uppercase text-muted-foreground">
+            {SHEET_KIND_LABELS[sheet.kind]}
+          </span>
+          <h2 className="text-xl font-bold">{sheet.name}</h2>
+        </div>
         <div className="flex items-center gap-4">
           {sheet.owner && (
             <Link to={`/sheets/${sheet.id}/edit`} className="text-sm text-primary underline">

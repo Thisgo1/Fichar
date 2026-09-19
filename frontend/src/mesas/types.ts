@@ -40,4 +40,5 @@ export interface ConvitePreviewDto {
   name: string
   ownerName: string
   memberCount: number
+  role: 'MESTRE' | 'JOGADOR' | 'VISITANTE'
 }

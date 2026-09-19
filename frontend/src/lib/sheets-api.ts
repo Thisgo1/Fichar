@@ -1,23 +1,25 @@
 import { apiFetch } from './api'
-import type { SheetDto, SheetTemplateDto } from '../sheets/types'
+import type { SheetDto, SheetKind, SheetTemplateDto } from '../sheets/types'
 
 export interface CreateSheetPayload {
   name: string
   templateId: string
   values: Record<string, unknown>
+  parentId?: string
 }
 
 export interface UpdateSheetPayload {
   name?: string
   values?: Record<string, unknown>
+  parentId?: string | null
 }
 
-export function listTemplates(): Promise<SheetTemplateDto[]> {
-  return apiFetch<SheetTemplateDto[]>('/templates')
+export function listTemplates(kind?: SheetKind): Promise<SheetTemplateDto[]> {
+  return apiFetch<SheetTemplateDto[]>(kind ? `/templates?kind=${kind}` : '/templates')
 }
 
-export function listSheets(): Promise<SheetDto[]> {
-  return apiFetch<SheetDto[]>('/sheets')
+export function listSheets(kind?: SheetKind): Promise<SheetDto[]> {
+  return apiFetch<SheetDto[]>(kind ? `/sheets?kind=${kind}` : '/sheets')
 }
 
 export function getSheet(id: string): Promise<SheetDto> {
