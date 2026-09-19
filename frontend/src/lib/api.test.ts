@@ -66,4 +66,11 @@ describe('apiFetch', () => {
 
     await expect(apiFetch('/boom')).rejects.toMatchObject({ status: 500, message: 'Erro inesperado' })
   })
+
+  it('retorna undefined em respostas 204 sem corpo', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(apiFetch('/sheets/abc', { method: 'DELETE' })).resolves.toBeUndefined()
+  })
 })
