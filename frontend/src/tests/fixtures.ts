@@ -1,3 +1,4 @@
+import type { MesaDto, MesaSummaryDto } from '../mesas/types'
 import type { SheetTemplateDto, SheetDto } from '../sheets/types'
 
 export const dnd5eTemplate: SheetTemplateDto = {
@@ -41,4 +42,38 @@ export const sampleSheet: SheetDto = {
   },
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+}
+
+export const mesaResumo: MesaSummaryDto = {
+  id: 'mesa-1',
+  name: 'Ruínas de Undermountain',
+  role: 'MESTRE',
+  memberCount: 2,
+  updatedAt: '2026-02-01T00:00:00.000Z',
+}
+
+export const mesaLobby: MesaDto = {
+  id: 'mesa-1',
+  name: 'Ruínas de Undermountain',
+  ownerId: 'user-mestre',
+  inviteCode: 'K7X2MQ',
+  role: 'MESTRE',
+  members: [
+    {
+      id: 'membro-1',
+      userId: 'user-mestre',
+      userName: 'Thisgrão',
+      role: 'MESTRE',
+      sheet: { id: 'sheet-mestre', name: 'Tharivol' },
+    },
+    {
+      id: 'membro-2',
+      userId: 'user-jogador',
+      userName: 'Alice',
+      role: 'JOGADOR',
+      sheet: { id: 'sheet-1', name: 'Gandalf', race: 'Maio', class: 'Mago', level: 5 },
+    },
+  ],
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-02-01T00:00:00.000Z',
 }

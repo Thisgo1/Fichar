@@ -30,6 +30,7 @@ export interface SheetDto {
   name: string
   templateId: string
   values: Record<string, unknown>
+  owner?: boolean
   createdAt: string
   updatedAt: string
 }

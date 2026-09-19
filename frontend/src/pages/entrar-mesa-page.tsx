@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { getConvitePreview, joinMesa } from '../lib/mesas-api'
+import { listSheets } from '../lib/sheets-api'
+import { ApiError } from '../lib/api'
+import type { ConvitePreviewDto } from '../mesas/types'
+import type { SheetDto } from '../sheets/types'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+
+export function EntrarMesaPage() {
+  const { code } = useParams<{ code: string }>()
+  const navigate = useNavigate()
+  const [preview, setPreview] = useState<ConvitePreviewDto | null>(null)
+  const [sheets, setSheets] = useState<SheetDto[]>([])
+  const [selected, setSelected] = useState<string>('')
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (!code) return
+    Promise.all([getConvitePreview(code), listSheets()])
+      .then(([p, s]) => {
+        setPreview(p)
+        setSheets(s)
+        if (s.length === 1) setSelected(s[0].id)
+      })
+      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Convite inválido'))
+  }, [code])
+
+  async function handleJoin(): Promise<void> {
+    if (!preview || !selected || !code) return
+    setSubmitting(true)
+    try {
+      await joinMesa(preview.mesaId, { sheetId: selected, code })
+      navigate(`/mesas/${preview.mesaId}`)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Não foi possível entrar na mesa')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (error && !preview) {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-sm text-destructive">{error}</p>
+        <Link to="/mesas" className="text-sm text-primary underline">
+          Voltar para as mesas
+        </Link>
+      </div>
+    )
+  }
+
+  if (!preview) {
+    return <p className="text-muted-foreground">Carregando...</p>
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>{preview.name}</CardTitle>
+          <CardDescription>
+            Mesa de {preview.ownerName} · {preview.memberCount} {preview.memberCount === 1 ? 'membro' : 'membros'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <p className="text-sm">Com qual ficha você quer entrar?</p>
+          {sheets.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Você ainda não tem fichas.{' '}
+              <Link to="/sheets/new" className="text-primary underline">
+                Crie uma ficha
+              </Link>{' '}
+              e volte aqui.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {sheets.map((sheet) => (
+                <label key={sheet.id} htmlFor={`ficha-${sheet.id}`} className="flex items-center gap-2 text-sm">
+                  <input
+                    id={`ficha-${sheet.id}`}
+                    type="radio"
+                    name="ficha"
+                    value={sheet.id}
+                    checked={selected === sheet.id}
+                    onChange={() => setSelected(sheet.id)}
+                  />
+                  {sheet.name}
+                </label>
+              ))}
+            </div>
+          )}
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <Button onClick={handleJoin} disabled={!selected || submitting}>
+            {submitting ? 'Entrando...' : 'Entrar na mesa'}
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

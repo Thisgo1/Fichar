@@ -1,10 +1,14 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/auth-context'
 import { ProtectedRoute } from './components/protected-route'
+import { EntrarMesaPage } from './pages/entrar-mesa-page'
 import { HomePage } from './pages/home-page'
 import { LoginPage } from './pages/login-page'
+import { MesaLobbyPage } from './pages/mesa-lobby-page'
+import { MesasPage } from './pages/mesas-page'
 import { RegisterPage } from './pages/register-page'
 import { SheetFormPage } from './pages/sheet-form-page'
+import { SheetViewPage } from './pages/sheet-view-page'
 import { SheetsPage } from './pages/sheets-page'
 
 export default function App() {
@@ -18,7 +22,11 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/sheets" element={<SheetsPage />} />
             <Route path="/sheets/new" element={<SheetFormPage />} />
+            <Route path="/sheets/:id" element={<SheetViewPage />} />
             <Route path="/sheets/:id/edit" element={<SheetFormPage />} />
+            <Route path="/mesas" element={<MesasPage />} />
+            <Route path="/mesas/entrar/:code" element={<EntrarMesaPage />} />
+            <Route path="/mesas/:id" element={<MesaLobbyPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

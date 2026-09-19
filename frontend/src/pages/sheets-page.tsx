@@ -54,6 +54,9 @@ export function SheetsPage() {
               <CardContent className="flex flex-col gap-3">
                 <p className="text-sm text-muted-foreground">{summary(sheet) || 'Sem detalhes'}</p>
                 <div className="flex gap-2">
+                  <Link to={`/sheets/${sheet.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                    Ver
+                  </Link>
                   <Link to={`/sheets/${sheet.id}/edit`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                     Editar
                   </Link>
