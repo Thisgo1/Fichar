@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MesaAoVivoPage } from './mesa-ao-vivo-page'
 import {
+  addMembroItem,
+  addMembroMagia,
   addMonstro,
   aplicarDanoCura,
   aplicarDescanso,
@@ -14,6 +16,7 @@ import {
   iniciarIniciativaManual,
   rolarIniciativa,
   subscribeMesaAoVivo,
+  updateMembroMagia,
   updateRecurso,
 } from '../lib/mesa-ao-vivo-api'
 import type { MesaAoVivoDto } from '../mesas/types'
@@ -24,6 +27,12 @@ vi.mock('../lib/mesa-ao-vivo-api', () => ({
   toggleCondicao: vi.fn(),
   cycleDeathSave: vi.fn(),
   addMonstro: vi.fn(),
+  addMembroItem: vi.fn(),
+  updateMembroItem: vi.fn(),
+  deleteMembroItem: vi.fn(),
+  addMembroMagia: vi.fn(),
+  updateMembroMagia: vi.fn(),
+  deleteMembroMagia: vi.fn(),
   toggleMonstroPosicionado: vi.fn(),
   removeMonstro: vi.fn(),
   rolarIniciativa: vi.fn(),
@@ -50,6 +59,9 @@ const updateRecMock = vi.mocked(updateRecurso)
 const subMock = vi.mocked(subscribeMesaAoVivo)
 const iniciarManualMock = vi.mocked(iniciarIniciativaManual)
 const editarIniMock = vi.mocked(editarIniciativa)
+const addItemMock = vi.mocked(addMembroItem)
+const addMagiaMock = vi.mocked(addMembroMagia)
+const updateMagiaMock = vi.mocked(updateMembroMagia)
 
 function baseMesa(overrides: Partial<MesaAoVivoDto> = {}): MesaAoVivoDto {
   return {
@@ -126,6 +138,9 @@ describe('MesaAoVivoPage', () => {
     updateRecMock.mockReset()
     iniciarManualMock.mockReset()
     editarIniMock.mockReset()
+    addItemMock.mockReset()
+    addMagiaMock.mockReset()
+    updateMagiaMock.mockReset()
     subMock.mockReturnValue(() => {})
   })
 
@@ -298,5 +313,69 @@ describe('MesaAoVivoPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Iniciar combate' }))
     await waitFor(() => expect(iniciarManualMock).toHaveBeenCalledWith('mesa-1'))
+  })
+
+  it('gerencia inventário e grimório nas abas do Inspetor', async () => {
+    const user = userEvent.setup()
+    getMock.mockResolvedValueOnce(baseMesa())
+    addItemMock.mockResolvedValueOnce(
+      baseMesa({
+        membros: [
+          {
+            ...baseMesa().membros[0],
+            inventario: [
+              { id: 'it-1', sheetId: null, nome: 'Poção de Cura', tipo: 'Poção', quantidade: 1, equipado: false, sintonizado: false, notas: null },
+            ],
+          },
+        ],
+      }),
+    )
+    addMagiaMock.mockResolvedValueOnce(
+      baseMesa({
+        membros: [
+          {
+            ...baseMesa().membros[0],
+            grimorio: [
+              { id: 'mg-1', sheetId: null, nome: 'Bola de Fogo', nivel: 3, escola: 'Evocação', preparada: true, alcance: null, descricao: null },
+            ],
+          },
+        ],
+      }),
+    )
+    updateMagiaMock.mockResolvedValueOnce(baseMesa())
+
+    renderPage()
+    await screen.findByText('Mina de Phandelver — Ao Vivo')
+
+    // Aba Inventário
+    await user.click(screen.getByRole('button', { name: /Inventário/ }))
+    await user.type(screen.getByPlaceholderText(/Nome do item/), 'Poção de Cura')
+    await user.click(screen.getByRole('button', { name: 'Adicionar Item' }))
+    await waitFor(() =>
+      expect(addItemMock).toHaveBeenCalledWith('mesa-1', {
+        membroId: 'mem-1',
+        nome: 'Poção de Cura',
+        tipo: 'Item',
+        quantidade: 1,
+      }),
+    )
+    expect(await screen.findByText('Poção de Cura')).toBeInTheDocument()
+
+    // Aba Grimório
+    await user.click(screen.getByRole('button', { name: /Grimório/ }))
+    await user.type(screen.getByPlaceholderText(/Nome da magia/), 'Bola de Fogo')
+    await user.click(screen.getByRole('button', { name: 'Adicionar Magia' }))
+    await waitFor(() =>
+      expect(addMagiaMock).toHaveBeenCalledWith('mesa-1', {
+        membroId: 'mem-1',
+        nome: 'Bola de Fogo',
+        nivel: 1,
+        escola: 'Evocação',
+      }),
+    )
+    expect(await screen.findByText('Bola de Fogo')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Lançar' }))
+    await waitFor(() => expect(updateMagiaMock).toHaveBeenCalledWith('mesa-1', 'mg-1', { lancar: true }))
   })
 })
