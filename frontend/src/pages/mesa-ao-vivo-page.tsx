@@ -1,6 +1,27 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
+  ArrowLeft,
+  Backpack,
+  Coffee,
+  Crosshair,
+  Dices,
+  FlagOff,
+  Heart,
+  PawPrint,
+  Play,
+  ScrollText,
+  Shield,
+  SkipForward,
+  Skull,
+  Sparkles,
+  Swords,
+  Tent,
+  Trash2,
+  User,
+  Wand2,
+} from 'lucide-react'
+import {
   addMonstro,
   aplicarDanoCura,
   aplicarDescanso,
@@ -169,7 +190,10 @@ export function MesaAoVivoPage() {
       {/* Top Encounter Header (D&D Beyond style + Glassify) */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/70 bg-white/75 px-4 py-3 shadow-[0_8px_30px_rgb(15,23,42,0.06)] backdrop-blur-md dark:border-white/10 dark:bg-slate-900/70 dark:shadow-[0_8px_30px_rgb(0,0,0,0.45)]">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-bold tracking-tight">{mesa.name} — Ao Vivo</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
+            <Swords className="size-5 text-rose-500" />
+            {mesa.name} — Ao Vivo
+          </h2>
           <span
             className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
               mesa.combateAtivo
@@ -187,10 +211,12 @@ export function MesaAoVivoPage() {
           {isMestre && (
             <>
               <Button size="sm" variant="outline" onClick={() => runAction(() => rolarIniciativa(mesa.id))}>
+                <Dices className="size-3.5" />
                 Rolar iniciativa
               </Button>
               {!mesa.combateAtivo && (
                 <Button size="sm" variant="outline" onClick={() => runAction(() => iniciarIniciativaManual(mesa.id))}>
+                  <Play className="size-3.5" />
                   Iniciar combate
                 </Button>
               )}
@@ -200,6 +226,7 @@ export function MesaAoVivoPage() {
                 disabled={!mesa.combateAtivo}
                 onClick={() => runAction(() => proximoTurno(mesa.id))}
               >
+                <SkipForward className="size-3.5" />
                 Próximo turno ▶
               </Button>
               <Button
@@ -208,6 +235,7 @@ export function MesaAoVivoPage() {
                 disabled={!mesa.combateAtivo}
                 onClick={() => runAction(() => encerrarIniciativa(mesa.id))}
               >
+                <FlagOff className="size-3.5" />
                 Encerrar iniciativa
               </Button>
               <Button
@@ -215,6 +243,7 @@ export function MesaAoVivoPage() {
                 variant="outline"
                 onClick={() => runAction(() => aplicarDescanso(mesa.id, 'CURTO'))}
               >
+                <Coffee className="size-3.5" />
                 Descanso curto
               </Button>
               <Button
@@ -222,12 +251,16 @@ export function MesaAoVivoPage() {
                 variant="outline"
                 onClick={() => runAction(() => aplicarDescanso(mesa.id, 'LONGO'))}
               >
+                <Tent className="size-3.5" />
                 Descanso longo
               </Button>
             </>
           )}
           <Button asChild variant="ghost" size="sm">
-            <Link to={`/mesas/${mesa.id}`}>Voltar ao lobby</Link>
+            <Link to={`/mesas/${mesa.id}`}>
+              <ArrowLeft className="size-3.5" />
+              Voltar ao lobby
+            </Link>
           </Button>
         </div>
       </div>
@@ -250,7 +283,8 @@ export function MesaAoVivoPage() {
         <div className="flex flex-col gap-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+              <CardTitle className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                <Swords className="size-4 text-rose-500" />
                 Combatentes & Iniciativa {mesa.combateAtivo ? `· Rodada ${mesa.rodada}` : ''}
               </CardTitle>
               {isMestre && (
@@ -316,23 +350,32 @@ export function MesaAoVivoPage() {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-semibold">
-                            {isTurn ? '▶ ' : ''}
-                            {isMonstro ? '👹 ' : isFamiliar ? '🐾 ' : ''}
+                          <span className="inline-flex items-center gap-1.5 font-semibold">
+                            {isTurn && <Play className="size-3 fill-rose-500 text-rose-500" />}
+                            {isMonstro ? (
+                              <Skull className="size-3.5 text-rose-500" />
+                            ) : isFamiliar ? (
+                              <PawPrint className="size-3.5 text-amber-500" />
+                            ) : (
+                              <User className="size-3.5 text-sky-500" />
+                            )}
                             {nome}
                           </span>
                           {ca !== null && (
-                            <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700">
+                            <span className="inline-flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-200">
+                              <Shield className="size-3" />
                               CA {ca}
                             </span>
                           )}
                           {hpTemp > 0 && (
-                            <span className="rounded bg-sky-100 px-1.5 py-0.5 text-xs text-sky-800">
+                            <span className="inline-flex items-center gap-1 rounded bg-sky-100 px-1.5 py-0.5 text-xs text-sky-800 dark:bg-sky-950/60 dark:text-sky-200">
+                              <Sparkles className="size-3" />
                               +{hpTemp} Temp
                             </span>
                           )}
                           {hpAtual === 0 && (
-                            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-700">
+                            <span className="inline-flex items-center gap-1 rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/70 dark:text-rose-200">
+                              <Skull className="size-3" />
                               CAÍDO
                             </span>
                           )}
@@ -344,7 +387,8 @@ export function MesaAoVivoPage() {
                         </div>
 
                         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                          <span className="text-sm font-medium tabular-nums">
+                          <span className="inline-flex items-center gap-1 text-sm font-medium tabular-nums">
+                            <Heart className="size-3.5 text-rose-500" />
                             {isMonstro && !isMestre ? saudeTexto(hpAtual, hpMax) : `${hpAtual}/${hpMax} PV`}
                           </span>
                           {(() => {
@@ -444,6 +488,7 @@ export function MesaAoVivoPage() {
                                 variant="ghost"
                                 onClick={() => runAction(() => removeMonstro(mesa.id, ref.combatente.id))}
                               >
+                                <Trash2 className="size-3.5" />
                                 Remover
                               </Button>
                             </div>
@@ -463,7 +508,8 @@ export function MesaAoVivoPage() {
           {selected && (
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                <CardTitle className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                  <Crosshair className="size-4 text-sky-500" />
                   Inspetor · {selected.kind === 'MEMBRO' ? selected.membro.nome : selected.combatente.nome}
                 </CardTitle>
               </CardHeader>
@@ -615,7 +661,8 @@ export function MesaAoVivoPage() {
                 {/* Attack Roller */}
                 {isMestre && (
                   <form onSubmit={handleAtacar} className="flex flex-col gap-2 border-t pt-2.5">
-                    <span className="font-semibold text-muted-foreground">
+                    <span className="flex items-center gap-1 font-semibold text-muted-foreground">
+                      <Swords className="size-3.5 text-rose-500" />
                       Rolar Ataque ({combatenteAtual?.nome ?? mesa.membros[0]?.nome ?? 'Mestre'} →{' '}
                       {selected.kind === 'MEMBRO' ? selected.membro.nome : selected.combatente.nome})
                     </span>
@@ -682,7 +729,8 @@ export function MesaAoVivoPage() {
                 {/* Loadout & Spells */}
                 {selected.kind === 'MEMBRO' && (
                   <div className="flex flex-col gap-1 border-t pt-2.5 text-muted-foreground">
-                    <span>
+                    <span className="flex items-center gap-1.5">
+                      <Backpack className="size-3.5 text-amber-500" />
                       Arsenal: {selected.membro.itens?.length ?? 0} itens · {selected.membro.magias?.length ?? 0} magias
                     </span>
                     {selected.membro.equipamentoTexto && (
@@ -696,7 +744,8 @@ export function MesaAoVivoPage() {
                       </span>
                     )}
                     {(selected.membro.magias?.length ?? 0) > 0 && (
-                      <span>
+                      <span className="flex items-center gap-1">
+                        <Wand2 className="size-3 text-purple-400" />
                         <strong>Magias:</strong> {selected.membro.magias!.map((mg) => `${mg.nome} (${mg.nivel}º)`).join(', ')}
                       </span>
                     )}
@@ -710,7 +759,8 @@ export function MesaAoVivoPage() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+              <CardTitle className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                <ScrollText className="size-4 text-amber-500" />
                 Log da Mesa
               </CardTitle>
             </CardHeader>
