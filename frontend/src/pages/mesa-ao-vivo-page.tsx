@@ -364,7 +364,7 @@ export function MesaAoVivoPage() {
                       return (
                         <>
                           <option value="">+ Bestiário ({filtered.length})</option>
-                          {filtered.map((m) => (
+                          {filtered.slice(0, 60).map((m) => (
                             <option key={m.nome} value={m.nome}>
                               {m.nome} (ND {m.nd} · {m.hpMax} PV · CA {m.ca})
                             </option>
@@ -1088,7 +1088,7 @@ export function MesaAoVivoPage() {
                           return (
                             <>
                               <option value="">+ Preset rápido de item ({filtered.length})</option>
-                              {filtered.map((it) => (
+                              {filtered.slice(0, 60).map((it) => (
                                 <option key={it.nome} value={it.nome}>
                                   {it.nome} ({it.tipo} ×{it.quantidade})
                                 </option>
@@ -1244,7 +1244,7 @@ export function MesaAoVivoPage() {
                           return (
                             <>
                               <option value="">+ Preset rápido de magia ({filtered.length})</option>
-                              {filtered.map((mg) => (
+                              {filtered.slice(0, 60).map((mg) => (
                                 <option key={mg.nome} value={mg.nome}>
                                   {mg.nome} ({mg.nivel === 0 ? 'Truque' : `${mg.nivel}º`} · {mg.escola})
                                 </option>
