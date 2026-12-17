@@ -166,8 +166,8 @@ export function MesaAoVivoPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Top Encounter Header (D&D Beyond style) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-sm">
+      {/* Top Encounter Header (D&D Beyond style + Glassify) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/70 bg-white/75 px-4 py-3 shadow-[0_8px_30px_rgb(15,23,42,0.06)] backdrop-blur-md">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-lg font-bold tracking-tight">{mesa.name} — Ao Vivo</h2>
           <span
@@ -306,12 +306,12 @@ export function MesaAoVivoPage() {
                     <div
                       key={key}
                       onClick={() => setSelectedKey(key)}
-                      className={`cursor-pointer rounded-lg border p-3 transition-colors ${
+                      className={`cursor-pointer rounded-lg border p-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${
                         isTurn
-                          ? 'border-rose-500 bg-rose-50/40 ring-1 ring-rose-500'
+                          ? 'border-rose-500 bg-rose-50/70 ring-1 ring-rose-500 backdrop-blur-sm'
                           : isSelected
-                            ? 'border-blue-500 bg-blue-50/20'
-                            : 'bg-card hover:bg-muted/30'
+                            ? 'border-blue-500 bg-blue-50/50 backdrop-blur-sm'
+                            : 'border-white/70 bg-white/60 hover:bg-white/85 backdrop-blur-sm'
                       } ${isFamiliar ? 'ml-5 border-l-4' : ''}`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -380,7 +380,7 @@ export function MesaAoVivoPage() {
 
                       {(!isMonstro || isMestre) && (
                         <div className="my-2 h-2 w-full overflow-hidden rounded-full bg-secondary">
-                          <div className={`h-full ${hpBarColor(hpAtual, hpMax)}`} style={{ width: `${pct}%` }} />
+                          <div className={`h-full transition-[width] duration-300 ease-out ${hpBarColor(hpAtual, hpMax)}`} style={{ width: `${pct}%` }} />
                         </div>
                       )}
 
