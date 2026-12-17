@@ -5,39 +5,44 @@ import {
   dnd5eItemSections,
   dnd5eMagiaSections,
 } from '../src/modules/templates/template-5e';
+import { dnd55TemplateSections } from '../src/modules/templates/template-5e-2024';
 import type { TemplateSection } from '../src/modules/templates/template-5e';
 
 const prisma = new PrismaClient();
 
-const SYSTEM = 'D&D 5e';
-
-const templates: Array<{ kind: string; name: string; sections: TemplateSection[] }> = [
-  { kind: 'PERSONAGEM', name: 'Ficha D&D 5e', sections: dnd5eTemplateSections },
-  { kind: 'MONSTRO', name: 'Monstro D&D 5e', sections: dnd5eEstatBlockSections },
-  { kind: 'NPC', name: 'NPC D&D 5e', sections: dnd5eEstatBlockSections },
-  { kind: 'FAMILIAR', name: 'Familiar D&D 5e', sections: dnd5eEstatBlockSections },
-  { kind: 'ITEM', name: 'Item D&D 5e', sections: dnd5eItemSections },
-  { kind: 'MAGIA', name: 'Magia D&D 5e', sections: dnd5eMagiaSections },
+const templates: Array<{ system: string; kind: string; name: string; sections: TemplateSection[] }> = [
+  { system: 'D&D 5e', kind: 'PERSONAGEM', name: 'Ficha D&D 5e', sections: dnd5eTemplateSections },
+  { system: 'D&D 5e', kind: 'MONSTRO', name: 'Monstro D&D 5e', sections: dnd5eEstatBlockSections },
+  { system: 'D&D 5e', kind: 'NPC', name: 'NPC D&D 5e', sections: dnd5eEstatBlockSections },
+  { system: 'D&D 5e', kind: 'FAMILIAR', name: 'Familiar D&D 5e', sections: dnd5eEstatBlockSections },
+  { system: 'D&D 5e', kind: 'ITEM', name: 'Item D&D 5e', sections: dnd5eItemSections },
+  { system: 'D&D 5e', kind: 'MAGIA', name: 'Magia D&D 5e', sections: dnd5eMagiaSections },
+  { system: 'D&D 5.5 (2024)', kind: 'PERSONAGEM', name: 'Ficha D&D 5.5 (2024)', sections: dnd55TemplateSections },
+  { system: 'D&D 5.5 (2024)', kind: 'MONSTRO', name: 'Monstro D&D 5.5 (2024)', sections: dnd5eEstatBlockSections },
+  { system: 'D&D 5.5 (2024)', kind: 'NPC', name: 'NPC D&D 5.5 (2024)', sections: dnd5eEstatBlockSections },
+  { system: 'D&D 5.5 (2024)', kind: 'FAMILIAR', name: 'Familiar D&D 5.5 (2024)', sections: dnd5eEstatBlockSections },
+  { system: 'D&D 5.5 (2024)', kind: 'ITEM', name: 'Item D&D 5.5 (2024)', sections: dnd5eItemSections },
+  { system: 'D&D 5.5 (2024)', kind: 'MAGIA', name: 'Magia D&D 5.5 (2024)', sections: dnd5eMagiaSections },
 ];
 
 async function main(): Promise<void> {
   for (const template of templates) {
     const existing = await prisma.sheetTemplate.findFirst({
-      where: { system: SYSTEM, kind: template.kind },
+      where: { system: template.system, kind: template.kind },
     });
     if (existing) {
-      console.log(`Template ${template.kind} já existe, pulando.`);
+      console.log(`Template ${template.system} (${template.kind}) já existe, pulando.`);
       continue;
     }
     await prisma.sheetTemplate.create({
       data: {
         name: template.name,
-        system: SYSTEM,
+        system: template.system,
         kind: template.kind,
         fields: JSON.stringify({ sections: template.sections }),
       },
     });
-    console.log(`Template ${template.kind} criado.`);
+    console.log(`Template ${template.system} (${template.kind}) criado.`);
   }
 }
 
