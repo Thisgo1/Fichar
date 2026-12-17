@@ -89,6 +89,8 @@ export interface AcaoPadraoDto {
 
 export interface MembroAoVivoDto {
   id: string
+  combatenteId?: string | null
+  iniciativa?: number
   userId: string
   userName: string
   role: Papel

@@ -9,7 +9,9 @@ import {
   aplicarDescanso,
   atacar,
   createRecurso,
+  editarIniciativa,
   getMesaAoVivo,
+  iniciarIniciativaManual,
   rolarIniciativa,
   subscribeMesaAoVivo,
   updateRecurso,
@@ -25,6 +27,7 @@ vi.mock('../lib/mesa-ao-vivo-api', () => ({
   toggleMonstroPosicionado: vi.fn(),
   removeMonstro: vi.fn(),
   rolarIniciativa: vi.fn(),
+  iniciarIniciativaManual: vi.fn(),
   editarIniciativa: vi.fn(),
   proximoTurno: vi.fn(),
   encerrarIniciativa: vi.fn(),
@@ -45,6 +48,8 @@ const atacarMock = vi.mocked(atacar)
 const createRecMock = vi.mocked(createRecurso)
 const updateRecMock = vi.mocked(updateRecurso)
 const subMock = vi.mocked(subscribeMesaAoVivo)
+const iniciarManualMock = vi.mocked(iniciarIniciativaManual)
+const editarIniMock = vi.mocked(editarIniciativa)
 
 function baseMesa(overrides: Partial<MesaAoVivoDto> = {}): MesaAoVivoDto {
   return {
@@ -57,6 +62,8 @@ function baseMesa(overrides: Partial<MesaAoVivoDto> = {}): MesaAoVivoDto {
     membros: [
       {
         id: 'mem-1',
+        combatenteId: 'comb-1',
+        iniciativa: 0,
         userId: 'u-1',
         userName: 'Jogador 1',
         role: 'JOGADOR',
@@ -117,6 +124,8 @@ describe('MesaAoVivoPage', () => {
     atacarMock.mockReset()
     createRecMock.mockReset()
     updateRecMock.mockReset()
+    iniciarManualMock.mockReset()
+    editarIniMock.mockReset()
     subMock.mockReturnValue(() => {})
   })
 
@@ -267,5 +276,27 @@ describe('MesaAoVivoPage', () => {
         aplicarDano: true,
       }),
     )
+  })
+
+  it('permite digitar iniciativa manualmente antes do combate e iniciar combate', async () => {
+    const user = userEvent.setup()
+    getMock.mockResolvedValueOnce(baseMesa())
+    editarIniMock.mockResolvedValueOnce(
+      baseMesa({
+        membros: [{ ...baseMesa().membros[0], iniciativa: 19 }],
+      }),
+    )
+    iniciarManualMock.mockResolvedValueOnce(baseMesa({ combateAtivo: true }))
+
+    renderPage()
+    const inputIni = await screen.findByLabelText('Iniciativa de Thorin')
+    await user.clear(inputIni)
+    await user.type(inputIni, '19')
+    await user.tab()
+
+    await waitFor(() => expect(editarIniMock).toHaveBeenCalledWith('mesa-1', 'comb-1', 19))
+
+    await user.click(screen.getByRole('button', { name: 'Iniciar combate' }))
+    await waitFor(() => expect(iniciarManualMock).toHaveBeenCalledWith('mesa-1'))
   })
 })
