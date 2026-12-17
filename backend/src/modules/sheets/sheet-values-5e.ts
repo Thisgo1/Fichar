@@ -28,4 +28,13 @@ export const dnd5eValuesSchema = z.object({
   backstory: z.string().optional(),
 });
 
+export const dnd55ValuesSchema = dnd5eValuesSchema.omit({ race: true }).extend({
+  species: z.string().min(1),
+  subclass: z.string().optional(),
+  originFeat: z.string().optional(),
+  weaponMastery: z.string().optional(),
+  heroicInspiration: z.boolean().optional(),
+});
+
 export type Dnd5eValues = z.infer<typeof dnd5eValuesSchema>;
+export type Dnd55Values = z.infer<typeof dnd55ValuesSchema>;
