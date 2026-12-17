@@ -151,11 +151,13 @@ export function DiceRoller3D() {
       </div>
 
       <div
-        ref={containerRef}
         aria-label="Bandeja de dados 3D"
         className="relative flex h-28 w-full items-center justify-center overflow-hidden rounded-lg border bg-gradient-to-b from-slate-900 to-slate-800 text-xs text-slate-300"
       >
-        {!activeRoll && <span>Clique em um dado abaixo para rolar em 3D</span>}
+        <div ref={containerRef} className="h-full w-full" />
+        {!activeRoll && (
+          <span className="pointer-events-none absolute">Clique em um dado abaixo para rolar em 3D</span>
+        )}
         {rolling && (
           <span className="pointer-events-none absolute bottom-1.5 right-2 text-[10px] text-slate-400">
             rolando...
