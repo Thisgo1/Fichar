@@ -189,35 +189,35 @@ describe('MesaAoVivoPage', () => {
   })
 
   it('oculta controles do Mestre e HP exato de monstros na visão do Jogador', async () => {
+    const ogro = {
+      id: 'mon-1',
+      tipo: 'MONSTRO' as const,
+      membroId: null,
+      sheetId: null,
+      nome: 'Ogro',
+      iniciativa: 12,
+      hpMax: 59,
+      hpAtual: 30,
+      hpTemp: 0,
+      ca: 11,
+      dex: 8,
+      condicoes: [],
+      posicionado: true,
+      ordem: 0,
+    }
     getMock.mockResolvedValueOnce(
       baseMesa({
         role: 'JOGADOR',
         combateAtivo: true,
-        iniciativa: [
-          {
-            id: 'mon-1',
-            tipo: 'MONSTRO',
-            membroId: null,
-            sheetId: null,
-            nome: 'Ogro',
-            iniciativa: 12,
-            hpMax: 59,
-            hpAtual: 30,
-            hpTemp: 0,
-            ca: 11,
-            dex: 8,
-            condicoes: [],
-            posicionado: true,
-            ordem: 0,
-          },
-        ],
+        monstros: [ogro],
+        iniciativa: [ogro],
       }),
     )
 
     renderPage()
     expect(await screen.findByText('Mina de Phandelver — Ao Vivo')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Rolar iniciativa' })).not.toBeInTheDocument()
-    expect(screen.queryByText('Bestiário do Mestre')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Ogro' })).not.toBeInTheDocument()
     expect(screen.getByText('Ferido')).toBeInTheDocument()
     expect(screen.queryByText('30/59 PV')).not.toBeInTheDocument()
   })
