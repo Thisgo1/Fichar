@@ -278,4 +278,41 @@ describe('Mesa ao Vivo (Fase 5)', () => {
     expect(rAtk.status).toBe(200);
     expect(rAtk.body.eventos.some((e: { texto: string }) => e.texto.includes('Thorin ataca Goblin'))).toBe(true);
   });
+
+  it('permite definir iniciativa manualmente antes do combate e iniciar ordenado', async () => {
+    const { mestre, mesaId } = await setupMesaComJogador();
+
+    const initial = await request(app).get(`/mesas/${mesaId}/ao-vivo`).set('Authorization', mestre.header);
+    const thorinCombId = initial.body.membros[0].combatenteId as string;
+    expect(thorinCombId).toBeTruthy();
+
+    const rMon = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/monstros`)
+      .set('Authorization', mestre.header)
+      .send({ nome: 'Ogro', hpMax: 59, ca: 11, dex: 8 });
+    const ogroId = rMon.body.monstros[0].id as string;
+
+    await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/monstros/${ogroId}`)
+      .set('Authorization', mestre.header)
+      .send({ posicionado: true });
+
+    // Define iniciativas antes do combate (Ogro 20, Thorin 12)
+    await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/iniciativa/${ogroId}`)
+      .set('Authorization', mestre.header)
+      .send({ iniciativa: 20 });
+    await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/iniciativa/${thorinCombId}`)
+      .set('Authorization', mestre.header)
+      .send({ iniciativa: 12 });
+
+    const rStart = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/iniciativa/iniciar`)
+      .set('Authorization', mestre.header);
+    expect(rStart.status).toBe(200);
+    expect(rStart.body.combateAtivo).toBe(true);
+    expect(rStart.body.iniciativa[0].nome).toBe('Ogro');
+    expect(rStart.body.iniciativa[1].nome).toBe('Thorin');
+  });
 });

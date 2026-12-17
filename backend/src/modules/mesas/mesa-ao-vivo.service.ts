@@ -63,6 +63,8 @@ export interface AcaoPadraoDto {
 
 export interface MembroAoVivoDto {
   id: string;
+  combatenteId: string | null;
+  iniciativa: number;
   userId: string;
   userName: string;
   role: PapelMembro;
@@ -181,6 +183,28 @@ async function syncFamiliaresAndMembers(mesaId: string): Promise<void> {
       await prisma.membro.update({
         where: { id: membro.id },
         data: { hpAtual: stats.hpMax },
+      });
+    }
+
+    const existingMembroComb = await prisma.combatente.findFirst({
+      where: { mesaId, tipo: 'MEMBRO', membroId: membro.id },
+    });
+    if (!existingMembroComb) {
+      await prisma.combatente.create({
+        data: {
+          mesaId,
+          tipo: 'MEMBRO',
+          membroId: membro.id,
+          sheetId: membro.sheetId,
+          nome: membro.sheet.name,
+          hpMax: stats.hpMax,
+          hpAtual: membro.hpAtual ?? stats.hpMax,
+          hpTemp: membro.hpTemp,
+          ca: stats.ca,
+          dex: stats.dex,
+          condicoes: membro.condicoes,
+          posicionado: true,
+        },
       });
     }
 
@@ -326,9 +350,12 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
     recursosPorMembro.set(r.membroId, list);
   }
 
+  const membroCombMap = new Map<string, Combatente>();
   const familiaresPorMembro = new Map<string, CombatenteDto[]>();
   for (const c of combatentes) {
-    if (c.tipo === 'FAMILIAR' && c.membroId) {
+    if (c.tipo === 'MEMBRO' && c.membroId) {
+      membroCombMap.set(c.membroId, c);
+    } else if (c.tipo === 'FAMILIAR' && c.membroId) {
       const list = familiaresPorMembro.get(c.membroId) ?? [];
       list.push(toCombatenteDto(c));
       familiaresPorMembro.set(c.membroId, list);
@@ -337,6 +364,7 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
 
   const membrosDto: MembroAoVivoDto[] = membros.map((m: Membro & { user: User; sheet: Sheet }) => {
     const stats = extractSheetStats(m.sheet);
+    const comb = membroCombMap.get(m.id);
     let values: Record<string, unknown> = {};
     try {
       values = JSON.parse(m.sheet.values) as Record<string, unknown>;
@@ -378,6 +406,8 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
 
     return {
       id: m.id,
+      combatenteId: comb?.id ?? null,
+      iniciativa: comb?.iniciativa ?? 0,
       userId: m.userId,
       userName: m.user.name,
       role: m.userId === mesa.ownerId ? 'MESTRE' : 'JOGADOR',
@@ -814,6 +844,38 @@ export async function rolarIniciativa(mesaId: string, userId: string): Promise<M
   return getMesaAoVivo(mesaId, userId);
 }
 
+export async function iniciarIniciativaManual(mesaId: string, userId: string): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  await syncFamiliaresAndMembers(mesaId);
+
+  const combatentes = await prisma.combatente.findMany({
+    where: {
+      mesaId,
+      OR: [{ tipo: 'MEMBRO' }, { tipo: 'FAMILIAR' }, { tipo: 'MONSTRO', posicionado: true }],
+    },
+    orderBy: [{ iniciativa: 'desc' }, { dex: 'desc' }, { createdAt: 'asc' }],
+  });
+
+  if (combatentes.length === 0) {
+    throw new AppError(400, 'Não há combatentes para iniciar iniciativa');
+  }
+
+  for (let i = 0; i < combatentes.length; i++) {
+    await prisma.combatente.update({
+      where: { id: combatentes[i].id },
+      data: { ordem: i },
+    });
+  }
+
+  await prisma.mesa.update({
+    where: { id: mesaId },
+    data: { combateAtivo: true, rodada: 1, turnoAtual: 0 },
+  });
+
+  await addEvento(mesaId, 'sistema', `Iniciativa iniciada manualmente (${combatentes.length} combatentes)`);
+  return getMesaAoVivo(mesaId, userId);
+}
+
 export async function editarIniciativa(
   mesaId: string,
   userId: string,
@@ -821,9 +883,6 @@ export async function editarIniciativa(
   input: EditIniciativaInput,
 ): Promise<MesaAoVivoDto> {
   const mesa = await requireMesaOwner(mesaId, userId);
-  if (!mesa.combateAtivo) {
-    throw new AppError(400, 'Não há iniciativa em andamento');
-  }
 
   const comb = await prisma.combatente.findFirst({ where: { id: combatenteId, mesaId } });
   if (!comb) throw new AppError(404, 'Combatente não encontrado');
@@ -833,8 +892,12 @@ export async function editarIniciativa(
     data: { iniciativa: input.iniciativa },
   });
 
-  await reordenarIniciativaPreservandoTurno(mesaId);
-  await addEvento(mesaId, 'sistema', `Iniciativa de ${comb.nome} ajustada para ${input.iniciativa}`);
+  if (mesa.combateAtivo) {
+    await reordenarIniciativaPreservandoTurno(mesaId);
+    await addEvento(mesaId, 'sistema', `Iniciativa de ${comb.nome} ajustada para ${input.iniciativa}`);
+  } else {
+    emitMesaUpdate(mesaId);
+  }
 
   return getMesaAoVivo(mesaId, userId);
 }

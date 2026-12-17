@@ -11,6 +11,7 @@ import {
   editarIniciativa,
   encerrarIniciativa,
   getMesaAoVivo,
+  iniciarIniciativaManual,
   proximoTurno,
   removeMonstro,
   rolarIniciativa,
@@ -187,6 +188,11 @@ export function MesaAoVivoPage() {
               <Button size="sm" variant="outline" onClick={() => runAction(() => rolarIniciativa(mesa.id))}>
                 Rolar iniciativa
               </Button>
+              {!mesa.combateAtivo && (
+                <Button size="sm" variant="outline" onClick={() => runAction(() => iniciarIniciativaManual(mesa.id))}>
+                  Iniciar combate
+                </Button>
+              )}
               <Button
                 size="sm"
                 className="bg-rose-600 text-white hover:bg-rose-700"
@@ -340,25 +346,34 @@ export function MesaAoVivoPage() {
                           <span className="text-sm font-medium tabular-nums">
                             {isMonstro && !isMestre ? saudeTexto(hpAtual, hpMax) : `${hpAtual}/${hpMax} PV`}
                           </span>
-                          {iniEntry &&
-                            (isMestre ? (
-                              <input
-                                type="number"
-                                aria-label={`Iniciativa de ${nome}`}
-                                className="w-14 rounded border bg-background px-1.5 py-0.5 text-center text-xs"
-                                defaultValue={iniEntry.iniciativa}
-                                onBlur={(e) => {
-                                  const val = Number(e.target.value)
-                                  if (val !== iniEntry.iniciativa) {
-                                    runAction(() => editarIniciativa(mesa.id, iniEntry.id, val))
-                                  }
-                                }}
-                              />
-                            ) : (
+                          {(() => {
+                            const combId = iniEntry?.id ?? (ref.kind === 'MEMBRO' ? ref.membro.combatenteId : ref.combatente.id)
+                            const iniVal = iniEntry?.iniciativa ?? (ref.kind === 'MEMBRO' ? (ref.membro.iniciativa ?? 0) : ref.combatente.iniciativa)
+                            if (!combId) return null
+                            if (isMestre) {
+                              return (
+                                <input
+                                  key={`${combId}-${iniVal}`}
+                                  type="number"
+                                  aria-label={`Iniciativa de ${nome}`}
+                                  title="Iniciativa (edite para definir manualmente)"
+                                  className="w-14 rounded border bg-background px-1.5 py-0.5 text-center text-xs"
+                                  defaultValue={iniVal}
+                                  onBlur={(e) => {
+                                    const val = Number(e.target.value)
+                                    if (!Number.isNaN(val) && val !== iniVal) {
+                                      runAction(() => editarIniciativa(mesa.id, combId, val))
+                                    }
+                                  }}
+                                />
+                              )
+                            }
+                            return iniEntry ? (
                               <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-semibold">
                                 Ini {iniEntry.iniciativa}
                               </span>
-                            ))}
+                            ) : null
+                          })()}
                         </div>
                       </div>
 

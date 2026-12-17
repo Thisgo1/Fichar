@@ -127,6 +127,14 @@ mesaAoVivoRouter.post('/mesas/:id/ao-vivo/iniciativa/rolar', authGuard, async (r
   }
 });
 
+mesaAoVivoRouter.post('/mesas/:id/ao-vivo/iniciativa/iniciar', authGuard, async (req, res, next) => {
+  try {
+    res.json(await service.iniciarIniciativaManual(req.params.id as string, req.userId!));
+  } catch (err) {
+    next(err);
+  }
+});
+
 mesaAoVivoRouter.patch(
   '/mesas/:id/ao-vivo/iniciativa/:combatenteId',
   authGuard,

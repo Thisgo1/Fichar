@@ -74,6 +74,10 @@ export function rolarIniciativa(mesaId: string): Promise<MesaAoVivoDto> {
   return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/iniciativa/rolar`, { method: 'POST' })
 }
 
+export function iniciarIniciativaManual(mesaId: string): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/iniciativa/iniciar`, { method: 'POST' })
+}
+
 export function editarIniciativa(
   mesaId: string,
   combatenteId: string,
