@@ -226,10 +226,12 @@ function FieldInput({
   field,
   value,
   onChange,
+  maxOverride,
 }: {
   field: TemplateField
   value: string
   onChange: (value: string) => void
+  maxOverride?: number
 }) {
   const id = `field-${field.key}`
   const common = { id, value, onChange: (e: { target: { value: string } }) => onChange(e.target.value) }
@@ -304,12 +306,14 @@ function FieldInput({
   }
 
   if (field.type === 'number') {
+    const effectiveMax = maxOverride ?? field.max
+    const numericVal = value === '' ? null : Number(value)
     const step = (delta: number) => {
       const current = value === '' ? (field.min ?? 0) : Number(value)
       const base = Number.isNaN(current) ? (field.min ?? 0) : current
       let next = value === '' && delta > 0 ? (field.min ?? 1) : base + delta
       if (field.min !== undefined) next = Math.max(field.min, next)
-      if (field.max !== undefined) next = Math.min(field.max, next)
+      if (effectiveMax !== undefined) next = Math.min(effectiveMax, next)
       onChange(String(next))
     }
 
@@ -321,6 +325,7 @@ function FieldInput({
           variant="outline"
           aria-label={`Diminuir ${field.label}`}
           className="h-9 w-8 shrink-0 rounded-lg px-0"
+          disabled={field.min !== undefined && numericVal !== null && numericVal <= field.min}
           onClick={() => step(-1)}
         >
           <Minus className="h-3.5 w-3.5" />
@@ -329,7 +334,7 @@ function FieldInput({
           {...common}
           type="number"
           min={field.min}
-          max={field.max}
+          max={effectiveMax}
           required={field.required}
           className="min-w-0 flex-1 px-1.5 text-center font-semibold tabular-nums"
         />
@@ -339,6 +344,7 @@ function FieldInput({
           variant="outline"
           aria-label={`Aumentar ${field.label}`}
           className="h-9 w-8 shrink-0 rounded-lg px-0"
+          disabled={effectiveMax !== undefined && numericVal !== null && numericVal >= effectiveMax}
           onClick={() => step(1)}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -630,6 +636,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                             field={field}
                             value={values[field.key] ?? ''}
                             onChange={(v) => setField(field.key, v)}
+                            maxOverride={isPersonagem ? 20 : undefined}
                           />
                         </div>
                       </div>
