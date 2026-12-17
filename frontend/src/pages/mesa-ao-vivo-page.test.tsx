@@ -7,8 +7,12 @@ import {
   addMonstro,
   aplicarDanoCura,
   aplicarDescanso,
+  atacar,
+  createRecurso,
   getMesaAoVivo,
   rolarIniciativa,
+  subscribeMesaAoVivo,
+  updateRecurso,
 } from '../lib/mesa-ao-vivo-api'
 import type { MesaAoVivoDto } from '../mesas/types'
 
@@ -25,6 +29,11 @@ vi.mock('../lib/mesa-ao-vivo-api', () => ({
   proximoTurno: vi.fn(),
   encerrarIniciativa: vi.fn(),
   aplicarDescanso: vi.fn(),
+  atacar: vi.fn(),
+  createRecurso: vi.fn(),
+  updateRecurso: vi.fn(),
+  deleteRecurso: vi.fn(),
+  subscribeMesaAoVivo: vi.fn(() => () => {}),
 }))
 
 const getMock = vi.mocked(getMesaAoVivo)
@@ -32,6 +41,10 @@ const danoMock = vi.mocked(aplicarDanoCura)
 const rolarMock = vi.mocked(rolarIniciativa)
 const addMonstroMock = vi.mocked(addMonstro)
 const descansoMock = vi.mocked(aplicarDescanso)
+const atacarMock = vi.mocked(atacar)
+const createRecMock = vi.mocked(createRecurso)
+const updateRecMock = vi.mocked(updateRecurso)
+const subMock = vi.mocked(subscribeMesaAoVivo)
 
 function baseMesa(overrides: Partial<MesaAoVivoDto> = {}): MesaAoVivoDto {
   return {
@@ -101,6 +114,10 @@ describe('MesaAoVivoPage', () => {
     rolarMock.mockReset()
     addMonstroMock.mockReset()
     descansoMock.mockReset()
+    atacarMock.mockReset()
+    createRecMock.mockReset()
+    updateRecMock.mockReset()
+    subMock.mockReturnValue(() => {})
   })
 
   it('renderiza participantes, familiar e aplica dano rápido pelo Mestre', async () => {
@@ -203,5 +220,52 @@ describe('MesaAoVivoPage', () => {
     expect(screen.queryByText('Bestiário do Mestre')).not.toBeInTheDocument()
     expect(screen.getByText('Ferido')).toBeInTheDocument()
     expect(screen.queryByText('30/59 PV')).not.toBeInTheDocument()
+  })
+
+  it('exibe recursos, itens/magias e executa rolagem de ataque', async () => {
+    const user = userEvent.setup()
+    getMock.mockResolvedValueOnce(
+      baseMesa({
+        membros: [
+          {
+            ...baseMesa().membros[0],
+            recursos: [{ id: 'rec-1', nome: 'Action Surge', atual: 1, max: 1, descanso: 'CURTO' }],
+            itens: [{ id: 'it-1', nome: 'Machado Grande', tipo: 'Arma' }],
+            magias: [{ id: 'mg-1', nome: 'Escudo', nivel: 1, escola: 'Abjuração' }],
+          },
+        ],
+      }),
+    )
+    updateRecMock.mockResolvedValueOnce(
+      baseMesa({
+        membros: [
+          {
+            ...baseMesa().membros[0],
+            recursos: [{ id: 'rec-1', nome: 'Action Surge', atual: 0, max: 1, descanso: 'CURTO' }],
+          },
+        ],
+      }),
+    )
+    atacarMock.mockResolvedValueOnce(baseMesa())
+
+    renderPage()
+    expect(await screen.findByText('Action Surge:')).toBeInTheDocument()
+    expect(screen.getByText(/1 itens · 1 magias/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '−' }))
+    await waitFor(() => expect(updateRecMock).toHaveBeenCalledWith('mesa-1', 'rec-1', { delta: -1 }))
+
+    await user.click(screen.getByRole('button', { name: 'Rolar Ataque' }))
+    await waitFor(() =>
+      expect(atacarMock).toHaveBeenCalledWith('mesa-1', {
+        atorNome: 'Thorin',
+        alvoTipo: 'MEMBRO',
+        alvoId: 'mem-1',
+        nomeAtaque: 'Ataque Corpo a Corpo',
+        bonusAtaque: 5,
+        formulaDano: '1d8+3',
+        aplicarDano: true,
+      }),
+    )
   })
 })

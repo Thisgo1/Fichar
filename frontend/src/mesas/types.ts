@@ -60,6 +60,33 @@ export interface CombatenteDto {
   ordem: number
 }
 
+export interface MesaRecursoDto {
+  id: string
+  nome: string
+  atual: number
+  max: number
+  descanso: 'CURTO' | 'LONGO'
+}
+
+export interface ItemResumoDto {
+  id: string
+  nome: string
+  tipo: string | null
+}
+
+export interface MagiaResumoDto {
+  id: string
+  nome: string
+  nivel: number
+  escola: string
+}
+
+export interface AcaoPadraoDto {
+  nome: string
+  bonusAtaque: number
+  formulaDano: string
+}
+
 export interface MembroAoVivoDto {
   id: string
   userId: string
@@ -75,6 +102,11 @@ export interface MembroAoVivoDto {
   condicoes: string[]
   deathSaves: { sucessos: number; falhas: number }
   familiares: CombatenteDto[]
+  recursos?: MesaRecursoDto[]
+  equipamentoTexto?: string | null
+  itens?: ItemResumoDto[]
+  magias?: MagiaResumoDto[]
+  acoesPadrao?: AcaoPadraoDto[]
 }
 
 export interface MesaEventoDto {

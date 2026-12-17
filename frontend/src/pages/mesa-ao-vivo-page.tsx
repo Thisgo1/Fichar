@@ -4,17 +4,22 @@ import {
   addMonstro,
   aplicarDanoCura,
   aplicarDescanso,
+  atacar,
+  createRecurso,
   cycleDeathSave,
+  deleteRecurso,
   editarIniciativa,
   encerrarIniciativa,
   getMesaAoVivo,
   proximoTurno,
   removeMonstro,
   rolarIniciativa,
+  subscribeMesaAoVivo,
   toggleCondicao,
   toggleMonstroPosicionado,
+  updateRecurso,
 } from '../lib/mesa-ao-vivo-api'
-import type { CombatenteDto, MembroAoVivoDto, MesaAoVivoDto } from '../mesas/types'
+import type { AcaoPadraoDto, CombatenteDto, MembroAoVivoDto, MesaAoVivoDto } from '../mesas/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -46,14 +51,28 @@ export function MesaAoVivoPage() {
   const [acaoValor, setAcaoValor] = useState<number>(5)
   const [acaoMotivo, setAcaoMotivo] = useState<string>('')
 
+  const [atkAtor, setAtkAtor] = useState<string>('Thorin')
+  const [atkAlvo, setAtkAlvo] = useState<string>('')
+  const [atkNome, setAtkNome] = useState<string>('Ataque Corpo a Corpo')
+  const [atkBonus, setAtkBonus] = useState<number>(5)
+  const [atkFormula, setAtkFormula] = useState<string>('1d8+3')
+
   useEffect(() => {
     if (!id) return
     getMesaAoVivo(id)
       .then((data) => {
         setMesa(data)
-        if (data.membros[0]) setAcaoAlvo(`MEMBRO:${data.membros[0].id}`)
+        if (data.membros[0]) {
+          setAcaoAlvo(`MEMBRO:${data.membros[0].id}`)
+          setAtkAtor(data.membros[0].nome)
+          setAtkAlvo(`MEMBRO:${data.membros[0].id}`)
+        }
       })
       .catch(() => setError('Não foi possível carregar a mesa ao vivo.'))
+
+    return subscribeMesaAoVivo(id, () => {
+      getMesaAoVivo(id).then(setMesa).catch(() => {})
+    })
   }, [id])
 
   async function runAction(fn: () => Promise<MesaAoVivoDto>): Promise<void> {
@@ -101,6 +120,23 @@ export function MesaAoVivoPage() {
       }),
     )
     setAcaoMotivo('')
+  }
+
+  function handleAtacar(e: React.FormEvent): void {
+    e.preventDefault()
+    if (!id || !atkAlvo) return
+    const [alvoTipo, alvoId] = atkAlvo.split(':') as ['MEMBRO' | 'COMBATENTE', string]
+    runAction(() =>
+      atacar(id, {
+        atorNome: atkAtor.trim() || 'Mestre',
+        alvoTipo,
+        alvoId,
+        nomeAtaque: atkNome.trim() || 'Ataque',
+        bonusAtaque: atkBonus,
+        formulaDano: atkFormula.trim() || '1d6',
+        aplicarDano: true,
+      }),
+    )
   }
 
   return (
@@ -207,6 +243,21 @@ export function MesaAoVivoPage() {
                       onDeathSave={(campo) =>
                         runAction(() => cycleDeathSave(mesa.id, { membroId: m.id, campo }))
                       }
+                      onCreateRecurso={(nome, max, descanso) =>
+                        runAction(() => createRecurso(mesa.id, { membroId: m.id, nome, max, descanso }))
+                      }
+                      onUpdateRecurso={(recursoId, delta) =>
+                        runAction(() => updateRecurso(mesa.id, recursoId, { delta }))
+                      }
+                      onDeleteRecurso={(recursoId) =>
+                        runAction(() => deleteRecurso(mesa.id, recursoId))
+                      }
+                      onQuickAttack={(acao) => {
+                        setAtkAtor(m.nome)
+                        setAtkNome(acao.nome)
+                        setAtkBonus(acao.bonusAtaque)
+                        setAtkFormula(acao.formulaDano)
+                      }}
                     />
                     {m.familiares.map((f) => (
                       <div key={f.id} className="ml-6 border-l-2 pl-3">
@@ -243,6 +294,72 @@ export function MesaAoVivoPage() {
               )}
             </CardContent>
           </Card>
+
+          {isMestre && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Rolagem de Ataque & Dano</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleAtacar} className="flex flex-wrap items-end gap-2">
+                  <label className="flex flex-col gap-1 text-xs">
+                    Ator
+                    <input
+                      type="text"
+                      className="w-28 rounded-md border bg-background px-2 py-1.5 text-sm"
+                      value={atkAtor}
+                      onChange={(e) => setAtkAtor(e.target.value)}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs">
+                    Alvo
+                    <select
+                      aria-label="Alvo do ataque"
+                      className="rounded-md border bg-background px-2 py-1.5 text-sm"
+                      value={atkAlvo}
+                      onChange={(e) => setAtkAlvo(e.target.value)}
+                    >
+                      {alvosDisponiveis.map((a) => (
+                        <option key={a.key} value={a.key}>
+                          {a.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex min-w-32 flex-1 flex-col gap-1 text-xs">
+                    Ataque
+                    <input
+                      type="text"
+                      className="rounded-md border bg-background px-2 py-1.5 text-sm"
+                      value={atkNome}
+                      onChange={(e) => setAtkNome(e.target.value)}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs">
+                    Bônus
+                    <input
+                      type="number"
+                      className="w-16 rounded-md border bg-background px-2 py-1.5 text-sm"
+                      value={atkBonus}
+                      onChange={(e) => setAtkBonus(Number(e.target.value))}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs">
+                    Dano
+                    <input
+                      type="text"
+                      className="w-24 rounded-md border bg-background px-2 py-1.5 text-sm"
+                      value={atkFormula}
+                      onChange={(e) => setAtkFormula(e.target.value)}
+                    />
+                  </label>
+                  <Button type="submit" size="sm">
+                    Rolar Ataque
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          )}
 
           {isMestre && (
             <Card>
@@ -488,6 +605,10 @@ function MembroCard({
   onDanoCura,
   onToggleCondicao,
   onDeathSave,
+  onCreateRecurso,
+  onUpdateRecurso,
+  onDeleteRecurso,
+  onQuickAttack,
 }: {
   membro: MembroAoVivoDto
   isTurn: boolean
@@ -495,7 +616,18 @@ function MembroCard({
   onDanoCura: (tipo: 'dano' | 'cura' | 'hpTemp', valor: number) => void
   onToggleCondicao: (condicao: string) => void
   onDeathSave: (campo: 'sucessos' | 'falhas') => void
+  onCreateRecurso: (nome: string, max: number, descanso: 'CURTO' | 'LONGO') => void
+  onUpdateRecurso: (recursoId: string, delta: number) => void
+  onDeleteRecurso: (recursoId: string) => void
+  onQuickAttack: (acao: AcaoPadraoDto) => void
 }) {
+  const [recNome, setRecNome] = useState('')
+  const [recMax, setRecMax] = useState(2)
+  const [recDescanso, setRecDescanso] = useState<'CURTO' | 'LONGO'>('LONGO')
+  const recursos = membro.recursos ?? []
+  const itens = membro.itens ?? []
+  const magias = membro.magias ?? []
+  const acoesPadrao = membro.acoesPadrao ?? []
   const pct = Math.max(0, Math.min(100, Math.round((membro.hpAtual / membro.hpMax) * 100)))
   return (
     <div
@@ -597,6 +729,118 @@ function MembroCard({
             </button>
           </div>
         </div>
+      )}
+
+      {(recursos.length > 0 || isMestre) && (
+        <div className="flex flex-col gap-1.5 border-t pt-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            {recursos.map((r) => (
+              <div key={r.id} className="flex items-center gap-1 rounded border bg-muted/40 px-2 py-0.5">
+                <span className="font-medium">{r.nome}:</span>
+                <span className="tabular-nums">
+                  {r.atual}/{r.max}
+                </span>
+                <span className="text-[10px] text-muted-foreground">({r.descanso === 'CURTO' ? 'C' : 'L'})</span>
+                {isMestre && (
+                  <>
+                    <button type="button" className="px-1 underline" onClick={() => onUpdateRecurso(r.id, -1)}>
+                      −
+                    </button>
+                    <button type="button" className="px-1 underline" onClick={() => onUpdateRecurso(r.id, 1)}>
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remover ${r.nome}`}
+                      className="px-1 text-destructive"
+                      onClick={() => onDeleteRecurso(r.id)}
+                    >
+                      ×
+                    </button>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+          {isMestre && (
+            <form
+              className="flex flex-wrap items-center gap-1.5"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!recNome.trim()) return
+                onCreateRecurso(recNome.trim(), Math.max(1, recMax || 1), recDescanso)
+                setRecNome('')
+              }}
+            >
+              <input
+                type="text"
+                placeholder="+ recurso (ex.: Espaços 1º)"
+                className="w-40 rounded border bg-background px-1.5 py-0.5 text-xs"
+                value={recNome}
+                onChange={(e) => setRecNome(e.target.value)}
+              />
+              <input
+                type="number"
+                min={1}
+                max={99}
+                className="w-12 rounded border bg-background px-1.5 py-0.5 text-xs"
+                value={recMax}
+                onChange={(e) => setRecMax(Number(e.target.value))}
+              />
+              <select
+                className="rounded border bg-background px-1.5 py-0.5 text-xs"
+                value={recDescanso}
+                onChange={(e) => setRecDescanso(e.target.value as 'CURTO' | 'LONGO')}
+              >
+                <option value="CURTO">Desc. Curto</option>
+                <option value="LONGO">Desc. Longo</option>
+              </select>
+              <Button type="submit" size="sm" variant="ghost">
+                Adicionar
+              </Button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {(acoesPadrao.length > 0 || itens.length > 0 || magias.length > 0 || membro.equipamentoTexto) && (
+        <details className="border-t pt-2 text-xs">
+          <summary className="cursor-pointer font-medium text-muted-foreground">
+            Arsenal, Magias & Ataques ({itens.length} itens · {magias.length} magias)
+          </summary>
+          <div className="mt-2 flex flex-col gap-1.5">
+            {isMestre && acoesPadrao.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {acoesPadrao.map((a) => (
+                  <Button
+                    key={a.nome}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onQuickAttack(a)}
+                  >
+                    ⚔️ {a.nome} ({a.bonusAtaque >= 0 ? `+${a.bonusAtaque}` : a.bonusAtaque} · {a.formulaDano})
+                  </Button>
+                ))}
+              </div>
+            )}
+            {membro.equipamentoTexto && (
+              <p className="text-muted-foreground">
+                <strong>Equipamento:</strong> {membro.equipamentoTexto}
+              </p>
+            )}
+            {itens.length > 0 && (
+              <p>
+                <strong>Itens:</strong> {itens.map((i) => `${i.nome}${i.tipo ? ` (${i.tipo})` : ''}`).join(', ')}
+              </p>
+            )}
+            {magias.length > 0 && (
+              <p>
+                <strong>Magias:</strong> {magias.map((mg) => `${mg.nome} (${mg.nivel}º)`).join(', ')}
+              </p>
+            )}
+          </div>
+        </details>
       )}
     </div>
   )

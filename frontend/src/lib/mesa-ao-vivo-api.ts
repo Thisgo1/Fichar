@@ -1,4 +1,5 @@
-import { apiFetch } from './api'
+import { apiFetch, API_URL } from './api'
+import { getToken } from '../auth/token-storage'
 import type { MesaAoVivoDto } from '../mesas/types'
 
 export function getMesaAoVivo(mesaId: string): Promise<MesaAoVivoDto> {
@@ -101,4 +102,66 @@ export function aplicarDescanso(mesaId: string, tipo: 'CURTO' | 'LONGO'): Promis
     method: 'POST',
     body: { tipo },
   })
+}
+
+export function atacar(
+  mesaId: string,
+  input: {
+    atorNome: string
+    alvoTipo: 'MEMBRO' | 'COMBATENTE'
+    alvoId: string
+    nomeAtaque: string
+    bonusAtaque: number
+    formulaDano: string
+    aplicarDano?: boolean
+  },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/atacar`, {
+    method: 'POST',
+    body: input,
+  })
+}
+
+export function createRecurso(
+  mesaId: string,
+  input: { membroId: string; nome: string; max: number; descanso: 'CURTO' | 'LONGO' },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/recursos`, {
+    method: 'POST',
+    body: input,
+  })
+}
+
+export function updateRecurso(
+  mesaId: string,
+  recursoId: string,
+  input: { delta?: number; atual?: number },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/recursos/${recursoId}`, {
+    method: 'PATCH',
+    body: input,
+  })
+}
+
+export function deleteRecurso(mesaId: string, recursoId: string): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/recursos/${recursoId}`, {
+    method: 'DELETE',
+  })
+}
+
+export function subscribeMesaAoVivo(mesaId: string, onUpdate: () => void): () => void {
+  if (typeof EventSource === 'undefined') {
+    return () => {}
+  }
+  const token = getToken()
+  if (!token) {
+    return () => {}
+  }
+  const url = `${API_URL}/mesas/${mesaId}/ao-vivo/stream?token=${encodeURIComponent(token)}`
+  const source = new EventSource(url)
+  source.addEventListener('update', onUpdate)
+  return () => {
+    source.removeEventListener('update', onUpdate)
+    source.close()
+  }
 }
