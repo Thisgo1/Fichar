@@ -1,12 +1,21 @@
 import { useState, type FormEvent } from 'react'
-import { Sparkles, Wand2 } from 'lucide-react'
+import { Footprints, Heart, Shield, Sparkles, Star, Swords, User, Wand2 } from 'lucide-react'
 import type { SheetTemplateDto, TemplateField } from './types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-const ABILITY_KEYS = new Set(['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'])
+const ABILITY_META: Record<string, { abbr: string; color: string }> = {
+  strength: { abbr: 'FOR', color: 'text-rose-500' },
+  dexterity: { abbr: 'DES', color: 'text-emerald-500' },
+  constitution: { abbr: 'CON', color: 'text-amber-500' },
+  intelligence: { abbr: 'INT', color: 'text-sky-500' },
+  wisdom: { abbr: 'SAB', color: 'text-violet-500' },
+  charisma: { abbr: 'CAR', color: 'text-pink-500' },
+}
+
+const ABILITY_KEYS = new Set(Object.keys(ABILITY_META))
 
 function formatMod(raw: string): string | null {
   const n = Number(raw)
@@ -326,10 +335,15 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
     }))
   }
 
+  const isPersonagem = template.kind === 'PERSONAGEM'
+  const speciesOrRace = values.species || values.race || 'Espécie'
+  const charClass = values.class || 'Classe'
+  const charLevel = values.level || '1'
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-      {template.kind === 'PERSONAGEM' && !initialName && (
-        <Card className="glass animate-card-in">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {isPersonagem && !initialName && (
+        <Card className="glass animate-card-in border-primary/25">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
               <Wand2 className="h-4 w-4 text-primary" />
@@ -356,56 +370,157 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
         </Card>
       )}
 
-      <Card className="glass animate-card-in">
-        <CardHeader>
-          <CardTitle>Personagem</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="character-name">Nome do personagem</Label>
-            <Input
-              id="character-name"
-              value={name}
-              required
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ex.: Gandalf"
-            />
+      {/* Cabeçalho estilo Ficha D&D */}
+      <Card className="glass animate-card-in overflow-hidden border-primary/30">
+        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-1 items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-xl font-bold text-primary ring-1 ring-primary/30">
+              {name.trim() ? name.trim().charAt(0).toUpperCase() : <User className="h-6 w-6" />}
+            </div>
+            <div className="flex-1 space-y-1.5">
+              <Label htmlFor="character-name" className="text-xs uppercase tracking-wider text-muted-foreground">
+                Nome do personagem
+              </Label>
+              <Input
+                id="character-name"
+                value={name}
+                required
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ex.: Gandalf"
+                className="h-10 text-lg font-bold"
+              />
+              {isPersonagem && (
+                <p className="text-xs text-muted-foreground">
+                  {speciesOrRace} · {charClass}
+                  {values.subclass ? ` (${values.subclass})` : ''} · Nível {charLevel}
+                </p>
+              )}
+            </div>
           </div>
+
+          {isPersonagem && (
+            <div className="grid grid-cols-4 gap-2 sm:w-auto">
+              <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
+                <Heart className="mb-0.5 h-3.5 w-3.5 text-rose-500" />
+                <span className="text-sm font-bold">{values.hitPointsMax || '—'}</span>
+                <span className="text-[10px] uppercase text-muted-foreground">PV</span>
+              </div>
+              <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
+                <Shield className="mb-0.5 h-3.5 w-3.5 text-sky-500" />
+                <span className="text-sm font-bold">{values.armorClass || '—'}</span>
+                <span className="text-[10px] uppercase text-muted-foreground">CA</span>
+              </div>
+              <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
+                <Footprints className="mb-0.5 h-3.5 w-3.5 text-emerald-500" />
+                <span className="text-sm font-bold">{values.speed ? `${values.speed}m` : '—'}</span>
+                <span className="text-[10px] uppercase text-muted-foreground">Desl.</span>
+              </div>
+              <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
+                <Star className="mb-0.5 h-3.5 w-3.5 text-amber-500" />
+                <span className="text-sm font-bold">
+                  {values.proficiencyBonus ? `+${values.proficiencyBonus}` : '+2'}
+                </span>
+                <span className="text-[10px] uppercase text-muted-foreground">Prof.</span>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {template.fields.sections.map((section) => (
-        <Card key={section.key} className="glass animate-card-in">
-          <CardHeader>
-            <CardTitle>{section.label}</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {section.fields.map((field) => {
-              const mod = ABILITY_KEYS.has(field.key) ? formatMod(values[field.key] ?? '') : null
-              return (
-                <div key={field.key} className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor={`field-${field.key}`}>
-                      {field.label}
-                      {field.required && <span className="text-destructive"> *</span>}
-                    </Label>
-                    {mod && (
-                      <span className="rounded bg-primary/15 px-1.5 py-0.5 text-xs font-semibold text-primary">
-                        {mod}
-                      </span>
-                    )}
-                  </div>
-                  <FieldInput field={field} value={values[field.key] ?? ''} onChange={(v) => setField(field.key, v)} />
-                </div>
-              )
-            })}
-          </CardContent>
-        </Card>
-      ))}
+      {/* Grid de Ficha 2 colunas no desktop */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {template.fields.sections.map((section) => {
+          const isAbilities = section.key === 'abilities'
+          const isDefense = section.key === 'defense'
+          const colSpan =
+            isAbilities || section.key === 'identity' || section.key === 'gear'
+              ? 'lg:col-span-7'
+              : isDefense || section.key === 'roleplay'
+                ? 'lg:col-span-5'
+                : 'lg:col-span-12'
 
-      <Button type="submit" disabled={disabled} className="self-start">
-        Salvar ficha
-      </Button>
+          return (
+            <Card key={section.key} className={`glass animate-card-in ${colSpan}`}>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  {isAbilities && <Swords className="h-4 w-4 text-primary" />}
+                  {isDefense && <Shield className="h-4 w-4 text-sky-500" />}
+                  {section.label}
+                </CardTitle>
+              </CardHeader>
+              <CardContent
+                className={
+                  isAbilities
+                    ? 'grid grid-cols-2 gap-3 sm:grid-cols-3'
+                    : 'grid grid-cols-1 gap-3.5 sm:grid-cols-2'
+                }
+              >
+                {section.fields.map((field) => {
+                  const ability = ABILITY_META[field.key]
+                  const mod = ABILITY_KEYS.has(field.key) ? formatMod(values[field.key] ?? '') : null
+
+                  if (isAbilities && ability) {
+                    return (
+                      <div
+                        key={field.key}
+                        className="flex flex-col items-center justify-between gap-2 rounded-2xl border bg-background/60 p-3 text-center shadow-xs transition-colors hover:border-primary/40"
+                      >
+                        <span className={`text-[10px] font-bold tracking-widest ${ability.color}`}>
+                          {ability.abbr}
+                        </span>
+                        <Label
+                          htmlFor={`field-${field.key}`}
+                          className="text-xs font-medium text-muted-foreground"
+                        >
+                          {field.label}
+                          {field.required && <span className="text-destructive"> *</span>}
+                        </Label>
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-primary/30 bg-primary/10 text-lg font-extrabold text-primary">
+                          {mod ?? '—'}
+                        </div>
+                        <div className="w-20">
+                          <FieldInput
+                            field={field}
+                            value={values[field.key] ?? ''}
+                            onChange={(v) => setField(field.key, v)}
+                          />
+                        </div>
+                      </div>
+                    )
+                  }
+
+                  const fullWidth = field.type === 'textarea' || field.type === 'checklist'
+                  return (
+                    <div
+                      key={field.key}
+                      className={`flex flex-col gap-1.5 ${fullWidth ? 'sm:col-span-2' : ''}`}
+                    >
+                      <Label htmlFor={`field-${field.key}`} className="text-xs font-medium text-muted-foreground">
+                        {field.label}
+                        {field.required && <span className="text-destructive"> *</span>}
+                      </Label>
+                      <FieldInput
+                        field={field}
+                        value={values[field.key] ?? ''}
+                        onChange={(v) => setField(field.key, v)}
+                      />
+                    </div>
+                  )
+                })}
+              </CardContent>
+            </Card>
+          )
+        })}
+      </div>
+
+      <div className="glass sticky bottom-4 z-10 flex items-center justify-between rounded-xl border px-4 py-3 shadow-md">
+        <span className="text-xs text-muted-foreground">
+          {name.trim() ? `Editando: ${name}` : 'Preencha os campos obrigatórios (*) para salvar'}
+        </span>
+        <Button type="submit" disabled={disabled}>
+          Salvar ficha
+        </Button>
+      </div>
     </form>
   )
 }

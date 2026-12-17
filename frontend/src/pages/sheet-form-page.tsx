@@ -152,7 +152,7 @@ export function SheetFormPage() {
           </div>
         </header>
 
-        <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-6">
+        <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-bold">Nova ficha</h2>
@@ -238,7 +238,7 @@ export function SheetFormPage() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-6">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         {template.kind === 'FAMILIAR' && (
