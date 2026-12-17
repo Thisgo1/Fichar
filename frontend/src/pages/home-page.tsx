@@ -30,6 +30,12 @@ export function HomePage() {
               Crie uma mesa ou entre com um código de convite
             </span>
           </Link>
+          <Link to="/compendio" className={buttonVariants({ variant: 'outline' }) + ' h-auto flex-col gap-1 p-6 sm:col-span-2'}>
+            <span className="text-lg font-semibold">Compêndio D&amp;D 5e / 5.5 &amp; Zaman&apos;s Guide</span>
+            <span className="text-sm font-normal text-muted-foreground">
+              Explore 344 monstros, 270 magias, 188 itens &amp; armas, recursos e condições
+            </span>
+          </Link>
         </nav>
         <p className="mt-8 text-sm text-muted-foreground">
           Mesas, combate e fichas de monstros chegam nas próximas fases.
