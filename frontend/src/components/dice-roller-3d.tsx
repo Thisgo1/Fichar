@@ -320,15 +320,16 @@ export function DiceRoller3D() {
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border bg-card p-3 shadow-sm">
+    <div className="flex flex-col gap-2 rounded-xl border border-white/70 bg-white/75 p-3 shadow-[0_8px_30px_rgb(15,23,42,0.06)] backdrop-blur-md transition-all duration-200">
       <div className="flex items-center justify-between">
         <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
           Rolador 3D (Three.js)
         </span>
         {activeRoll && (
           <span
+            key={activeRoll.id}
             data-testid="dice-result"
-            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+            className={`animate-pop-in rounded-full px-2.5 py-0.5 text-xs font-bold ${
               activeRoll.sides === 20 && activeRoll.value === 20
                 ? 'bg-emerald-100 text-emerald-800'
                 : activeRoll.sides === 20 && activeRoll.value === 1
