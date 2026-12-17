@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Button } from '@/components/ui/button'
 
-export type DiceSides = 4 | 6 | 8 | 10 | 12 | 20
+export type DiceSides = 4 | 6 | 8 | 10 | 12 | 20 | 100
 
-const DICE_OPTIONS: DiceSides[] = [4, 6, 8, 10, 12, 20]
+const DICE_OPTIONS: DiceSides[] = [4, 6, 8, 10, 12, 20, 100]
 
 interface RollEntry {
   id: number
@@ -53,6 +53,8 @@ function createDiceGeometry(sides: DiceSides): THREE.BufferGeometry {
       return new THREE.DodecahedronGeometry(1.08)
     case 20:
       return new THREE.IcosahedronGeometry(1.15)
+    case 100:
+      return createDiceGeometry(10)
   }
 }
 
@@ -107,6 +109,7 @@ function extractFaces(geometry: THREE.BufferGeometry, sides: DiceSides): FaceInf
     10: 0.55,
     12: 0.62,
     20: 0.48,
+    100: 0.52,
   }
 
   return groups.slice(0, sides).map((g) => {
@@ -154,7 +157,13 @@ export function DiceRoller3D() {
   }, [])
 
   function rollDice(sides: DiceSides): void {
-    const value = 1 + Math.floor(Math.random() * sides)
+    const isD100 = sides === 100
+    const tensIdx = Math.floor(Math.random() * 10)
+    const onesIdx = Math.floor(Math.random() * 10)
+    const value = isD100
+      ? (tensIdx * 10 + onesIdx === 0 ? 100 : tensIdx * 10 + onesIdx)
+      : 1 + Math.floor(Math.random() * sides)
+
     const entry: RollEntry = { id: Date.now() + Math.random(), sides, value }
     setActiveRoll(entry)
     setRolls((prev) => [entry, ...prev].slice(0, 6))
@@ -183,7 +192,7 @@ export function DiceRoller3D() {
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100)
-    const camPos = new THREE.Vector3(0, 1.35, 4.1)
+    const camPos = new THREE.Vector3(0, 1.35, isD100 ? 5.1 : 4.1)
     camera.position.copy(camPos)
     camera.lookAt(0, 0, 0)
 
@@ -192,75 +201,115 @@ export function DiceRoller3D() {
     dir.position.set(3, 5, 4)
     scene.add(ambient, dir)
 
-    const geometry = createDiceGeometry(sides)
-    const material = new THREE.MeshStandardMaterial({
-      color: sides === 20 ? 0xbe123c : 0x1e293b,
-      roughness: 0.38,
-      metalness: 0.2,
-      flatShading: true,
-    })
-    const mesh = new THREE.Mesh(geometry, material)
+    const disposables: Array<{ dispose: () => void }> = []
 
-    const edgesGeo = new THREE.EdgesGeometry(geometry)
-    const edgesMat = new THREE.LineBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.55 })
-    mesh.add(new THREE.LineSegments(edgesGeo, edgesMat))
-
-    // Engrave numbers 1..sides onto every face of the 3D die
-    const faces = extractFaces(geometry, sides)
-    const disposables: Array<{ dispose: () => void }> = [geometry, material, edgesGeo, edgesMat]
-
-    faces.forEach((face, idx) => {
-      const faceNum = idx + 1
-      const label = faceNum === 6 || faceNum === 9 ? `${faceNum}.` : String(faceNum)
-      const tex = createEngravedTexture(label)
-      const planeGeo = new THREE.PlaneGeometry(face.size, face.size)
-      const planeMat = new THREE.MeshBasicMaterial({
-        map: tex,
-        transparent: true,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
+    const buildDieMesh = (
+      dieSides: DiceSides,
+      color: number,
+      labels: string[],
+      targetFaceIndex: number,
+      posX: number,
+    ) => {
+      const geometry = createDiceGeometry(dieSides)
+      const material = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.38,
+        metalness: 0.2,
+        flatShading: true,
       })
-      const decal = new THREE.Mesh(planeGeo, planeMat)
-      decal.position.copy(face.center).addScaledVector(face.normal, 0.02)
-      decal.lookAt(face.center.clone().addScaledVector(face.normal, 2))
-      mesh.add(decal)
-      disposables.push(tex, planeGeo, planeMat)
-    })
+      const mesh = new THREE.Mesh(geometry, material)
+      const edgesGeo = new THREE.EdgesGeometry(geometry)
+      const edgesMat = new THREE.LineBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.55 })
+      mesh.add(new THREE.LineSegments(edgesGeo, edgesMat))
+      disposables.push(geometry, material, edgesGeo, edgesMat)
 
-    scene.add(mesh)
+      const faces = extractFaces(geometry, dieSides)
+      faces.forEach((face, idx) => {
+        const label = labels[idx] ?? String(idx + 1)
+        const tex = createEngravedTexture(label)
+        const planeGeo = new THREE.PlaneGeometry(face.size, face.size)
+        const planeMat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+        })
+        const decal = new THREE.Mesh(planeGeo, planeMat)
+        decal.position.copy(face.center).addScaledVector(face.normal, 0.02)
+        decal.lookAt(face.center.clone().addScaledVector(face.normal, 2))
+        mesh.add(decal)
+        disposables.push(tex, planeGeo, planeMat)
+      })
 
-    // Compute exact quaternion that rotates the rolled face's normal to face the camera
-    const targetFace = faces[Math.min(value - 1, faces.length - 1)]
-    const camDir = camPos.clone().normalize()
-    const targetQuat = targetFace
-      ? new THREE.Quaternion().setFromUnitVectors(targetFace.normal.clone().normalize(), camDir)
-      : new THREE.Quaternion()
+      mesh.position.set(posX, 0, 0)
+      scene.add(mesh)
+
+      const targetFace = faces[Math.min(targetFaceIndex, faces.length - 1)]
+      const camDir = camPos.clone().sub(new THREE.Vector3(posX, 0, 0)).normalize()
+      const targetQuat = targetFace
+        ? new THREE.Quaternion().setFromUnitVectors(targetFace.normal.clone().normalize(), camDir)
+        : new THREE.Quaternion()
+      const spinAxis = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize()
+
+      return { mesh, targetQuat, spinAxis }
+    }
+
+    const diceActors = isD100
+      ? [
+          buildDieMesh(
+            10,
+            0xbe123c,
+            ['00', '10', '20', '30', '40', '50', '60', '70', '80', '90'],
+            tensIdx,
+            -1.25,
+          ),
+          buildDieMesh(
+            10,
+            0x1e293b,
+            ['0', '1', '2', '3', '4', '5', '6.', '7', '8', '9.'],
+            onesIdx,
+            1.25,
+          ),
+        ]
+      : [
+          buildDieMesh(
+            sides,
+            sides === 20 ? 0xbe123c : 0x1e293b,
+            Array.from({ length: sides }, (_, idx) => {
+              const n = idx + 1
+              return n === 6 || n === 9 ? `${n}.` : String(n)
+            }),
+            value - 1,
+            0,
+          ),
+        ]
 
     setRolling(true)
     const start = performance.now()
     const duration = 950
-    const spinAxis = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize()
     const totalSpin = Math.PI * 5
 
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration)
       const easeOut = 1 - Math.pow(1 - t, 3)
-
       const bounce = Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t) * 0.95
-      mesh.position.y = bounce
 
-      // Spin rapidly, then smoothly settle into the exact rolled face quaternion
-      const spinQuat = new THREE.Quaternion().setFromAxisAngle(spinAxis, totalSpin * (1 - easeOut))
-      mesh.quaternion.copy(targetQuat).multiply(spinQuat)
+      for (const actor of diceActors) {
+        actor.mesh.position.y = bounce
+        const spinQuat = new THREE.Quaternion().setFromAxisAngle(actor.spinAxis, totalSpin * (1 - easeOut))
+        actor.mesh.quaternion.copy(actor.targetQuat).multiply(spinQuat)
+      }
 
       renderer!.render(scene, camera)
 
       if (t < 1) {
         animRef.current = requestAnimationFrame(tick)
       } else {
-        mesh.position.y = 0
-        mesh.quaternion.copy(targetQuat)
+        for (const actor of diceActors) {
+          actor.mesh.position.y = 0
+          actor.mesh.quaternion.copy(actor.targetQuat)
+        }
         renderer!.render(scene, camera)
         setRolling(false)
         disposables.forEach((d) => d.dispose())
