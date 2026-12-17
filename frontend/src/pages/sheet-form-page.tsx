@@ -110,7 +110,7 @@ export function SheetFormPage() {
 
   if (!templates) {
     return (
-      <div className="min-h-screen bg-background p-6 text-foreground">
+      <div className="min-h-screen p-6 text-foreground">
         <p className="text-muted-foreground">{error ?? 'Carregando templates...'}</p>
       </div>
     )
@@ -119,7 +119,7 @@ export function SheetFormPage() {
   // Modo edição sem template resolvido: erro, não catálogo
   if (id && !template) {
     return (
-      <div className="min-h-screen bg-background p-6 text-foreground">
+      <div className="min-h-screen p-6 text-foreground">
         <p className="text-sm text-destructive">{error ?? 'Carregando ficha...'}</p>
       </div>
     )
@@ -129,13 +129,13 @@ export function SheetFormPage() {
   if (!template) {
     if (templates.length === 0) {
       return (
-        <div className="min-h-screen bg-background p-6 text-foreground">
+        <div className="min-h-screen p-6 text-foreground">
           <p className="text-sm text-destructive">{error ?? 'Nenhum template de ficha disponível. Rode o seed do banco.'}</p>
         </div>
       )
     }
     return (
-      <div className="min-h-screen bg-background text-foreground">
+      <div className="min-h-screen text-foreground">
         <header className="glass sticky top-0 z-20 border-b px-6 py-4">
           <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -211,7 +211,7 @@ export function SheetFormPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen text-foreground">
       <header className="glass sticky top-0 z-20 border-b px-6 py-4">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
