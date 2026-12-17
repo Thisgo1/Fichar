@@ -198,4 +198,84 @@ describe('Mesa ao Vivo (Fase 5)', () => {
     expect(rDescansoOk.body.combateAtivo).toBe(false);
     expect(rDescansoOk.body.membros[0].hpAtual).toBe(28);
   });
+
+  it('gerencia recursos de combate/magia por descanso e executa rolagem de ataque', async () => {
+    const { mestre, jogador, mesaId, membroId } = await setupMesaComJogador();
+
+    // Cria ITEM e MAGIA para o jogador
+    const templates = await request(app).get('/templates').set('Authorization', jogador.header);
+    const tplItem = templates.body.find((t: { kind: string }) => t.kind === 'ITEM');
+    const tplMagia = templates.body.find((t: { kind: string }) => t.kind === 'MAGIA');
+    await request(app)
+      .post('/sheets')
+      .set('Authorization', jogador.header)
+      .send({ name: 'Espada Longa +1', templateId: tplItem.id, values: { itemType: 'Arma' } });
+    await request(app)
+      .post('/sheets')
+      .set('Authorization', jogador.header)
+      .send({ name: 'Mísseis Mágicos', templateId: tplMagia.id, values: { level: 1, school: 'Evocação', components: ['V', 'S'] } });
+
+    // Adiciona recursos: 1 de descanso curto e 1 de descanso longo
+    const rCurto = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/recursos`)
+      .set('Authorization', mestre.header)
+      .send({ membroId, nome: 'Action Surge', max: 1, descanso: 'CURTO' });
+    expect(rCurto.status).toBe(201);
+    const recCurtoId = rCurto.body.membros[0].recursos[0].id as string;
+
+    const rLongo = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/recursos`)
+      .set('Authorization', mestre.header)
+      .send({ membroId, nome: 'Espaços 1º Nível', max: 3, descanso: 'LONGO' });
+    const recLongoId = rLongo.body.membros[0].recursos[1].id as string;
+
+    // Gasta ambos
+    await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/recursos/${recCurtoId}`)
+      .set('Authorization', mestre.header)
+      .send({ delta: -1 });
+    await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/recursos/${recLongoId}`)
+      .set('Authorization', mestre.header)
+      .send({ delta: -2 });
+
+    // Descanso curto restaura apenas CURTO
+    const afterShort = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/descanso`)
+      .set('Authorization', mestre.header)
+      .send({ tipo: 'CURTO' });
+    expect(afterShort.body.membros[0].recursos[0].atual).toBe(1);
+    expect(afterShort.body.membros[0].recursos[1].atual).toBe(1);
+    expect(afterShort.body.membros[0].itens[0].nome).toBe('Espada Longa +1');
+    expect(afterShort.body.membros[0].magias[0].nome).toBe('Mísseis Mágicos');
+
+    // Descanso longo restaura todos
+    const afterLong = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/descanso`)
+      .set('Authorization', mestre.header)
+      .send({ tipo: 'LONGO' });
+    expect(afterLong.body.membros[0].recursos[1].atual).toBe(3);
+
+    // Rolagem de ataque contra monstro
+    const rMon = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/monstros`)
+      .set('Authorization', mestre.header)
+      .send({ nome: 'Goblin', hpMax: 7, ca: 1, dex: 14 });
+    const goblinId = rMon.body.monstros[0].id as string;
+
+    const rAtk = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/atacar`)
+      .set('Authorization', mestre.header)
+      .send({
+        atorNome: 'Thorin',
+        alvoTipo: 'COMBATENTE',
+        alvoId: goblinId,
+        nomeAtaque: 'Espada Longa +1',
+        bonusAtaque: 5,
+        formulaDano: '1d8+3',
+        aplicarDano: true,
+      });
+    expect(rAtk.status).toBe(200);
+    expect(rAtk.body.eventos.some((e: { texto: string }) => e.texto.includes('Thorin ataca Goblin'))).toBe(true);
+  });
 });

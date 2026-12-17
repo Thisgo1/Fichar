@@ -59,7 +59,8 @@ model Mesa {
   members      Membro[]
   combatentes  Combatente[]
   eventos      MesaEvento[]
-  createdAt    DateTime     @default(now())
+  recursos     MesaRecurso[]
+  createdAt    DateTime      @default(now())
   updatedAt    DateTime     @updatedAt
 }
 
@@ -75,9 +76,10 @@ model Membro {
   hpTemp             Int          @default(0)
   condicoes          String       @default("[]")
   deathSavesSucessos Int          @default(0)
-  deathSavesFalhas   Int          @default(0)
+  deathSavesFalhas   Int           @default(0)
   combatentes        Combatente[]
-  createdAt          DateTime     @default(now())
+  recursos           MesaRecurso[]
+  createdAt          DateTime      @default(now())
 
   @@unique([mesaId, userId])
 }
@@ -110,5 +112,18 @@ model MesaEvento {
   mesa      Mesa     @relation(fields: [mesaId], references: [id], onDelete: Cascade)
   tipo      String
   texto     String
+  createdAt DateTime @default(now())
+}
+
+model MesaRecurso {
+  id        String   @id @default(cuid())
+  mesaId    String
+  mesa      Mesa     @relation(fields: [mesaId], references: [id], onDelete: Cascade)
+  membroId  String
+  membro    Membro   @relation(fields: [membroId], references: [id], onDelete: Cascade)
+  nome      String
+  atual     Int
+  max       Int
+  descanso  String   @default("LONGO")
   createdAt DateTime @default(now())
 }
