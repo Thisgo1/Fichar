@@ -8,11 +8,15 @@ import { onMesaUpdate } from './mesa-ao-vivo.events';
 import {
   addMonstroSchema,
   atacarSchema,
+  createItemSchema,
+  createMagiaSchema,
   createRecursoSchema,
   danoCuraSchema,
   deathSaveSchema,
   descansoSchema,
   editIniciativaSchema,
+  patchItemSchema,
+  patchMagiaSchema,
   patchMonstroSchema,
   patchRecursoSchema,
   toggleCondicaoSchema,
@@ -248,6 +252,108 @@ mesaAoVivoRouter.delete(
           req.params.id as string,
           req.userId!,
           req.params.recursoId as string,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.post(
+  '/mesas/:id/ao-vivo/itens',
+  authGuard,
+  validateBody(createItemSchema),
+  async (req, res, next) => {
+    try {
+      res.status(201).json(await service.addMembroItem(req.params.id as string, req.userId!, req.body));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.patch(
+  '/mesas/:id/ao-vivo/itens/:itemId',
+  authGuard,
+  validateBody(patchItemSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.updateMembroItem(
+          req.params.id as string,
+          req.userId!,
+          req.params.itemId as string,
+          req.body,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.delete(
+  '/mesas/:id/ao-vivo/itens/:itemId',
+  authGuard,
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.deleteMembroItem(
+          req.params.id as string,
+          req.userId!,
+          req.params.itemId as string,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.post(
+  '/mesas/:id/ao-vivo/magias',
+  authGuard,
+  validateBody(createMagiaSchema),
+  async (req, res, next) => {
+    try {
+      res.status(201).json(await service.addMembroMagia(req.params.id as string, req.userId!, req.body));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.patch(
+  '/mesas/:id/ao-vivo/magias/:magiaId',
+  authGuard,
+  validateBody(patchMagiaSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.updateMembroMagia(
+          req.params.id as string,
+          req.userId!,
+          req.params.magiaId as string,
+          req.body,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.delete(
+  '/mesas/:id/ao-vivo/magias/:magiaId',
+  authGuard,
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.deleteMembroMagia(
+          req.params.id as string,
+          req.userId!,
+          req.params.magiaId as string,
         ),
       );
     } catch (err) {

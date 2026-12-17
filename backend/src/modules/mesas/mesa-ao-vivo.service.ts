@@ -6,11 +6,15 @@ import { emitMesaUpdate } from './mesa-ao-vivo.events';
 import type {
   AddMonstroInput,
   AtacarInput,
+  CreateItemInput,
+  CreateMagiaInput,
   CreateRecursoInput,
   DanoCuraInput,
   DeathSaveInput,
   DescansoInput,
   EditIniciativaInput,
+  PatchItemInput,
+  PatchMagiaInput,
   PatchMonstroInput,
   PatchRecursoInput,
   ToggleCondicaoInput,
@@ -61,6 +65,28 @@ export interface AcaoPadraoDto {
   formulaDano: string;
 }
 
+export interface MembroItemDto {
+  id: string;
+  sheetId: string | null;
+  nome: string;
+  tipo: string;
+  quantidade: number;
+  equipado: boolean;
+  sintonizado: boolean;
+  notas: string | null;
+}
+
+export interface MembroMagiaDto {
+  id: string;
+  sheetId: string | null;
+  nome: string;
+  nivel: number;
+  escola: string;
+  preparada: boolean;
+  alcance: string | null;
+  descricao: string | null;
+}
+
 export interface MembroAoVivoDto {
   id: string;
   combatenteId: string | null;
@@ -82,6 +108,8 @@ export interface MembroAoVivoDto {
   equipamentoTexto: string | null;
   itens: ItemResumoDto[];
   magias: MagiaResumoDto[];
+  inventario: MembroItemDto[];
+  grimorio: MembroMagiaDto[];
   acoesPadrao: AcaoPadraoDto[];
 }
 
@@ -329,6 +357,48 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
     orderBy: { createdAt: 'asc' },
   });
 
+  const membroItens = await prisma.membroItem.findMany({
+    where: { mesaId },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  const membroMagias = await prisma.membroMagia.findMany({
+    where: { mesaId },
+    orderBy: [{ nivel: 'asc' }, { nome: 'asc' }],
+  });
+
+  const inventarioPorMembro = new Map<string, MembroItemDto[]>();
+  for (const it of membroItens) {
+    const list = inventarioPorMembro.get(it.membroId) ?? [];
+    list.push({
+      id: it.id,
+      sheetId: it.sheetId,
+      nome: it.nome,
+      tipo: it.tipo,
+      quantidade: it.quantidade,
+      equipado: it.equipado,
+      sintonizado: it.sintonizado,
+      notas: it.notas,
+    });
+    inventarioPorMembro.set(it.membroId, list);
+  }
+
+  const grimorioPorMembro = new Map<string, MembroMagiaDto[]>();
+  for (const mg of membroMagias) {
+    const list = grimorioPorMembro.get(mg.membroId) ?? [];
+    list.push({
+      id: mg.id,
+      sheetId: mg.sheetId,
+      nome: mg.nome,
+      nivel: mg.nivel,
+      escola: mg.escola,
+      preparada: mg.preparada,
+      alcance: mg.alcance,
+      descricao: mg.descricao,
+    });
+    grimorioPorMembro.set(mg.membroId, list);
+  }
+
   const userIds = [...new Set(membros.map((m) => m.userId))];
   const arsenalSheets = userIds.length
     ? await prisma.sheet.findMany({
@@ -425,6 +495,8 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
       equipamentoTexto: equipTxt,
       itens,
       magias,
+      inventario: inventarioPorMembro.get(m.id) ?? [],
+      grimorio: grimorioPorMembro.get(m.id) ?? [],
       acoesPadrao: [
         { nome: 'Ataque Corpo a Corpo', bonusAtaque: strMod + prof, formulaDano: `1d8${strMod >= 0 ? `+${strMod}` : strMod}` },
         { nome: 'Ataque à Distância', bonusAtaque: dexMod + prof, formulaDano: `1d6${dexMod >= 0 ? `+${dexMod}` : dexMod}` },
@@ -1140,5 +1212,212 @@ export async function atacar(
     );
   }
 
+  return getMesaAoVivo(mesaId, userId);
+}
+
+async function requireOwnerOrSelfMember(mesaId: string, userId: string, membroId: string) {
+  const mesa = await findMesaOrThrow(mesaId);
+  const membro = await prisma.membro.findFirst({
+    where: { id: membroId, mesaId },
+    include: { sheet: true },
+  });
+  if (!membro) {
+    throw new AppError(404, 'Membro não encontrado');
+  }
+  if (mesa.ownerId !== userId && membro.userId !== userId) {
+    throw new AppError(403, 'Apenas o mestre ou o dono do personagem pode gerenciar isso');
+  }
+  return { mesa, membro };
+}
+
+export async function addMembroItem(
+  mesaId: string,
+  userId: string,
+  input: CreateItemInput,
+): Promise<MesaAoVivoDto> {
+  await requireOwnerOrSelfMember(mesaId, userId, input.membroId);
+
+  let nome = input.nome;
+  let tipo = input.tipo ?? 'Item';
+  let sintonizado = input.sintonizado ?? false;
+  let notas = input.notas ?? null;
+
+  if (input.sheetId) {
+    const sheet = await prisma.sheet.findUnique({ where: { id: input.sheetId } });
+    if (!sheet || sheet.kind !== 'ITEM') {
+      throw new AppError(404, 'Ficha de item não encontrada');
+    }
+    nome = nome ?? sheet.name;
+    try {
+      const v = JSON.parse(sheet.values) as Record<string, unknown>;
+      if (!input.tipo && typeof v.itemType === 'string' && v.itemType.trim()) tipo = v.itemType;
+      if (input.sintonizado === undefined && typeof v.attunement === 'boolean') sintonizado = v.attunement;
+      if (input.notas === undefined && typeof v.notes === 'string') notas = v.notes;
+    } catch {
+      // ignore
+    }
+  }
+
+  if (!nome) {
+    throw new AppError(400, 'Nome do item é obrigatório');
+  }
+
+  await prisma.membroItem.create({
+    data: {
+      mesaId,
+      membroId: input.membroId,
+      sheetId: input.sheetId ?? null,
+      nome,
+      tipo,
+      quantidade: input.quantidade ?? 1,
+      equipado: input.equipado ?? false,
+      sintonizado,
+      notas,
+    },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function updateMembroItem(
+  mesaId: string,
+  userId: string,
+  itemId: string,
+  input: PatchItemInput,
+): Promise<MesaAoVivoDto> {
+  const item = await prisma.membroItem.findFirst({ where: { id: itemId, mesaId } });
+  if (!item) throw new AppError(404, 'Item não encontrado');
+  await requireOwnerOrSelfMember(mesaId, userId, item.membroId);
+
+  let novaQtd = item.quantidade;
+  if (typeof input.quantidade === 'number') {
+    novaQtd = input.quantidade;
+  } else if (typeof input.delta === 'number') {
+    novaQtd = Math.max(0, item.quantidade + input.delta);
+  }
+
+  if (novaQtd === 0) {
+    await prisma.membroItem.delete({ where: { id: item.id } });
+  } else {
+    await prisma.membroItem.update({
+      where: { id: item.id },
+      data: {
+        quantidade: novaQtd,
+        equipado: input.equipado ?? item.equipado,
+        sintonizado: input.sintonizado ?? item.sintonizado,
+        notas: input.notas !== undefined ? input.notas : item.notas,
+      },
+    });
+  }
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function deleteMembroItem(
+  mesaId: string,
+  userId: string,
+  itemId: string,
+): Promise<MesaAoVivoDto> {
+  const item = await prisma.membroItem.findFirst({ where: { id: itemId, mesaId } });
+  if (!item) throw new AppError(404, 'Item não encontrado');
+  await requireOwnerOrSelfMember(mesaId, userId, item.membroId);
+
+  await prisma.membroItem.delete({ where: { id: item.id } });
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function addMembroMagia(
+  mesaId: string,
+  userId: string,
+  input: CreateMagiaInput,
+): Promise<MesaAoVivoDto> {
+  await requireOwnerOrSelfMember(mesaId, userId, input.membroId);
+
+  let nome = input.nome;
+  let nivel = input.nivel ?? 0;
+  let escola = input.escola ?? 'Evocação';
+  let alcance = input.alcance ?? null;
+  let descricao = input.descricao ?? null;
+
+  if (input.sheetId) {
+    const sheet = await prisma.sheet.findUnique({ where: { id: input.sheetId } });
+    if (!sheet || sheet.kind !== 'MAGIA') {
+      throw new AppError(404, 'Ficha de magia não encontrada');
+    }
+    nome = nome ?? sheet.name;
+    try {
+      const v = JSON.parse(sheet.values) as Record<string, unknown>;
+      if (input.nivel === undefined && typeof v.level === 'number') nivel = v.level;
+      if (!input.escola && typeof v.school === 'string' && v.school.trim()) escola = v.school;
+      if (input.alcance === undefined && typeof v.rangeArea === 'string') alcance = v.rangeArea;
+      if (input.descricao === undefined && typeof v.description === 'string') descricao = v.description;
+    } catch {
+      // ignore
+    }
+  }
+
+  if (!nome) {
+    throw new AppError(400, 'Nome da magia é obrigatório');
+  }
+
+  await prisma.membroMagia.create({
+    data: {
+      mesaId,
+      membroId: input.membroId,
+      sheetId: input.sheetId ?? null,
+      nome,
+      nivel,
+      escola,
+      preparada: input.preparada ?? true,
+      alcance,
+      descricao,
+    },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function updateMembroMagia(
+  mesaId: string,
+  userId: string,
+  magiaId: string,
+  input: PatchMagiaInput,
+): Promise<MesaAoVivoDto> {
+  const magia = await prisma.membroMagia.findFirst({ where: { id: magiaId, mesaId } });
+  if (!magia) throw new AppError(404, 'Magia não encontrada');
+  const { membro } = await requireOwnerOrSelfMember(mesaId, userId, magia.membroId);
+
+  if (typeof input.preparada === 'boolean') {
+    await prisma.membroMagia.update({
+      where: { id: magia.id },
+      data: { preparada: input.preparada },
+    });
+  }
+
+  if (input.lancar) {
+    const nivelTxt = magia.nivel === 0 ? 'Truque' : `${magia.nivel}º círculo`;
+    await addEvento(mesaId, 'sistema', `✨ ${membro.sheet.name} lançou ${magia.nome} (${nivelTxt})`);
+  } else {
+    emitMesaUpdate(mesaId);
+  }
+
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function deleteMembroMagia(
+  mesaId: string,
+  userId: string,
+  magiaId: string,
+): Promise<MesaAoVivoDto> {
+  const magia = await prisma.membroMagia.findFirst({ where: { id: magiaId, mesaId } });
+  if (!magia) throw new AppError(404, 'Magia não encontrada');
+  await requireOwnerOrSelfMember(mesaId, userId, magia.membroId);
+
+  await prisma.membroMagia.delete({ where: { id: magia.id } });
+  emitMesaUpdate(mesaId);
   return getMesaAoVivo(mesaId, userId);
 }

@@ -315,4 +315,59 @@ describe('Mesa ao Vivo (Fase 5)', () => {
     expect(rStart.body.iniciativa[0].nome).toBe('Ogro');
     expect(rStart.body.iniciativa[1].nome).toBe('Thorin');
   });
+
+  it('gerencia inventário (itens) e grimório (magias) do membro na mesa', async () => {
+    const { mestre, jogador, mesaId, membroId } = await setupMesaComJogador();
+    const intruso = await authHeader();
+
+    // Jogador adiciona item no próprio inventário
+    const rAddItem = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/itens`)
+      .set('Authorization', jogador.header)
+      .send({ membroId, nome: 'Poção de Cura', tipo: 'Poção', quantidade: 2 });
+    expect(rAddItem.status).toBe(201);
+    const itemId = rAddItem.body.membros[0].inventario[0].id as string;
+    expect(rAddItem.body.membros[0].inventario[0].quantidade).toBe(2);
+
+    // Intruso não pode mexer (403)
+    const rForbidden = await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/itens/${itemId}`)
+      .set('Authorization', intruso.header)
+      .send({ delta: -1 });
+    expect(rForbidden.status).toBe(403);
+
+    // Mestre equipa e ajusta quantidade
+    const rUpdItem = await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/itens/${itemId}`)
+      .set('Authorization', mestre.header)
+      .send({ delta: -1, equipado: true });
+    expect(rUpdItem.body.membros[0].inventario[0].quantidade).toBe(1);
+    expect(rUpdItem.body.membros[0].inventario[0].equipado).toBe(true);
+
+    // Jogador adiciona magia no grimório e lança
+    const rAddMagia = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/magias`)
+      .set('Authorization', jogador.header)
+      .send({ membroId, nome: 'Bola de Fogo', nivel: 3, escola: 'Evocação' });
+    expect(rAddMagia.status).toBe(201);
+    const magiaId = rAddMagia.body.membros[0].grimorio[0].id as string;
+
+    const rCast = await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/magias/${magiaId}`)
+      .set('Authorization', jogador.header)
+      .send({ lancar: true });
+    expect(rCast.status).toBe(200);
+    expect(rCast.body.eventos.some((e: { texto: string }) => e.texto.includes('lançou Bola de Fogo (3º círculo)'))).toBe(true);
+
+    // Remove item e magia
+    const rDelItem = await request(app)
+      .delete(`/mesas/${mesaId}/ao-vivo/itens/${itemId}`)
+      .set('Authorization', jogador.header);
+    expect(rDelItem.body.membros[0].inventario).toHaveLength(0);
+
+    const rDelMagia = await request(app)
+      .delete(`/mesas/${mesaId}/ao-vivo/magias/${magiaId}`)
+      .set('Authorization', jogador.header);
+    expect(rDelMagia.body.membros[0].grimorio).toHaveLength(0);
+  });
 });
