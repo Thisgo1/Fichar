@@ -29,6 +29,28 @@ function createDiceGeometry(sides: DiceSides): THREE.BufferGeometry {
   }
 }
 
+function createNumberTexture(value: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 256
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 256)
+    ctx.beginPath()
+    ctx.arc(128, 128, 72, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)'
+    ctx.fill()
+    ctx.font = 'bold 112px system-ui, -apple-system, sans-serif'
+    ctx.fillStyle = '#f8fafc'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(String(value), 128, 134)
+  }
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.needsUpdate = true
+  return texture
+}
+
 export function DiceRoller3D() {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [rolls, setRolls] = useState<RollEntry[]>([])
@@ -91,18 +113,29 @@ export function DiceRoller3D() {
       flatShading: true,
     })
     const mesh = new THREE.Mesh(geometry, material)
-    const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(geometry),
-      new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.7 }),
-    )
+    const edgesGeo = new THREE.EdgesGeometry(geometry)
+    const edgesMat = new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.75 })
+    const edges = new THREE.LineSegments(edgesGeo, edgesMat)
     mesh.add(edges)
     scene.add(mesh)
+
+    const numTexture = createNumberTexture(value)
+    const numMaterial = new THREE.SpriteMaterial({
+      map: numTexture,
+      transparent: true,
+      opacity: 0,
+      depthTest: false,
+    })
+    const numSprite = new THREE.Sprite(numMaterial)
+    numSprite.position.set(0, 0, 1.35)
+    numSprite.scale.set(0.9, 0.9, 1)
+    scene.add(numSprite)
 
     setRolling(true)
     const start = performance.now()
     const duration = 900
-    const spinX = (Math.random() > 0.5 ? 1 : -1) * (Math.PI * 4 + Math.random() * 2)
-    const spinY = (Math.random() > 0.5 ? 1 : -1) * (Math.PI * 5 + Math.random() * 2)
+    const spinX = (Math.random() > 0.5 ? 1 : -1) * (Math.PI * 4)
+    const spinY = (Math.random() > 0.5 ? 1 : -1) * (Math.PI * 4)
 
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration)
@@ -114,6 +147,14 @@ export function DiceRoller3D() {
       mesh.rotation.x = spinX * easeOut
       mesh.rotation.y = spinY * easeOut
 
+      numSprite.position.y = bounce
+      if (t > 0.55) {
+        const reveal = Math.min(1, (t - 0.55) / 0.35)
+        numMaterial.opacity = reveal
+        const s = 0.7 + 0.35 * reveal
+        numSprite.scale.set(s, s, 1)
+      }
+
       renderer!.render(scene, camera)
 
       if (t < 1) {
@@ -122,6 +163,10 @@ export function DiceRoller3D() {
         setRolling(false)
         geometry.dispose()
         material.dispose()
+        edgesGeo.dispose()
+        edgesMat.dispose()
+        numTexture.dispose()
+        numMaterial.dispose()
       }
     }
 
