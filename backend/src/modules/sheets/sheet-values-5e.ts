@@ -21,6 +21,7 @@ export const dnd5eValuesSchema = z.object({
   speed: z.number().int().min(0).max(100).optional(),
   proficiencyBonus: z.number().int().min(0).max(12).optional(),
   equipment: z.string().optional(),
+  spells: z.string().optional(),
   languages: z.string().optional(),
   personalityTraits: z.string().optional(),
   ideals: z.string().optional(),
