@@ -57,6 +57,7 @@ export const dnd55TemplateSections: TemplateSection[] = dnd5eTemplateSections.ma
         { key: 'class', label: 'Classe', type: 'select', required: true, options: classes2024 },
         { key: 'subclass', label: 'Subclasse', type: 'text' },
         { key: 'level', label: 'Nível', type: 'number', required: true, min: 1, max: 20 },
+        { key: 'multiclass', label: 'Multiclasse', type: 'text' },
         { key: 'background', label: 'Origem / Antecedente', type: 'select', options: antecedentes2024 },
         { key: 'originFeat', label: 'Talento de Origem', type: 'text' },
         ...section.fields.filter((f) => f.key === 'alignment' || f.key === 'experiencePoints'),
