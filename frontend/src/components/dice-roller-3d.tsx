@@ -27,28 +27,26 @@ function createDiceGeometry(sides: DiceSides): THREE.BufferGeometry {
     case 8:
       return new THREE.OctahedronGeometry(1.18)
     case 10: {
-      // 10-sided bipyramid (5 top + 5 bottom triangular faces)
-      const top = new THREE.ConeGeometry(1.15, 0.95, 5, 1, true)
-      top.translate(0, 0.475, 0)
-      const bot = new THREE.ConeGeometry(1.15, 0.95, 5, 1, true)
-      bot.rotateX(Math.PI)
-      bot.translate(0, -0.475, 0)
-
-      const tNon = top.toNonIndexed()
-      const bNon = bot.toNonIndexed()
-      const tPos = tNon.getAttribute('position').array as Float32Array
-      const bPos = bNon.getAttribute('position').array as Float32Array
-      const merged = new Float32Array(tPos.length + bPos.length)
-      merged.set(tPos, 0)
-      merged.set(bPos, tPos.length)
-
+      // Watertight 10-sided pentagonal bipyramid (5 top + 5 bottom faces)
+      const r = 1.18
+      const h = 1.05
+      const ring: [number, number, number][] = []
+      for (let i = 0; i < 5; i++) {
+        const angle = (i * Math.PI * 2) / 5
+        ring.push([r * Math.cos(angle), 0, r * Math.sin(angle)])
+      }
+      const topApex: [number, number, number] = [0, h, 0]
+      const botApex: [number, number, number] = [0, -h, 0]
+      const verts: number[] = []
+      for (let i = 0; i < 5; i++) {
+        const curr = ring[i]
+        const next = ring[(i + 1) % 5]
+        verts.push(...topApex, ...next, ...curr)
+        verts.push(...botApex, ...curr, ...next)
+      }
       const geo = new THREE.BufferGeometry()
-      geo.setAttribute('position', new THREE.BufferAttribute(merged, 3))
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))
       geo.computeVertexNormals()
-      top.dispose()
-      bot.dispose()
-      tNon.dispose()
-      bNon.dispose()
       return geo
     }
     case 12:
