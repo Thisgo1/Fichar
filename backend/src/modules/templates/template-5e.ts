@@ -90,6 +90,13 @@ export const dnd5eTemplateSections: TemplateSection[] = [
     ],
   },
   {
+    key: 'spells',
+    label: 'Magias & Grimório',
+    fields: [
+      { key: 'spells', label: 'Magias Preparadas / Conhecidas', type: 'text' },
+    ],
+  },
+  {
     key: 'roleplay',
     label: 'Interpretação',
     fields: [

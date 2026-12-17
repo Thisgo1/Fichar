@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Backpack, Dices, Footprints, Heart, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
-import { ITENS_PRESETS } from '@/data/compendio-5e'
+import { ITENS_PRESETS, MAGIAS_PRESETS, SUBCLASSES_2024 } from '@/data/compendio-5e'
 import type { SheetTemplateDto, TemplateField } from './types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -92,6 +92,208 @@ interface ArquetipoPreset {
 }
 
 const ARQUETIPOS: ArquetipoPreset[] = [
+  {
+    label: 'Bárbaro',
+    name: 'Thokk Fúria',
+    values: {
+      species: 'Golias',
+      race: 'Golias',
+      class: 'Bárbaro',
+      subclass: 'Trilha do Berserker',
+      level: '1',
+      background: 'Fazendeiro',
+      originFeat: 'Vigoroso',
+      strength: '16',
+      dexterity: '14',
+      constitution: '16',
+      intelligence: '8',
+      wisdom: '12',
+      charisma: '10',
+      hitPointsMax: '15',
+      armorClass: '15',
+      speed: '10',
+      proficiencyBonus: '2',
+      weaponMastery: 'Machado Grande (Trespassar), Azagaia (Lentidão)',
+      equipment: 'Machado Grande, 4 Azagaias, Pacote de Explorador',
+    },
+  },
+  {
+    label: 'Bardo',
+    name: 'Dorian Lira',
+    values: {
+      species: 'Elfo',
+      race: 'Elfo',
+      class: 'Bardo',
+      subclass: 'Colégio da Bravura',
+      level: '1',
+      background: 'Artista',
+      originFeat: 'Músico',
+      strength: '8',
+      dexterity: '14',
+      constitution: '14',
+      intelligence: '10',
+      wisdom: '12',
+      charisma: '16',
+      hitPointsMax: '10',
+      armorClass: '14',
+      speed: '9',
+      proficiencyBonus: '2',
+      equipment: 'Armadura de Couro, Rapieira, Alaúde, Adaga',
+      spells: 'Zombaria Viciosa, Ilusão Menor, Palavra Curativa, Onda Trovejante',
+    },
+  },
+  {
+    label: 'Bruxo',
+    name: 'Malakor Véu',
+    values: {
+      species: 'Tiefling',
+      race: 'Tiefling',
+      class: 'Bruxo',
+      subclass: 'Patrono Ínfero',
+      level: '1',
+      background: 'Charlatão',
+      originFeat: 'Habilidoso',
+      strength: '8',
+      dexterity: '14',
+      constitution: '14',
+      intelligence: '12',
+      wisdom: '10',
+      charisma: '16',
+      hitPointsMax: '10',
+      armorClass: '13',
+      speed: '9',
+      proficiencyBonus: '2',
+      equipment: 'Armadura de Couro, Foco Arcano, Adaga',
+      spells: 'Rajada Mística, Prestidigitação, Bruxaria, Armadura de Agathys',
+    },
+  },
+  {
+    label: 'Druida',
+    name: 'Sylva Carvalho',
+    values: {
+      species: 'Elfo',
+      race: 'Elfo',
+      class: 'Druida',
+      subclass: 'Círculo da Lua',
+      level: '1',
+      background: 'Eremita',
+      originFeat: 'Curandeiro',
+      strength: '10',
+      dexterity: '14',
+      constitution: '14',
+      intelligence: '12',
+      wisdom: '16',
+      charisma: '8',
+      hitPointsMax: '10',
+      armorClass: '14',
+      speed: '9',
+      proficiencyBonus: '2',
+      equipment: 'Armadura de Couro, Escudo, Foco Druídico, Foice',
+      spells: 'Chicote de Espinhos, Orientação, Enredar, Curar Ferimentos',
+    },
+  },
+  {
+    label: 'Feiticeiro',
+    name: 'Ignis Drakon',
+    values: {
+      species: 'Draconato',
+      race: 'Draconato',
+      class: 'Feiticeiro',
+      subclass: 'Feitiçaria Dracônica',
+      level: '1',
+      background: 'Nobre',
+      originFeat: 'Habilidoso',
+      strength: '10',
+      dexterity: '14',
+      constitution: '14',
+      intelligence: '8',
+      wisdom: '12',
+      charisma: '16',
+      hitPointsMax: '8',
+      armorClass: '13',
+      speed: '9',
+      proficiencyBonus: '2',
+      equipment: 'Foco Arcano, 2 Adagas, Pacote de Explorador',
+      spells: 'Raio de Fogo, Mãos Mágicas, Mísseis Mágicos, Escudo Arcano',
+    },
+  },
+  {
+    label: 'Guardião',
+    name: 'Kael Sombra',
+    values: {
+      species: 'Humano',
+      race: 'Humano',
+      class: 'Guardião',
+      subclass: 'Caçador',
+      level: '1',
+      background: 'Guia',
+      originFeat: 'Iniciado em Magia',
+      strength: '10',
+      dexterity: '16',
+      constitution: '14',
+      intelligence: '12',
+      wisdom: '14',
+      charisma: '8',
+      hitPointsMax: '12',
+      armorClass: '15',
+      speed: '9',
+      proficiencyBonus: '2',
+      weaponMastery: 'Arco Longo (Lentidão), Espada Curta (Afligir)',
+      equipment: 'Couro Batido, Arco Longo, 20 Flechas, 2 Espadas Curtas',
+      spells: 'Marca do Caçador, Bom Fruto',
+    },
+  },
+  {
+    label: 'Monge',
+    name: 'Shen Lótus',
+    values: {
+      species: 'Humano',
+      race: 'Humano',
+      class: 'Monge',
+      subclass: 'Combatente da Mão Espalmada',
+      level: '1',
+      background: 'Escriba',
+      originFeat: 'Valentão de Taverna',
+      strength: '10',
+      dexterity: '16',
+      constitution: '14',
+      intelligence: '8',
+      wisdom: '16',
+      charisma: '10',
+      hitPointsMax: '10',
+      armorClass: '16',
+      speed: '9',
+      proficiencyBonus: '2',
+      weaponMastery: 'Adaga (Ágil)',
+      equipment: 'Espada Curta, 10 Dardos, Pacote de Explorador',
+    },
+  },
+  {
+    label: 'Paladino',
+    name: 'Seraphina Aurora',
+    values: {
+      species: 'Aasimar',
+      race: 'Aasimar',
+      class: 'Paladino',
+      subclass: 'Juramento da Devoção',
+      level: '1',
+      background: 'Nobre',
+      originFeat: 'Habilidoso',
+      strength: '16',
+      dexterity: '10',
+      constitution: '14',
+      intelligence: '8',
+      wisdom: '12',
+      charisma: '15',
+      hitPointsMax: '12',
+      armorClass: '18',
+      speed: '9',
+      proficiencyBonus: '2',
+      weaponMastery: 'Espada Longa (Drenar), Azagaia (Lentidão)',
+      equipment: 'Cota de Malha, Escudo, Espada Longa, Símbolo Sagrado',
+      spells: 'Bênção, Destruição Divina, Escudo da Fé',
+    },
+  },
   {
     label: 'Guerreiro',
     name: 'Kaelen Valor',
@@ -216,6 +418,8 @@ const ARQUETIPOS: ArquetipoPreset[] = [
     },
   },
 ]
+
+const MAGIC_SCHOOL_MAP = new Map(MAGIAS_PRESETS.map((m) => [m.nome.toLowerCase(), m]))
 
 export interface SheetFormSubmit {
   name: string
@@ -385,6 +589,8 @@ function roll4d6DropLowest(): { total: number; dice: number[] } {
 export function SheetForm({ template, initialName = '', initialValues = {}, onSubmit, disabled }: SheetFormProps) {
   const [name, setName] = useState(initialName)
   const [newEquipment, setNewEquipment] = useState('')
+  const [newSpell, setNewSpell] = useState('')
+  const [spellSearch, setSpellSearch] = useState('')
   const [rolledBreakdown, setRolledBreakdown] = useState<Array<{ abbr: string; total: number; dice: number[] }> | null>(
     null,
   )
@@ -586,7 +792,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
           const colSpan =
             isAbilities || section.key === 'identity' || section.key === 'gear'
               ? 'lg:col-span-7'
-              : isDefense || section.key === 'roleplay'
+              : isDefense || section.key === 'roleplay' || section.key === 'spells'
                 ? 'lg:col-span-5'
                 : 'lg:col-span-12'
 
@@ -756,6 +962,169 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                             ))}
                           </div>
                         )}
+                      </div>
+                    )
+                  }
+
+                  if (field.key === 'subclass') {
+                    const selectedClass = values.class ?? ''
+                    const options =
+                      SUBCLASSES_2024[selectedClass] ??
+                      Object.values(SUBCLASSES_2024).flat()
+                    const currentVal = values.subclass ?? ''
+                    const isCustom = Boolean(currentVal) && !options.includes(currentVal)
+                    return (
+                      <div key={field.key} className="flex flex-col gap-1.5">
+                        <Label htmlFor="field-subclass" className="text-xs font-medium text-muted-foreground">
+                          {field.label}
+                        </Label>
+                        <select
+                          id="field-subclass"
+                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground"
+                          value={isCustom ? '__custom__' : currentVal}
+                          onChange={(e) => {
+                            if (e.target.value !== '__custom__') {
+                              setField('subclass', e.target.value)
+                            }
+                          }}
+                        >
+                          <option value="">
+                            {selectedClass ? `Escolha subclasse de ${selectedClass}...` : '—'}
+                          </option>
+                          {options.map((sub) => (
+                            <option key={sub} value={sub}>
+                              {sub}
+                            </option>
+                          ))}
+                          {isCustom && <option value="__custom__">{currentVal} (personalizada)</option>}
+                        </select>
+                      </div>
+                    )
+                  }
+
+                  if (field.key === 'spells') {
+                    const spellList = parseEquipmentList(values.spells ?? '')
+                    const addSpell = (spellName: string) => {
+                      const clean = spellName.trim()
+                      if (!clean) return
+                      setField('spells', serializeEquipmentList([...spellList, clean]))
+                    }
+                    const sq = spellSearch.trim().toLowerCase()
+                    const filteredSpells = sq
+                      ? MAGIAS_PRESETS.filter(
+                          (m) =>
+                            m.nome.toLowerCase().includes(sq) ||
+                            m.escola.toLowerCase().includes(sq) ||
+                            (m.classes ?? '').toLowerCase().includes(sq),
+                        )
+                      : MAGIAS_PRESETS
+
+                    return (
+                      <div key={field.key} className="flex flex-col gap-2 sm:col-span-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Label htmlFor="field-spells" className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                            <Sparkles className="h-3.5 w-3.5 text-violet-500" />
+                            {field.label} ({spellList.length})
+                          </Label>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Input
+                            aria-label="Filtrar magias do compêndio"
+                            className="h-8 w-36 text-xs"
+                            placeholder="Filtrar magia..."
+                            value={spellSearch}
+                            onChange={(e) => setSpellSearch(e.target.value)}
+                          />
+                          <select
+                            aria-label="Adicionar magia do compêndio"
+                            className="h-8 min-w-[180px] flex-1 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                            value=""
+                            onChange={(e) => {
+                              if (e.target.value) addSpell(e.target.value)
+                            }}
+                          >
+                            <option value="">+ Do compêndio ({filteredSpells.length} magias)...</option>
+                            {filteredSpells.slice(0, 60).map((mg) => (
+                              <option key={mg.nome} value={mg.nome}>
+                                {mg.nome} ({mg.nivel === 0 ? 'Truque' : `${mg.nivel}º`} · {mg.escola})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <input id="field-spells" type="hidden" value={values.spells ?? ''} />
+
+                        {spellList.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">
+                            Nenhuma magia adicionada. Escolha do compêndio ou digite abaixo.
+                          </p>
+                        ) : (
+                          <ul className="divide-y rounded-xl border bg-background/50">
+                            {spellList.map((spellName, idx) => {
+                              const meta = MAGIC_SCHOOL_MAP.get(spellName.toLowerCase())
+                              return (
+                                <li
+                                  key={`${spellName}-${idx}`}
+                                  className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm"
+                                >
+                                  <span className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+                                      {idx + 1}.
+                                    </span>
+                                    <span>{spellName}</span>
+                                    {meta && (
+                                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                                        {meta.nivel === 0 ? 'Truque' : `${meta.nivel}º`} · {meta.escola}
+                                      </span>
+                                    )}
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    aria-label={`Remover magia ${spellName}`}
+                                    className="h-7 px-2 text-destructive"
+                                    onClick={() => {
+                                      const next = spellList.filter((_, i) => i !== idx)
+                                      setField('spells', serializeEquipmentList(next))
+                                    }}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </li>
+                              )
+                            })}
+                          </ul>
+                        )}
+
+                        <div className="flex items-center gap-1.5">
+                          <Input
+                            aria-label="Nova magia"
+                            placeholder="Digite uma magia e clique em Adicionar..."
+                            value={newSpell}
+                            onChange={(e) => setNewSpell(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault()
+                                addSpell(newSpell)
+                                setNewSpell('')
+                              }
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              addSpell(newSpell)
+                              setNewSpell('')
+                            }}
+                          >
+                            <Plus className="mr-1 h-3.5 w-3.5" />
+                            Adicionar
+                          </Button>
+                        </div>
                       </div>
                     )
                   }
