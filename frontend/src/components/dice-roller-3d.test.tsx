@@ -9,7 +9,7 @@ describe('DiceRoller3D', () => {
     render(<DiceRoller3D />)
 
     expect(screen.getByLabelText('Bandeja de dados 3D')).toBeInTheDocument()
-    for (const sides of [4, 6, 8, 10, 12, 20]) {
+    for (const sides of [4, 6, 8, 10, 12, 20, 100]) {
       expect(screen.getByRole('button', { name: `d${sides}` })).toBeInTheDocument()
     }
 
@@ -17,5 +17,9 @@ describe('DiceRoller3D', () => {
 
     const result = await screen.findByTestId('dice-result')
     expect(result.textContent).toMatch(/^d20 → \d+$/)
+
+    await user.click(screen.getByRole('button', { name: 'd100' }))
+    const result100 = await screen.findByTestId('dice-result')
+    expect(result100.textContent).toMatch(/^d100 → \d+$/)
   })
 })
