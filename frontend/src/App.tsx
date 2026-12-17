@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './auth/auth-context'
 import { ProtectedRoute } from './components/protected-route'
+import { ThemeToggle } from './components/theme-toggle'
 import { EntrarMesaPage } from './pages/entrar-mesa-page'
 import { HomePage } from './pages/home-page'
 import { LoginPage } from './pages/login-page'
@@ -41,6 +42,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <AnimatedRoutes />
+        <ThemeToggle />
       </AuthProvider>
     </BrowserRouter>
   )

@@ -167,7 +167,7 @@ export function MesaAoVivoPage() {
   return (
     <div className="flex flex-col gap-4">
       {/* Top Encounter Header (D&D Beyond style + Glassify) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/70 bg-white/75 px-4 py-3 shadow-[0_8px_30px_rgb(15,23,42,0.06)] backdrop-blur-md">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/70 bg-white/75 px-4 py-3 shadow-[0_8px_30px_rgb(15,23,42,0.06)] backdrop-blur-md dark:border-white/10 dark:bg-slate-900/70 dark:shadow-[0_8px_30px_rgb(0,0,0,0.45)]">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-lg font-bold tracking-tight">{mesa.name} — Ao Vivo</h2>
           <span
@@ -308,10 +308,10 @@ export function MesaAoVivoPage() {
                       onClick={() => setSelectedKey(key)}
                       className={`cursor-pointer rounded-lg border p-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${
                         isTurn
-                          ? 'border-rose-500 bg-rose-50/70 ring-1 ring-rose-500 backdrop-blur-sm'
+                          ? 'border-rose-500 bg-rose-50/70 ring-1 ring-rose-500 backdrop-blur-sm dark:bg-rose-950/50'
                           : isSelected
-                            ? 'border-blue-500 bg-blue-50/50 backdrop-blur-sm'
-                            : 'border-white/70 bg-white/60 hover:bg-white/85 backdrop-blur-sm'
+                            ? 'border-blue-500 bg-blue-50/50 backdrop-blur-sm dark:bg-blue-950/40'
+                            : 'border-white/70 bg-white/60 hover:bg-white/85 backdrop-blur-sm dark:border-white/10 dark:bg-slate-800/60 dark:hover:bg-slate-800/80'
                       } ${isFamiliar ? 'ml-5 border-l-4' : ''}`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
