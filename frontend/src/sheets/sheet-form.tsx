@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Footprints, Heart, Shield, Sparkles, Star, Swords, User, Wand2 } from 'lucide-react'
+import { Footprints, Heart, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
 import type { SheetTemplateDto, TemplateField } from './types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,6 +16,54 @@ const ABILITY_META: Record<string, { abbr: string; color: string }> = {
 }
 
 const ABILITY_KEYS = new Set(Object.keys(ABILITY_META))
+
+const MULTICLASS_OPTIONS = [
+  'Bárbaro',
+  'Bardo',
+  'Bruxo',
+  'Clérigo',
+  'Druida',
+  'Feiticeiro',
+  'Guardião',
+  'Guerreiro',
+  'Ladino',
+  'Mago',
+  'Monge',
+  'Paladino',
+  'Gunner (Zaman)',
+]
+
+interface MulticlassEntry {
+  classe: string
+  subclasse: string
+  nivel: number
+}
+
+function parseMulticlass(raw: string): MulticlassEntry[] {
+  if (!raw.trim()) return []
+  return raw
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const m = part.match(/^(.+?)(?:\s*\(([^)]+)\))?\s+(\d+)$/)
+      if (m) {
+        return { classe: m[1].trim(), subclasse: (m[2] ?? '').trim(), nivel: Number(m[3]) || 1 }
+      }
+      return { classe: part, subclasse: '', nivel: 1 }
+    })
+}
+
+function serializeMulticlass(entries: MulticlassEntry[]): string {
+  return entries
+    .filter((e) => e.classe.trim())
+    .map((e) =>
+      e.subclasse.trim()
+        ? `${e.classe.trim()} (${e.subclasse.trim()}) ${e.nivel}`
+        : `${e.classe.trim()} ${e.nivel}`,
+    )
+    .join(', ')
+}
 
 function formatMod(raw: string): string | null {
   const n = Number(raw)
@@ -338,7 +386,14 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
   const isPersonagem = template.kind === 'PERSONAGEM'
   const speciesOrRace = values.species || values.race || 'Espécie'
   const charClass = values.class || 'Classe'
-  const charLevel = values.level || '1'
+  const charLevel = Number(values.level) || 1
+  const multiclassEntries = parseMulticlass(values.multiclass ?? '')
+  const multiclassTotal = multiclassEntries.reduce((acc, e) => acc + e.nivel, 0)
+  const totalLevel = charLevel + multiclassTotal
+  const classSummary = [
+    `${charClass}${values.subclass ? ` (${values.subclass})` : ''} ${charLevel}`,
+    ...multiclassEntries.map((e) => `${e.classe}${e.subclasse ? ` (${e.subclasse})` : ''} ${e.nivel}`),
+  ].join(' / ')
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -391,8 +446,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
               />
               {isPersonagem && (
                 <p className="text-xs text-muted-foreground">
-                  {speciesOrRace} · {charClass}
-                  {values.subclass ? ` (${values.subclass})` : ''} · Nível {charLevel}
+                  {speciesOrRace} · {classSummary} · Nível Total {totalLevel}
                 </p>
               )}
             </div>
@@ -485,6 +539,109 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                             onChange={(v) => setField(field.key, v)}
                           />
                         </div>
+                      </div>
+                    )
+                  }
+
+                  if (field.key === 'multiclass') {
+                    const entries = parseMulticlass(values.multiclass ?? '')
+                    return (
+                      <div key={field.key} className="flex flex-col gap-2 sm:col-span-2">
+                        <div className="flex items-center justify-between">
+                          <Label htmlFor="field-multiclass" className="text-xs font-medium text-muted-foreground">
+                            {field.label}
+                          </Label>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2 text-xs"
+                            onClick={() => {
+                              const next = [
+                                ...entries,
+                                { classe: 'Ladino', subclasse: '', nivel: 1 },
+                              ]
+                              setField('multiclass', serializeMulticlass(next))
+                            }}
+                          >
+                            <Plus className="mr-1 h-3 w-3" />
+                            Adicionar multiclasse
+                          </Button>
+                        </div>
+                        <input id="field-multiclass" type="hidden" value={values.multiclass ?? ''} />
+                        {entries.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">
+                            Nenhuma classe adicional. Clique em &quot;Adicionar multiclasse&quot; se desejar.
+                          </p>
+                        ) : (
+                          <div className="flex flex-col gap-2">
+                            {entries.map((entry, idx) => (
+                              <div
+                                key={idx}
+                                className="flex flex-wrap items-center gap-2 rounded-lg border bg-background/60 p-2"
+                              >
+                                <select
+                                  aria-label={`Multiclasse ${idx + 1} classe`}
+                                  className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                                  value={entry.classe}
+                                  onChange={(e) => {
+                                    const next = entries.map((item, i) =>
+                                      i === idx ? { ...item, classe: e.target.value } : item,
+                                    )
+                                    setField('multiclass', serializeMulticlass(next))
+                                  }}
+                                >
+                                  {MULTICLASS_OPTIONS.map((c) => (
+                                    <option key={c} value={c}>
+                                      {c}
+                                    </option>
+                                  ))}
+                                </select>
+                                <Input
+                                  aria-label={`Multiclasse ${idx + 1} subclasse`}
+                                  className="h-8 min-w-[120px] flex-1 text-xs"
+                                  placeholder="Subclasse (opcional)"
+                                  value={entry.subclasse}
+                                  onChange={(e) => {
+                                    const next = entries.map((item, i) =>
+                                      i === idx ? { ...item, subclasse: e.target.value } : item,
+                                    )
+                                    setField('multiclass', serializeMulticlass(next))
+                                  }}
+                                />
+                                <Input
+                                  aria-label={`Multiclasse ${idx + 1} nível`}
+                                  type="number"
+                                  min={1}
+                                  max={19}
+                                  className="h-8 w-16 text-xs"
+                                  value={entry.nivel}
+                                  onChange={(e) => {
+                                    const next = entries.map((item, i) =>
+                                      i === idx
+                                        ? { ...item, nivel: Math.max(1, Number(e.target.value) || 1) }
+                                        : item,
+                                    )
+                                    setField('multiclass', serializeMulticlass(next))
+                                  }}
+                                />
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  aria-label={`Remover multiclasse ${idx + 1}`}
+                                  className="h-8 px-2 text-destructive"
+                                  onClick={() => {
+                                    const next = entries.filter((_, i) => i !== idx)
+                                    setField('multiclass', serializeMulticlass(next))
+                                  }}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )
                   }

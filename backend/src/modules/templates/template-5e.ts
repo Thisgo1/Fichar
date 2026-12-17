@@ -53,6 +53,7 @@ export const dnd5eTemplateSections: TemplateSection[] = [
       { key: 'race', label: 'Raça', type: 'text', required: true },
       { key: 'class', label: 'Classe', type: 'text', required: true },
       { key: 'level', label: 'Nível', type: 'number', required: true, min: 1, max: 20 },
+      { key: 'multiclass', label: 'Multiclasse', type: 'text' },
       { key: 'background', label: 'Antecedente', type: 'text' },
       { key: 'alignment', label: 'Alinhamento', type: 'select', options: alignamentos },
       { key: 'experiencePoints', label: 'Pontos de Experiência', type: 'number', min: 0 },

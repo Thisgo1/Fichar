@@ -6,6 +6,7 @@ export const dnd5eValuesSchema = z.object({
   race: z.string().min(1),
   class: z.string().min(1),
   level: z.number().int().min(1).max(20),
+  multiclass: z.string().optional(),
   background: z.string().optional(),
   alignment: z.string().optional(),
   experiencePoints: z.number().int().min(0).optional(),

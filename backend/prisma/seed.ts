@@ -31,7 +31,16 @@ async function main(): Promise<void> {
       where: { system: template.system, kind: template.kind },
     });
     if (existing) {
-      console.log(`Template ${template.system} (${template.kind}) já existe, pulando.`);
+      const nextFields = JSON.stringify({ sections: template.sections });
+      if (existing.fields !== nextFields) {
+        await prisma.sheetTemplate.update({
+          where: { id: existing.id },
+          data: { fields: nextFields },
+        });
+        console.log(`Template ${template.system} (${template.kind}) atualizado.`);
+      } else {
+        console.log(`Template ${template.system} (${template.kind}) já existe, pulando.`);
+      }
       continue;
     }
     await prisma.sheetTemplate.create({
