@@ -1,12 +1,30 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, BookOpen, PawPrint, Skull, Sparkles, Sword, User, Users } from 'lucide-react'
 import { createSheet, getSheet, listSheets, listTemplates, updateSheet } from '../lib/sheets-api'
 import { ApiError } from '../lib/api'
 import { SheetForm, type SheetFormSubmit } from '../sheets/sheet-form'
-import { SHEET_KIND_LABELS, type SheetDto, type SheetTemplateDto } from '../sheets/types'
-import { Button } from '@/components/ui/button'
+import { SHEET_KIND_LABELS, type SheetDto, type SheetKind, type SheetTemplateDto } from '../sheets/types'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
+
+function kindIcon(kind: SheetKind) {
+  switch (kind) {
+    case 'PERSONAGEM':
+      return <User className="h-4 w-4 text-primary" />
+    case 'MONSTRO':
+      return <Skull className="h-4 w-4 text-rose-500" />
+    case 'NPC':
+      return <Users className="h-4 w-4 text-amber-500" />
+    case 'FAMILIAR':
+      return <PawPrint className="h-4 w-4 text-emerald-500" />
+    case 'ITEM':
+      return <Sword className="h-4 w-4 text-sky-500" />
+    case 'MAGIA':
+      return <Sparkles className="h-4 w-4 text-violet-500" />
+  }
+}
 
 export function SheetFormPage() {
   const { id } = useParams<{ id?: string }>()
@@ -16,6 +34,7 @@ export function SheetFormPage() {
   const [sheet, setSheet] = useState<SheetDto | null>(null)
   const [parents, setParents] = useState<SheetDto[]>([])
   const [parentId, setParentId] = useState('')
+  const [systemFilter, setSystemFilter] = useState<string>('todos')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -41,6 +60,22 @@ export function SheetFormPage() {
       listSheets('PERSONAGEM').then(setParents).catch(() => setParents([]))
     }
   }, [template])
+
+  const systems = useMemo(
+    () => (templates ? Array.from(new Set(templates.map((t) => t.system))) : []),
+    [templates],
+  )
+
+  const filteredTemplates = useMemo(() => {
+    if (!templates) return []
+    const base = systemFilter === 'todos' ? templates : templates.filter((t) => t.system === systemFilter)
+    // Coloca fichas de Personagem primeiro para destaque
+    return [...base].sort((a, b) => {
+      if (a.kind === 'PERSONAGEM' && b.kind !== 'PERSONAGEM') return -1
+      if (a.kind !== 'PERSONAGEM' && b.kind === 'PERSONAGEM') return 1
+      return 0
+    })
+  }, [templates, systemFilter])
 
   async function handleSubmit({ name, values }: SheetFormSubmit): Promise<void> {
     if (!template) return
@@ -74,92 +109,182 @@ export function SheetFormPage() {
   }
 
   if (!templates) {
-    return <p className="text-muted-foreground">{error ?? 'Carregando templates...'}</p>
+    return (
+      <div className="min-h-screen bg-background p-6 text-foreground">
+        <p className="text-muted-foreground">{error ?? 'Carregando templates...'}</p>
+      </div>
+    )
   }
 
   // Modo edição sem template resolvido: erro, não catálogo
   if (id && !template) {
-    return <p className="text-sm text-destructive">{error ?? 'Carregando ficha...'}</p>
+    return (
+      <div className="min-h-screen bg-background p-6 text-foreground">
+        <p className="text-sm text-destructive">{error ?? 'Carregando ficha...'}</p>
+      </div>
+    )
   }
 
   // Modo criação sem template escolhido: catálogo
   if (!template) {
     if (templates.length === 0) {
-      return <p className="text-sm text-destructive">{error ?? 'Nenhum template de ficha disponível. Rode o seed do banco.'}</p>
+      return (
+        <div className="min-h-screen bg-background p-6 text-foreground">
+          <p className="text-sm text-destructive">{error ?? 'Nenhum template de ficha disponível. Rode o seed do banco.'}</p>
+        </div>
+      )
     }
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <h2 className="text-xl font-bold">Nova ficha</h2>
-        <p className="text-sm text-muted-foreground">Escolha o modelo da ficha:</p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {templates.map((t) => (
-            <Card
-              key={t.id}
-              role="button"
-              tabIndex={0}
-              className="cursor-pointer transition-shadow hover:shadow-md"
-              onClick={() => setTemplate(t)}
-              onKeyDown={(e) => e.key === 'Enter' && setTemplate(t)}
-            >
-              <CardHeader>
-                <CardTitle className="text-base">{t.name}</CardTitle>
-                <CardDescription>
-                  <span>{SHEET_KIND_LABELS[t.kind]}</span> · <span>{t.system}</span>
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
+      <div className="min-h-screen bg-background text-foreground">
+        <header className="glass sticky top-0 z-20 border-b px-6 py-4">
+          <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Link to="/sheets" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                <ArrowLeft className="mr-1.5 h-4 w-4" />
+                Fichas
+              </Link>
+              <h1 className="text-xl font-bold">Nova ficha · Criador</h1>
+            </div>
+            <Link to="/compendio" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+              <BookOpen className="mr-1.5 h-4 w-4" />
+              Compêndio
+            </Link>
+          </div>
+        </header>
+
+        <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold">Nova ficha</h2>
+              <p className="text-sm text-muted-foreground">Escolha o modelo da ficha para começar:</p>
+            </div>
+            {systems.length > 1 && (
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  size="sm"
+                  variant={systemFilter === 'todos' ? 'default' : 'outline'}
+                  onClick={() => setSystemFilter('todos')}
+                >
+                  Todos ({templates.length})
+                </Button>
+                {systems.map((sys) => (
+                  <Button
+                    key={sys}
+                    size="sm"
+                    variant={systemFilter === sys ? 'default' : 'outline'}
+                    onClick={() => setSystemFilter(sys)}
+                  >
+                    {sys}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {filteredTemplates.map((t) => (
+              <Card
+                key={t.id}
+                role="button"
+                tabIndex={0}
+                className={`glass animate-card-in cursor-pointer transition-all hover:shadow-md ${
+                  t.kind === 'PERSONAGEM' ? 'border-primary/40 ring-1 ring-primary/15' : ''
+                }`}
+                onClick={() => setTemplate(t)}
+                onKeyDown={(e) => e.key === 'Enter' && setTemplate(t)}
+              >
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    {kindIcon(t.kind)}
+                    {t.name}
+                  </CardTitle>
+                  <CardDescription>
+                    <span>{SHEET_KIND_LABELS[t.kind]}</span> · <span>{t.system}</span>
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </main>
       </div>
     )
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <h2 className="text-xl font-bold">
-        {sheet ? `Editar: ${sheet.name}` : `Nova ficha · ${SHEET_KIND_LABELS[template.kind]}`}
-      </h2>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="glass sticky top-0 z-20 border-b px-6 py-4">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => (template && !sheet ? setTemplate(null) : navigate('/sheets'))}
+            >
+              <ArrowLeft className="mr-1.5 h-4 w-4" />
+              {sheet ? 'Voltar para as fichas' : 'Trocar modelo'}
+            </Button>
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                {kindIcon(template.kind)}
+                {sheet ? `Editar: ${sheet.name}` : `Nova ficha · ${SHEET_KIND_LABELS[template.kind]}`}
+              </h2>
+              <p className="text-xs text-muted-foreground">{template.system}</p>
+            </div>
+          </div>
+          <Link to="/compendio" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+            <BookOpen className="mr-1.5 h-4 w-4" />
+            Compêndio
+          </Link>
+        </div>
+      </header>
 
-      {template.kind === 'FAMILIAR' && (
-        <Card>
-          <CardContent className="flex flex-col gap-2 py-4">
-            <Label htmlFor="personagem-pai">Personagem dono</Label>
-            {parents.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Você ainda não tem personagens. Crie um Personagem primeiro.
-              </p>
-            ) : (
-              <select
-                id="personagem-pai"
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
-                value={parentId}
-                onChange={(e) => setParentId(e.target.value)}
-              >
-                <option value="">—</option>
-                {parents.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-6">
+        {error && <p className="text-sm text-destructive">{error}</p>}
 
-      <SheetForm
-        key={template.id}
-        template={template}
-        initialName={sheet?.name}
-        initialValues={sheet?.values}
-        onSubmit={handleSubmit}
-        disabled={saving}
-      />
+        {template.kind === 'FAMILIAR' && (
+          <Card className="glass">
+            <CardContent className="flex flex-col gap-2 py-4">
+              <Label htmlFor="personagem-pai">Personagem dono</Label>
+              {parents.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Você ainda não tem personagens. Crie um Personagem primeiro.
+                </p>
+              ) : (
+                <select
+                  id="personagem-pai"
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground"
+                  value={parentId}
+                  onChange={(e) => setParentId(e.target.value)}
+                >
+                  <option value="">—</option>
+                  {parents.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
-      <Button variant="outline" className="self-start" onClick={() => (template && !sheet ? setTemplate(null) : navigate('/sheets'))}>
-        {sheet ? 'Voltar para as fichas' : 'Trocar modelo'}
-      </Button>
+        <SheetForm
+          key={template.id}
+          template={template}
+          initialName={sheet?.name}
+          initialValues={sheet?.values}
+          onSubmit={handleSubmit}
+          disabled={saving}
+        />
+
+        <Button
+          variant="outline"
+          className="self-start"
+          onClick={() => (template && !sheet ? setTemplate(null) : navigate('/sheets'))}
+        >
+          {sheet ? 'Voltar para as fichas' : 'Trocar modelo'}
+        </Button>
+      </main>
     </div>
   )
 }
