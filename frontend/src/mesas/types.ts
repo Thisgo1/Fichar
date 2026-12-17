@@ -42,3 +42,57 @@ export interface ConvitePreviewDto {
   memberCount: number
   role: 'MESTRE' | 'JOGADOR' | 'VISITANTE'
 }
+
+export interface CombatenteDto {
+  id: string
+  tipo: 'MEMBRO' | 'FAMILIAR' | 'MONSTRO'
+  membroId: string | null
+  sheetId: string | null
+  nome: string
+  iniciativa: number
+  hpMax: number
+  hpAtual: number
+  hpTemp: number
+  ca: number | null
+  dex: number
+  condicoes: string[]
+  posicionado: boolean
+  ordem: number
+}
+
+export interface MembroAoVivoDto {
+  id: string
+  userId: string
+  userName: string
+  role: Papel
+  sheetId: string
+  nome: string
+  hpMax: number
+  hpAtual: number
+  hpTemp: number
+  ca: number | null
+  dex: number
+  condicoes: string[]
+  deathSaves: { sucessos: number; falhas: number }
+  familiares: CombatenteDto[]
+}
+
+export interface MesaEventoDto {
+  id: string
+  tipo: string
+  texto: string
+  createdAt: string
+}
+
+export interface MesaAoVivoDto {
+  id: string
+  name: string
+  role: Papel
+  combateAtivo: boolean
+  rodada: number
+  turnoAtual: number
+  membros: MembroAoVivoDto[]
+  monstros: CombatenteDto[]
+  iniciativa: CombatenteDto[]
+  eventos: MesaEventoDto[]
+}

@@ -4,6 +4,7 @@ import { ProtectedRoute } from './components/protected-route'
 import { EntrarMesaPage } from './pages/entrar-mesa-page'
 import { HomePage } from './pages/home-page'
 import { LoginPage } from './pages/login-page'
+import { MesaAoVivoPage } from './pages/mesa-ao-vivo-page'
 import { MesaLobbyPage } from './pages/mesa-lobby-page'
 import { MesasPage } from './pages/mesas-page'
 import { RegisterPage } from './pages/register-page'
@@ -27,6 +28,7 @@ export default function App() {
             <Route path="/mesas" element={<MesasPage />} />
             <Route path="/mesas/entrar/:code" element={<EntrarMesaPage />} />
             <Route path="/mesas/:id" element={<MesaLobbyPage />} />
+            <Route path="/mesas/:id/ao-vivo" element={<MesaAoVivoPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

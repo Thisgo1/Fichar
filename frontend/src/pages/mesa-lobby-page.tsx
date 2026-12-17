@@ -64,13 +64,18 @@ export function MesaLobbyPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{mesa.name}</h2>
-        {isMestre ? (
-          <span className="text-xs font-semibold text-primary">Mestre</span>
-        ) : (
-          <Button variant="outline" size="sm" onClick={handleLeave}>
-            Sair da mesa
+        <div className="flex items-center gap-2">
+          <Button asChild size="sm">
+            <Link to={`/mesas/${mesa.id}/ao-vivo`}>Abrir Mesa ao Vivo</Link>
           </Button>
-        )}
+          {isMestre ? (
+            <span className="text-xs font-semibold text-primary">Mestre</span>
+          ) : (
+            <Button variant="outline" size="sm" onClick={handleLeave}>
+              Sair da mesa
+            </Button>
+          )}
+        </div>
       </div>
 
       {isMestre && mesa.inviteCode && (
