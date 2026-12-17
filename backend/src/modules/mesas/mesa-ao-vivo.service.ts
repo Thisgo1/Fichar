@@ -1,13 +1,18 @@
-import type { Combatente, Membro, Mesa, Sheet, User } from '@prisma/client';
+import type { Combatente, Membro, Mesa, MesaRecurso, Sheet, User } from '@prisma/client';
 import { AppError } from '../../errors/app-error';
+import { parseAndRollDice, rollD20 } from '../../lib/dice';
 import { prisma } from '../../lib/prisma';
+import { emitMesaUpdate } from './mesa-ao-vivo.events';
 import type {
   AddMonstroInput,
+  AtacarInput,
+  CreateRecursoInput,
   DanoCuraInput,
   DeathSaveInput,
   DescansoInput,
   EditIniciativaInput,
   PatchMonstroInput,
+  PatchRecursoInput,
   ToggleCondicaoInput,
 } from './mesa-ao-vivo.schemas';
 import type { PapelMembro } from './mesas.service';
@@ -29,6 +34,33 @@ export interface CombatenteDto {
   ordem: number;
 }
 
+export interface MesaRecursoDto {
+  id: string;
+  nome: string;
+  atual: number;
+  max: number;
+  descanso: 'CURTO' | 'LONGO';
+}
+
+export interface ItemResumoDto {
+  id: string;
+  nome: string;
+  tipo: string | null;
+}
+
+export interface MagiaResumoDto {
+  id: string;
+  nome: string;
+  nivel: number;
+  escola: string;
+}
+
+export interface AcaoPadraoDto {
+  nome: string;
+  bonusAtaque: number;
+  formulaDano: string;
+}
+
 export interface MembroAoVivoDto {
   id: string;
   userId: string;
@@ -44,6 +76,11 @@ export interface MembroAoVivoDto {
   condicoes: string[];
   deathSaves: { sucessos: number; falhas: number };
   familiares: CombatenteDto[];
+  recursos: MesaRecursoDto[];
+  equipamentoTexto: string | null;
+  itens: ItemResumoDto[];
+  magias: MagiaResumoDto[];
+  acoesPadrao: AcaoPadraoDto[];
 }
 
 export interface MesaEventoDto {
@@ -113,6 +150,7 @@ function toCombatenteDto(c: Combatente): CombatenteDto {
 
 async function addEvento(mesaId: string, tipo: 'dano' | 'cura' | 'alerta' | 'sistema', texto: string): Promise<void> {
   await prisma.mesaEvento.create({ data: { mesaId, tipo, texto } });
+  emitMesaUpdate(mesaId);
 }
 
 async function findMesaOrThrow(mesaId: string): Promise<Mesa> {
@@ -262,6 +300,32 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
     take: 30,
   });
 
+  const recursos = await prisma.mesaRecurso.findMany({
+    where: { mesaId },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  const userIds = [...new Set(membros.map((m) => m.userId))];
+  const arsenalSheets = userIds.length
+    ? await prisma.sheet.findMany({
+        where: { userId: { in: userIds }, kind: { in: ['ITEM', 'MAGIA'] } },
+        orderBy: { name: 'asc' },
+      })
+    : [];
+
+  const recursosPorMembro = new Map<string, MesaRecursoDto[]>();
+  for (const r of recursos) {
+    const list = recursosPorMembro.get(r.membroId) ?? [];
+    list.push({
+      id: r.id,
+      nome: r.nome,
+      atual: r.atual,
+      max: r.max,
+      descanso: r.descanso === 'CURTO' ? 'CURTO' : 'LONGO',
+    });
+    recursosPorMembro.set(r.membroId, list);
+  }
+
   const familiaresPorMembro = new Map<string, CombatenteDto[]>();
   for (const c of combatentes) {
     if (c.tipo === 'FAMILIAR' && c.membroId) {
@@ -273,6 +337,45 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
 
   const membrosDto: MembroAoVivoDto[] = membros.map((m: Membro & { user: User; sheet: Sheet }) => {
     const stats = extractSheetStats(m.sheet);
+    let values: Record<string, unknown> = {};
+    try {
+      values = JSON.parse(m.sheet.values) as Record<string, unknown>;
+    } catch {
+      values = {};
+    }
+    const strMod = Math.floor(((typeof values.strength === 'number' ? values.strength : 10) - 10) / 2);
+    const dexMod = Math.floor((stats.dex - 10) / 2);
+    const prof = typeof values.proficiencyBonus === 'number' ? values.proficiencyBonus : 2;
+    const equipTxt = typeof values.equipment === 'string' && values.equipment.trim() ? values.equipment.trim() : null;
+
+    const userArsenal = arsenalSheets.filter((s) => s.userId === m.userId);
+    const itens: ItemResumoDto[] = userArsenal
+      .filter((s) => s.kind === 'ITEM')
+      .map((s) => {
+        let tipo: string | null = null;
+        try {
+          const v = JSON.parse(s.values) as Record<string, unknown>;
+          if (typeof v.itemType === 'string') tipo = v.itemType;
+        } catch {
+          tipo = null;
+        }
+        return { id: s.id, nome: s.name, tipo };
+      });
+    const magias: MagiaResumoDto[] = userArsenal
+      .filter((s) => s.kind === 'MAGIA')
+      .map((s) => {
+        let nivel = 0;
+        let escola = '';
+        try {
+          const v = JSON.parse(s.values) as Record<string, unknown>;
+          if (typeof v.level === 'number') nivel = v.level;
+          if (typeof v.school === 'string') escola = v.school;
+        } catch {
+          // ignore
+        }
+        return { id: s.id, nome: s.name, nivel, escola };
+      });
+
     return {
       id: m.id,
       userId: m.userId,
@@ -288,6 +391,14 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
       condicoes: parseCondicoes(m.condicoes),
       deathSaves: { sucessos: m.deathSavesSucessos, falhas: m.deathSavesFalhas },
       familiares: familiaresPorMembro.get(m.id) ?? [],
+      recursos: recursosPorMembro.get(m.id) ?? [],
+      equipamentoTexto: equipTxt,
+      itens,
+      magias,
+      acoesPadrao: [
+        { nome: 'Ataque Corpo a Corpo', bonusAtaque: strMod + prof, formulaDano: `1d8${strMod >= 0 ? `+${strMod}` : strMod}` },
+        { nome: 'Ataque à Distância', bonusAtaque: dexMod + prof, formulaDano: `1d6${dexMod >= 0 ? `+${dexMod}` : dexMod}` },
+      ],
     };
   });
 
@@ -759,6 +870,7 @@ export async function proximoTurno(mesaId: string, userId: string): Promise<Mesa
     where: { id: mesaId },
     data: { turnoAtual: proximo, rodada: novaRodada },
   });
+  emitMesaUpdate(mesaId);
 
   return getMesaAoVivo(mesaId, userId);
 }
@@ -793,8 +905,17 @@ export async function aplicarDescanso(
   }
 
   if (input.tipo === 'CURTO') {
-    await addEvento(mesaId, 'sistema', 'Descanso curto registrado (dados de vida gerenciados na mesa)');
+    const curtos = await prisma.mesaRecurso.findMany({ where: { mesaId, descanso: 'CURTO' } });
+    for (const r of curtos) {
+      await prisma.mesaRecurso.update({ where: { id: r.id }, data: { atual: r.max } });
+    }
+    await addEvento(mesaId, 'sistema', 'Descanso curto registrado (recursos de descanso curto restaurados)');
     return getMesaAoVivo(mesaId, userId);
+  }
+
+  const todosRecursos = await prisma.mesaRecurso.findMany({ where: { mesaId } });
+  for (const r of todosRecursos) {
+    await prisma.mesaRecurso.update({ where: { id: r.id }, data: { atual: r.max } });
   }
 
   const membros = await prisma.membro.findMany({
@@ -829,5 +950,132 @@ export async function aplicarDescanso(
   }
 
   await addEvento(mesaId, 'sistema', 'Descanso longo: todos recuperaram PV máximos; criaturas da cena saíram de combate.');
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function createRecurso(
+  mesaId: string,
+  userId: string,
+  input: CreateRecursoInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const membro = await prisma.membro.findFirst({ where: { id: input.membroId, mesaId } });
+  if (!membro) throw new AppError(404, 'Membro não encontrado');
+
+  await prisma.mesaRecurso.create({
+    data: {
+      mesaId,
+      membroId: membro.id,
+      nome: input.nome,
+      atual: input.max,
+      max: input.max,
+      descanso: input.descanso,
+    },
+  });
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function updateRecurso(
+  mesaId: string,
+  userId: string,
+  recursoId: string,
+  input: PatchRecursoInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const rec: MesaRecurso | null = await prisma.mesaRecurso.findFirst({
+    where: { id: recursoId, mesaId },
+  });
+  if (!rec) throw new AppError(404, 'Recurso não encontrado');
+
+  let novoAtual = rec.atual;
+  if (typeof input.atual === 'number') {
+    novoAtual = Math.min(rec.max, Math.max(0, input.atual));
+  } else if (typeof input.delta === 'number') {
+    novoAtual = Math.min(rec.max, Math.max(0, rec.atual + input.delta));
+  }
+
+  await prisma.mesaRecurso.update({ where: { id: rec.id }, data: { atual: novoAtual } });
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function deleteRecurso(
+  mesaId: string,
+  userId: string,
+  recursoId: string,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const rec = await prisma.mesaRecurso.findFirst({ where: { id: recursoId, mesaId } });
+  if (!rec) throw new AppError(404, 'Recurso não encontrado');
+
+  await prisma.mesaRecurso.delete({ where: { id: rec.id } });
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function atacar(
+  mesaId: string,
+  userId: string,
+  input: AtacarInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+
+  let alvoNome = '';
+  let alvoCa: number | null = null;
+  if (input.alvoTipo === 'MEMBRO') {
+    const m = await prisma.membro.findFirst({
+      where: { id: input.alvoId, mesaId },
+      include: { sheet: true },
+    });
+    if (!m) throw new AppError(404, 'Membro não encontrado');
+    alvoNome = m.sheet.name;
+    alvoCa = extractSheetStats(m.sheet).ca;
+  } else {
+    const c = await prisma.combatente.findFirst({ where: { id: input.alvoId, mesaId } });
+    if (!c) throw new AppError(404, 'Combatente não encontrado');
+    alvoNome = c.nome;
+    alvoCa = c.ca;
+  }
+
+  const atk = rollD20(input.bonusAtaque);
+  let dmgTotal = 0;
+  let dmgFormula = input.formulaDano;
+  try {
+    const dmg = parseAndRollDice(input.formulaDano, atk.critico);
+    dmgTotal = dmg.total;
+    dmgFormula = dmg.formula;
+  } catch (err) {
+    throw new AppError(400, (err as Error).message);
+  }
+
+  const acertou = atk.critico || (!atk.falhaCritica && (alvoCa === null || atk.total >= alvoCa));
+  const tagCrit = atk.critico ? 'CRÍTICO! ' : atk.falhaCritica ? 'FALHA CRÍTICA! ' : '';
+  const caTxt = alvoCa !== null ? ` vs CA ${alvoCa}` : '';
+
+  if (acertou) {
+    await addEvento(
+      mesaId,
+      'sistema',
+      `⚔️ ${input.atorNome} ataca ${alvoNome} (${input.nomeAtaque}): ${tagCrit}${atk.total} (d20=${atk.d20})${caTxt} — Acerto! ${dmgTotal} de dano (${dmgFormula})`,
+    );
+    if (input.aplicarDano && dmgTotal > 0) {
+      return aplicarDanoCura(mesaId, userId, {
+        alvoTipo: input.alvoTipo,
+        alvoId: input.alvoId,
+        tipo: 'dano',
+        valor: dmgTotal,
+        ator: input.atorNome,
+        motivo: input.nomeAtaque,
+      });
+    }
+  } else {
+    await addEvento(
+      mesaId,
+      'sistema',
+      `⚔️ ${input.atorNome} ataca ${alvoNome} (${input.nomeAtaque}): ${tagCrit}${atk.total} (d20=${atk.d20})${caTxt} — Errou!`,
+    );
+  }
+
   return getMesaAoVivo(mesaId, userId);
 }
