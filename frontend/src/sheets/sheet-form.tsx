@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Footprints, Heart, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
+import { Dices, Footprints, Heart, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
 import type { SheetTemplateDto, TemplateField } from './types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -315,8 +315,18 @@ function FieldInput({
   )
 }
 
+function roll4d6DropLowest(): { total: number; dice: number[] } {
+  const dice = Array.from({ length: 4 }, () => Math.floor(Math.random() * 6) + 1)
+  const sorted = [...dice].sort((a, b) => a - b)
+  const total = sorted[1] + sorted[2] + sorted[3]
+  return { total, dice }
+}
+
 export function SheetForm({ template, initialName = '', initialValues = {}, onSubmit, disabled }: SheetFormProps) {
   const [name, setName] = useState(initialName)
+  const [rolledBreakdown, setRolledBreakdown] = useState<Array<{ abbr: string; total: number; dice: number[] }> | null>(
+    null,
+  )
   const [values, setValues] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {}
     for (const section of template.fields.sections) {
@@ -371,6 +381,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
   }
 
   function applyStandardArray(): void {
+    setRolledBreakdown(null)
     setValues((prev) => ({
       ...prev,
       strength: '15',
@@ -382,6 +393,26 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
       level: prev.level || '1',
       proficiencyBonus: prev.proficiencyBonus || '2',
     }))
+  }
+
+  function rollAllAbilities(): void {
+    const order: Array<[string, string]> = [
+      ['strength', 'FOR'],
+      ['dexterity', 'DES'],
+      ['constitution', 'CON'],
+      ['intelligence', 'INT'],
+      ['wisdom', 'SAB'],
+      ['charisma', 'CAR'],
+    ]
+    const rolls = order.map(([key, abbr]) => ({ key, abbr, ...roll4d6DropLowest() }))
+    setRolledBreakdown(rolls.map(({ abbr, total, dice }) => ({ abbr, total, dice })))
+    setValues((prev) => {
+      const next = { ...prev }
+      for (const r of rolls) {
+        next[r.key] = String(r.total)
+      }
+      return next
+    })
   }
 
   const isPersonagem = template.kind === 'PERSONAGEM'
@@ -407,6 +438,10 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" variant="default" onClick={rollAllAbilities}>
+              <Dices className="mr-1.5 h-3.5 w-3.5" />
+              Rolar atributos (4d6)
+            </Button>
             <Button type="button" size="sm" variant="secondary" onClick={applyStandardArray}>
               <Sparkles className="mr-1.5 h-3.5 w-3.5" />
               Standard Array (15, 14, 13, 12, 10, 8)
@@ -496,13 +531,29 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
 
           return (
             <Card key={section.key} className={`glass animate-card-in ${colSpan}`}>
-              <CardHeader className="pb-3">
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
                   {isAbilities && <Swords className="h-4 w-4 text-primary" />}
                   {isDefense && <Shield className="h-4 w-4 text-sky-500" />}
                   {section.label}
                 </CardTitle>
+                {isAbilities && (
+                  <Button type="button" size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={rollAllAbilities}>
+                    <Dices className="mr-1 h-3.5 w-3.5 text-primary" />
+                    Rolar 4d6
+                  </Button>
+                )}
               </CardHeader>
+              {isAbilities && rolledBreakdown && (
+                <div className="mx-6 mb-3 flex flex-wrap items-center gap-1.5 rounded-lg border bg-background/50 px-3 py-1.5 text-[11px] text-muted-foreground">
+                  <span className="font-semibold text-foreground">4d6 (drop menor):</span>
+                  {rolledBreakdown.map((r) => (
+                    <span key={r.abbr} className="rounded bg-primary/10 px-1.5 py-0.5 tabular-nums text-foreground">
+                      {r.abbr} <strong>{r.total}</strong> [{r.dice.join(',')}]
+                    </span>
+                  ))}
+                </div>
+              )}
               <CardContent
                 className={
                   isAbilities
