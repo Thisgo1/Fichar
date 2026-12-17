@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider } from './auth/auth-context'
 import { ProtectedRoute } from './components/protected-route'
 import { ThemeToggle } from './components/theme-toggle'
+import { CompendioPage } from './pages/compendio-page'
 import { EntrarMesaPage } from './pages/entrar-mesa-page'
 import { HomePage } from './pages/home-page'
 import { LoginPage } from './pages/login-page'
@@ -27,6 +28,7 @@ function AnimatedRoutes() {
           <Route path="/sheets/:id" element={<SheetViewPage />} />
           <Route path="/sheets/:id/edit" element={<SheetFormPage />} />
           <Route path="/mesas" element={<MesasPage />} />
+          <Route path="/compendio" element={<CompendioPage />} />
           <Route path="/mesas/entrar/:code" element={<EntrarMesaPage />} />
           <Route path="/mesas/:id" element={<MesaLobbyPage />} />
           <Route path="/mesas/:id/ao-vivo" element={<MesaAoVivoPage />} />

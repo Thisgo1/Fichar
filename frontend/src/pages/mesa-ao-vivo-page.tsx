@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Backpack,
+  BookOpen,
   Coffee,
   Crosshair,
   Dices,
@@ -59,6 +60,7 @@ import {
 import { DiceRoller3D } from '@/components/dice-roller-3d'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 
 function hpBarColor(hp: number, hpMax: number): string {
   const pct = Math.round((hp / hpMax) * 100)
@@ -106,6 +108,10 @@ export function MesaAoVivoPage() {
   const [magiaNome, setMagiaNome] = useState<string>('')
   const [magiaNivel, setMagiaNivel] = useState<number>(1)
   const [magiaEscola, setMagiaEscola] = useState<string>('Evocação')
+
+  const [buscaBestiario, setBuscaBestiario] = useState<string>('')
+  const [buscaItemPreset, setBuscaItemPreset] = useState<string>('')
+  const [buscaMagiaPreset, setBuscaMagiaPreset] = useState<string>('')
 
   const [customMonNome, setCustomMonNome] = useState<string>('')
   const [customMonHp, setCustomMonHp] = useState<number>(20)
@@ -282,6 +288,12 @@ export function MesaAoVivoPage() {
               </Button>
             </>
           )}
+          <Button asChild variant="outline" size="sm">
+            <Link to="/compendio">
+              <BookOpen className="size-3.5" />
+              Compêndio
+            </Link>
+          </Button>
           <Button asChild variant="ghost" size="sm">
             <Link to={`/mesas/${mesa.id}`}>
               <ArrowLeft className="size-3.5" />
@@ -315,9 +327,16 @@ export function MesaAoVivoPage() {
               </CardTitle>
               {isMestre && (
                 <div className="flex flex-wrap items-center gap-1.5">
+                  <Input
+                    aria-label="Filtrar bestiário"
+                    className="h-7 w-28 text-xs"
+                    placeholder="Buscar monstro..."
+                    value={buscaBestiario}
+                    onChange={(e) => setBuscaBestiario(e.target.value)}
+                  />
                   <select
                     aria-label="Bestiário rápido"
-                    className="rounded-md border bg-background px-2 py-1 text-xs"
+                    className="max-w-[210px] rounded-md border bg-background px-2 py-1 text-xs"
                     value=""
                     onChange={(e) => {
                       const preset = MONSTROS_PRESETS.find((m) => m.nome === e.target.value)
@@ -333,12 +352,26 @@ export function MesaAoVivoPage() {
                       }
                     }}
                   >
-                    <option value="">+ Bestiário ({MONSTROS_PRESETS.length})</option>
-                    {MONSTROS_PRESETS.map((m) => (
-                      <option key={m.nome} value={m.nome}>
-                        {m.nome} (ND {m.nd} · {m.hpMax} PV · CA {m.ca})
-                      </option>
-                    ))}
+                    {(() => {
+                      const fq = buscaBestiario.trim().toLowerCase()
+                      const filtered = fq
+                        ? MONSTROS_PRESETS.filter(
+                            (m) =>
+                              m.nome.toLowerCase().includes(fq) ||
+                              m.nd.toLowerCase().includes(fq),
+                          )
+                        : MONSTROS_PRESETS
+                      return (
+                        <>
+                          <option value="">+ Bestiário ({filtered.length})</option>
+                          {filtered.map((m) => (
+                            <option key={m.nome} value={m.nome}>
+                              {m.nome} (ND {m.nd} · {m.hpMax} PV · CA {m.ca})
+                            </option>
+                          ))}
+                        </>
+                      )
+                    })()}
                   </select>
                   <Button
                     size="sm"
@@ -1015,32 +1048,56 @@ export function MesaAoVivoPage() {
                       </div>
                     )}
 
-                    <select
-                      aria-label="Preset de item"
-                      className="rounded border bg-background px-2 py-1 text-xs"
-                      value=""
-                      onChange={(e) => {
-                        const p = ITENS_PRESETS.find((it) => it.nome === e.target.value)
-                        if (p) {
-                          const mId = selected.membro.id
-                          runAction(() =>
-                            addMembroItem(mesa.id, {
-                              membroId: mId,
-                              nome: p.nome,
-                              tipo: p.tipo,
-                              quantidade: p.quantidade,
-                            }),
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Input
+                        aria-label="Filtrar preset de item"
+                        className="h-7 w-32 text-xs"
+                        placeholder="Filtrar item..."
+                        value={buscaItemPreset}
+                        onChange={(e) => setBuscaItemPreset(e.target.value)}
+                      />
+                      <select
+                        aria-label="Preset de item"
+                        className="min-w-[180px] flex-1 rounded border bg-background px-2 py-1 text-xs"
+                        value=""
+                        onChange={(e) => {
+                          const p = ITENS_PRESETS.find((it) => it.nome === e.target.value)
+                          if (p) {
+                            const mId = selected.membro.id
+                            runAction(() =>
+                              addMembroItem(mesa.id, {
+                                membroId: mId,
+                                nome: p.nome,
+                                tipo: p.tipo,
+                                quantidade: p.quantidade,
+                              }),
+                            )
+                          }
+                        }}
+                      >
+                        {(() => {
+                          const fq = buscaItemPreset.trim().toLowerCase()
+                          const filtered = fq
+                            ? ITENS_PRESETS.filter(
+                                (it) =>
+                                  it.nome.toLowerCase().includes(fq) ||
+                                  it.tipo.toLowerCase().includes(fq) ||
+                                  (it.fonte ?? '').toLowerCase().includes(fq),
+                              )
+                            : ITENS_PRESETS
+                          return (
+                            <>
+                              <option value="">+ Preset rápido de item ({filtered.length})</option>
+                              {filtered.map((it) => (
+                                <option key={it.nome} value={it.nome}>
+                                  {it.nome} ({it.tipo} ×{it.quantidade})
+                                </option>
+                              ))}
+                            </>
                           )
-                        }
-                      }}
-                    >
-                      <option value="">+ Preset rápido de item ({ITENS_PRESETS.length})</option>
-                      {ITENS_PRESETS.map((it) => (
-                        <option key={it.nome} value={it.nome}>
-                          {it.nome} ({it.tipo} ×{it.quantidade})
-                        </option>
-                      ))}
-                    </select>
+                        })()}
+                      </select>
+                    </div>
 
                     <form
                       className="flex flex-wrap items-center gap-1.5 border-t pt-2.5"
@@ -1147,32 +1204,56 @@ export function MesaAoVivoPage() {
                       </div>
                     )}
 
-                    <select
-                      aria-label="Preset de magia"
-                      className="rounded border bg-background px-2 py-1 text-xs"
-                      value=""
-                      onChange={(e) => {
-                        const p = MAGIAS_PRESETS.find((mg) => mg.nome === e.target.value)
-                        if (p) {
-                          const mId = selected.membro.id
-                          runAction(() =>
-                            addMembroMagia(mesa.id, {
-                              membroId: mId,
-                              nome: p.nome,
-                              nivel: p.nivel,
-                              escola: p.escola,
-                            }),
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Input
+                        aria-label="Filtrar preset de magia"
+                        className="h-7 w-32 text-xs"
+                        placeholder="Filtrar magia..."
+                        value={buscaMagiaPreset}
+                        onChange={(e) => setBuscaMagiaPreset(e.target.value)}
+                      />
+                      <select
+                        aria-label="Preset de magia"
+                        className="min-w-[180px] flex-1 rounded border bg-background px-2 py-1 text-xs"
+                        value=""
+                        onChange={(e) => {
+                          const p = MAGIAS_PRESETS.find((mg) => mg.nome === e.target.value)
+                          if (p) {
+                            const mId = selected.membro.id
+                            runAction(() =>
+                              addMembroMagia(mesa.id, {
+                                membroId: mId,
+                                nome: p.nome,
+                                nivel: p.nivel,
+                                escola: p.escola,
+                              }),
+                            )
+                          }
+                        }}
+                      >
+                        {(() => {
+                          const fq = buscaMagiaPreset.trim().toLowerCase()
+                          const filtered = fq
+                            ? MAGIAS_PRESETS.filter(
+                                (mg) =>
+                                  mg.nome.toLowerCase().includes(fq) ||
+                                  mg.escola.toLowerCase().includes(fq) ||
+                                  (mg.classes ?? '').toLowerCase().includes(fq),
+                              )
+                            : MAGIAS_PRESETS
+                          return (
+                            <>
+                              <option value="">+ Preset rápido de magia ({filtered.length})</option>
+                              {filtered.map((mg) => (
+                                <option key={mg.nome} value={mg.nome}>
+                                  {mg.nome} ({mg.nivel === 0 ? 'Truque' : `${mg.nivel}º`} · {mg.escola})
+                                </option>
+                              ))}
+                            </>
                           )
-                        }
-                      }}
-                    >
-                      <option value="">+ Preset rápido de magia ({MAGIAS_PRESETS.length})</option>
-                      {MAGIAS_PRESETS.map((mg) => (
-                        <option key={mg.nome} value={mg.nome}>
-                          {mg.nome} ({mg.nivel === 0 ? 'Truque' : `${mg.nivel}º`} · {mg.escola})
-                        </option>
-                      ))}
-                    </select>
+                        })()}
+                      </select>
+                    </div>
 
                     <form
                       className="flex flex-wrap items-center gap-1.5 border-t pt-2.5"
