@@ -48,11 +48,17 @@ import {
   updateRecurso,
 } from '../lib/mesa-ao-vivo-api'
 import type { CombatenteDto, MembroAoVivoDto, MesaAoVivoDto } from '../mesas/types'
+import {
+  ATAQUES_PRESETS,
+  CONDICOES_5E,
+  ITENS_PRESETS,
+  MAGIAS_PRESETS,
+  MONSTROS_PRESETS,
+  RECURSOS_PRESETS,
+} from '@/data/compendio-5e'
 import { DiceRoller3D } from '@/components/dice-roller-3d'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-
-const CONDICOES = ['Concentrando', 'Envenenado', 'Caído', 'Atordoado']
 
 function hpBarColor(hp: number, hpMax: number): string {
   const pct = Math.round((hp / hpMax) * 100)
@@ -100,6 +106,11 @@ export function MesaAoVivoPage() {
   const [magiaNome, setMagiaNome] = useState<string>('')
   const [magiaNivel, setMagiaNivel] = useState<number>(1)
   const [magiaEscola, setMagiaEscola] = useState<string>('Evocação')
+
+  const [customMonNome, setCustomMonNome] = useState<string>('')
+  const [customMonHp, setCustomMonHp] = useState<number>(20)
+  const [customMonCa, setCustomMonCa] = useState<number>(13)
+  const [customMonDex, setCustomMonDex] = useState<number>(12)
 
   useEffect(() => {
     if (!id) return
@@ -303,7 +314,32 @@ export function MesaAoVivoPage() {
                 Combatentes & Iniciativa {mesa.combateAtivo ? `· Rodada ${mesa.rodada}` : ''}
               </CardTitle>
               {isMestre && (
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <select
+                    aria-label="Bestiário rápido"
+                    className="rounded-md border bg-background px-2 py-1 text-xs"
+                    value=""
+                    onChange={(e) => {
+                      const preset = MONSTROS_PRESETS.find((m) => m.nome === e.target.value)
+                      if (preset) {
+                        runAction(() =>
+                          addMonstro(mesa.id, {
+                            nome: preset.nome,
+                            hpMax: preset.hpMax,
+                            ca: preset.ca,
+                            dex: preset.dex,
+                          }),
+                        )
+                      }
+                    }}
+                  >
+                    <option value="">+ Bestiário ({MONSTROS_PRESETS.length})</option>
+                    {MONSTROS_PRESETS.map((m) => (
+                      <option key={m.nome} value={m.nome}>
+                        {m.nome} (ND {m.nd} · {m.hpMax} PV · CA {m.ca})
+                      </option>
+                    ))}
+                  </select>
                   <Button
                     size="sm"
                     variant="outline"
@@ -326,6 +362,66 @@ export function MesaAoVivoPage() {
               )}
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
+              {isMestre && (
+                <details className="mb-1 rounded-lg border border-dashed px-2.5 py-1.5 text-xs">
+                  <summary className="cursor-pointer font-medium text-muted-foreground">
+                    + Criar monstro customizado
+                  </summary>
+                  <form
+                    className="mt-2 flex flex-wrap items-end gap-1.5"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      if (!customMonNome.trim()) return
+                      runAction(() =>
+                        addMonstro(mesa.id, {
+                          nome: customMonNome.trim(),
+                          hpMax: Math.max(1, customMonHp || 1),
+                          ca: Math.max(1, customMonCa || 10),
+                          dex: Math.max(1, customMonDex || 10),
+                        }),
+                      )
+                      setCustomMonNome('')
+                    }}
+                  >
+                    <input
+                      type="text"
+                      placeholder="Nome (ex.: Chefe Orc)"
+                      className="min-w-32 flex-1 rounded border bg-background px-2 py-1 text-xs"
+                      value={customMonNome}
+                      onChange={(e) => setCustomMonNome(e.target.value)}
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      title="PV Máximo"
+                      className="w-16 rounded border bg-background px-2 py-1 text-xs"
+                      value={customMonHp}
+                      onChange={(e) => setCustomMonHp(Number(e.target.value))}
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      max={40}
+                      title="CA"
+                      className="w-14 rounded border bg-background px-2 py-1 text-xs"
+                      value={customMonCa}
+                      onChange={(e) => setCustomMonCa(Number(e.target.value))}
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      max={30}
+                      title="Destreza"
+                      className="w-14 rounded border bg-background px-2 py-1 text-xs"
+                      value={customMonDex}
+                      onChange={(e) => setCustomMonDex(Number(e.target.value))}
+                    />
+                    <Button type="submit" size="sm">
+                      Adicionar
+                    </Button>
+                  </form>
+                </details>
+              )}
               {allEntries.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhum participante na mesa.</p>
               ) : (
@@ -593,7 +689,7 @@ export function MesaAoVivoPage() {
                       }}
                     >
                       <option value="">+ condição</option>
-                      {CONDICOES.map((c) => (
+                      {CONDICOES_5E.map((c) => (
                         <option key={c} value={c}>
                           {c}
                         </option>
@@ -667,43 +763,71 @@ export function MesaAoVivoPage() {
                       ))}
                     </div>
                     {isMestre && (
-                      <form
-                        className="flex flex-wrap items-center gap-1.5"
-                        onSubmit={(e) => {
-                          e.preventDefault()
-                          if (!recNome.trim()) return
-                          const mId = selected.membro.id
-                          runAction(() => createRecurso(mesa.id, { membroId: mId, nome: recNome.trim(), max: Math.max(1, recMax || 1), descanso: recDescanso }))
-                          setRecNome('')
-                        }}
-                      >
-                        <input
-                          type="text"
-                          placeholder="+ recurso (ex.: Espaços 1º)"
-                          className="w-36 rounded border bg-background px-1.5 py-0.5 text-xs"
-                          value={recNome}
-                          onChange={(e) => setRecNome(e.target.value)}
-                        />
-                        <input
-                          type="number"
-                          min={1}
-                          max={99}
-                          className="w-12 rounded border bg-background px-1.5 py-0.5 text-xs"
-                          value={recMax}
-                          onChange={(e) => setRecMax(Number(e.target.value))}
-                        />
+                      <div className="flex flex-col gap-1.5">
                         <select
-                          className="rounded border bg-background px-1.5 py-0.5 text-xs"
-                          value={recDescanso}
-                          onChange={(e) => setRecDescanso(e.target.value as 'CURTO' | 'LONGO')}
+                          aria-label="Preset de recurso"
+                          className="rounded border bg-background px-2 py-1 text-xs"
+                          value=""
+                          onChange={(e) => {
+                            const preset = RECURSOS_PRESETS.find((r) => r.nome === e.target.value)
+                            if (preset) {
+                              const mId = selected.membro.id
+                              runAction(() =>
+                                createRecurso(mesa.id, {
+                                  membroId: mId,
+                                  nome: preset.nome,
+                                  max: preset.max,
+                                  descanso: preset.descanso,
+                                }),
+                              )
+                            }
+                          }}
                         >
-                          <option value="CURTO">Desc. Curto</option>
-                          <option value="LONGO">Desc. Longo</option>
+                          <option value="">+ Preset de recurso / espaço de magia</option>
+                          {RECURSOS_PRESETS.map((r) => (
+                            <option key={r.nome} value={r.nome}>
+                              {r.nome} ({r.max} · {r.descanso === 'CURTO' ? 'Desc. Curto' : 'Desc. Longo'})
+                            </option>
+                          ))}
                         </select>
-                        <Button type="submit" size="sm" variant="ghost">
-                          Adicionar
-                        </Button>
-                      </form>
+                        <form
+                          className="flex flex-wrap items-center gap-1.5"
+                          onSubmit={(e) => {
+                            e.preventDefault()
+                            if (!recNome.trim()) return
+                            const mId = selected.membro.id
+                            runAction(() => createRecurso(mesa.id, { membroId: mId, nome: recNome.trim(), max: Math.max(1, recMax || 1), descanso: recDescanso }))
+                            setRecNome('')
+                          }}
+                        >
+                          <input
+                            type="text"
+                            placeholder="+ recurso (ex.: Espaços 1º)"
+                            className="w-36 rounded border bg-background px-1.5 py-0.5 text-xs"
+                            value={recNome}
+                            onChange={(e) => setRecNome(e.target.value)}
+                          />
+                          <input
+                            type="number"
+                            min={1}
+                            max={99}
+                            className="w-12 rounded border bg-background px-1.5 py-0.5 text-xs"
+                            value={recMax}
+                            onChange={(e) => setRecMax(Number(e.target.value))}
+                          />
+                          <select
+                            className="rounded border bg-background px-1.5 py-0.5 text-xs"
+                            value={recDescanso}
+                            onChange={(e) => setRecDescanso(e.target.value as 'CURTO' | 'LONGO')}
+                          >
+                            <option value="CURTO">Desc. Curto</option>
+                            <option value="LONGO">Desc. Longo</option>
+                          </select>
+                          <Button type="submit" size="sm" variant="ghost">
+                            Adicionar
+                          </Button>
+                        </form>
+                      </div>
                     )}
                   </div>
                 )}
@@ -711,10 +835,32 @@ export function MesaAoVivoPage() {
                 {/* Attack Roller */}
                 {isMestre && (
                   <form onSubmit={handleAtacar} className="flex flex-col gap-2 border-t pt-2.5">
-                    <span className="flex items-center gap-1 font-semibold text-muted-foreground">
-                      <Swords className="size-3.5 text-rose-500" />
-                      Rolar Ataque ({combatenteAtual?.nome ?? mesa.membros[0]?.nome ?? 'Mestre'} →{' '}
-                      {selected.kind === 'MEMBRO' ? selected.membro.nome : selected.combatente.nome})
+                    <span className="flex items-center justify-between gap-2 font-semibold text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <Swords className="size-3.5 text-rose-500" />
+                        Rolar Ataque ({combatenteAtual?.nome ?? mesa.membros[0]?.nome ?? 'Mestre'} →{' '}
+                        {selected.kind === 'MEMBRO' ? selected.membro.nome : selected.combatente.nome})
+                      </span>
+                      <select
+                        aria-label="Preset de ataque"
+                        className="rounded border bg-background px-1.5 py-0.5 text-[11px] font-normal"
+                        value=""
+                        onChange={(e) => {
+                          const p = ATAQUES_PRESETS.find((a) => a.nome === e.target.value)
+                          if (p) {
+                            setAtkNome(p.nome)
+                            setAtkBonus(p.bonus)
+                            setAtkFormula(p.formula)
+                          }
+                        }}
+                      >
+                        <option value="">Presets</option>
+                        {ATAQUES_PRESETS.map((a) => (
+                          <option key={a.nome} value={a.nome}>
+                            {a.nome} (+{a.bonus} · {a.formula})
+                          </option>
+                        ))}
+                      </select>
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <input
@@ -869,6 +1015,33 @@ export function MesaAoVivoPage() {
                       </div>
                     )}
 
+                    <select
+                      aria-label="Preset de item"
+                      className="rounded border bg-background px-2 py-1 text-xs"
+                      value=""
+                      onChange={(e) => {
+                        const p = ITENS_PRESETS.find((it) => it.nome === e.target.value)
+                        if (p) {
+                          const mId = selected.membro.id
+                          runAction(() =>
+                            addMembroItem(mesa.id, {
+                              membroId: mId,
+                              nome: p.nome,
+                              tipo: p.tipo,
+                              quantidade: p.quantidade,
+                            }),
+                          )
+                        }
+                      }}
+                    >
+                      <option value="">+ Preset rápido de item ({ITENS_PRESETS.length})</option>
+                      {ITENS_PRESETS.map((it) => (
+                        <option key={it.nome} value={it.nome}>
+                          {it.nome} ({it.tipo} ×{it.quantidade})
+                        </option>
+                      ))}
+                    </select>
+
                     <form
                       className="flex flex-wrap items-center gap-1.5 border-t pt-2.5"
                       onSubmit={(e) => {
@@ -973,6 +1146,33 @@ export function MesaAoVivoPage() {
                         ))}
                       </div>
                     )}
+
+                    <select
+                      aria-label="Preset de magia"
+                      className="rounded border bg-background px-2 py-1 text-xs"
+                      value=""
+                      onChange={(e) => {
+                        const p = MAGIAS_PRESETS.find((mg) => mg.nome === e.target.value)
+                        if (p) {
+                          const mId = selected.membro.id
+                          runAction(() =>
+                            addMembroMagia(mesa.id, {
+                              membroId: mId,
+                              nome: p.nome,
+                              nivel: p.nivel,
+                              escola: p.escola,
+                            }),
+                          )
+                        }
+                      }}
+                    >
+                      <option value="">+ Preset rápido de magia ({MAGIAS_PRESETS.length})</option>
+                      {MAGIAS_PRESETS.map((mg) => (
+                        <option key={mg.nome} value={mg.nome}>
+                          {mg.nome} ({mg.nivel === 0 ? 'Truque' : `${mg.nivel}º`} · {mg.escola})
+                        </option>
+                      ))}
+                    </select>
 
                     <form
                       className="flex flex-wrap items-center gap-1.5 border-t pt-2.5"
