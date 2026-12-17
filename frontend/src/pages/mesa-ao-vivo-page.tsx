@@ -22,12 +22,16 @@ import {
   Wand2,
 } from 'lucide-react'
 import {
+  addMembroItem,
+  addMembroMagia,
   addMonstro,
   aplicarDanoCura,
   aplicarDescanso,
   atacar,
   createRecurso,
   cycleDeathSave,
+  deleteMembroItem,
+  deleteMembroMagia,
   deleteRecurso,
   editarIniciativa,
   encerrarIniciativa,
@@ -39,6 +43,8 @@ import {
   subscribeMesaAoVivo,
   toggleCondicao,
   toggleMonstroPosicionado,
+  updateMembroItem,
+  updateMembroMagia,
   updateRecurso,
 } from '../lib/mesa-ao-vivo-api'
 import type { CombatenteDto, MembroAoVivoDto, MesaAoVivoDto } from '../mesas/types'
@@ -85,6 +91,15 @@ export function MesaAoVivoPage() {
   const [recNome, setRecNome] = useState<string>('')
   const [recMax, setRecMax] = useState<number>(2)
   const [recDescanso, setRecDescanso] = useState<'CURTO' | 'LONGO'>('LONGO')
+
+  const [inspectorTab, setInspectorTab] = useState<'combate' | 'inventario' | 'grimorio'>('combate')
+  const [itemNome, setItemNome] = useState<string>('')
+  const [itemTipo, setItemTipo] = useState<string>('Item')
+  const [itemQtd, setItemQtd] = useState<number>(1)
+
+  const [magiaNome, setMagiaNome] = useState<string>('')
+  const [magiaNivel, setMagiaNivel] = useState<number>(1)
+  const [magiaEscola, setMagiaEscola] = useState<string>('Evocação')
 
   useEffect(() => {
     if (!id) return
@@ -508,13 +523,48 @@ export function MesaAoVivoPage() {
           {selected && (
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                  <Crosshair className="size-4 text-sky-500" />
-                  Inspetor · {selected.kind === 'MEMBRO' ? selected.membro.nome : selected.combatente.nome}
-                </CardTitle>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                    <Crosshair className="size-4 text-sky-500" />
+                    Inspetor · {selected.kind === 'MEMBRO' ? selected.membro.nome : selected.combatente.nome}
+                  </CardTitle>
+                  {selected.kind === 'MEMBRO' && (
+                    <div className="flex gap-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={inspectorTab === 'combate' ? 'default' : 'outline'}
+                        onClick={() => setInspectorTab('combate')}
+                      >
+                        <Swords className="size-3" />
+                        Combate
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={inspectorTab === 'inventario' ? 'default' : 'outline'}
+                        onClick={() => setInspectorTab('inventario')}
+                      >
+                        <Backpack className="size-3" />
+                        Inventário ({selected.membro.inventario?.length ?? 0})
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={inspectorTab === 'grimorio' ? 'default' : 'outline'}
+                        onClick={() => setInspectorTab('grimorio')}
+                      >
+                        <Wand2 className="size-3" />
+                        Grimório ({selected.membro.grimorio?.length ?? 0})
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </CardHeader>
               <CardContent className="flex flex-col gap-3 text-xs">
-                {/* Conditions & Death Saves */}
+                {(selected.kind !== 'MEMBRO' || inspectorTab === 'combate') && (
+                  <>
+                    {/* Conditions & Death Saves */}
                 {isMestre && (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap gap-1">
@@ -749,6 +799,236 @@ export function MesaAoVivoPage() {
                         <strong>Magias:</strong> {selected.membro.magias!.map((mg) => `${mg.nome} (${mg.nivel}º)`).join(', ')}
                       </span>
                     )}
+                  </div>
+                )}
+                  </>
+                )}
+
+                {/* TAB INVENTÁRIO */}
+                {selected.kind === 'MEMBRO' && inspectorTab === 'inventario' && (
+                  <div className="flex flex-col gap-2.5">
+                    {(selected.membro.inventario ?? []).length === 0 ? (
+                      <p className="text-muted-foreground">Nenhum item no inventário ainda.</p>
+                    ) : (
+                      <div className="flex flex-col gap-1.5">
+                        {(selected.membro.inventario ?? []).map((it) => (
+                          <div
+                            key={it.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-2.5 py-1.5"
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-semibold">{it.nome}</span>
+                              <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px]">{it.tipo}</span>
+                              {it.equipado && (
+                                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                  <Shield className="size-2.5" />
+                                  Equipado
+                                </span>
+                              )}
+                              {it.sintonizado && (
+                                <span className="inline-flex items-center gap-0.5 rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800 dark:bg-purple-950/60 dark:text-purple-300">
+                                  <Sparkles className="size-2.5" />
+                                  Sintonizado
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                className="rounded border px-1.5 py-0.5"
+                                onClick={() => runAction(() => updateMembroItem(mesa.id, it.id, { delta: -1 }))}
+                              >
+                                −
+                              </button>
+                              <span className="w-6 text-center font-semibold tabular-nums">{it.quantidade}</span>
+                              <button
+                                type="button"
+                                className="rounded border px-1.5 py-0.5"
+                                onClick={() => runAction(() => updateMembroItem(mesa.id, it.id, { delta: 1 }))}
+                              >
+                                +
+                              </button>
+                              <button
+                                type="button"
+                                className="rounded border px-1.5 py-0.5"
+                                onClick={() => runAction(() => updateMembroItem(mesa.id, it.id, { equipado: !it.equipado }))}
+                              >
+                                {it.equipado ? 'Desequipar' : 'Equipar'}
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Remover ${it.nome}`}
+                                className="px-1 text-destructive"
+                                onClick={() => runAction(() => deleteMembroItem(mesa.id, it.id))}
+                              >
+                                <Trash2 className="size-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <form
+                      className="flex flex-wrap items-center gap-1.5 border-t pt-2.5"
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        if (!itemNome.trim()) return
+                        const mId = selected.membro.id
+                        runAction(() =>
+                          addMembroItem(mesa.id, {
+                            membroId: mId,
+                            nome: itemNome.trim(),
+                            tipo: itemTipo.trim() || 'Item',
+                            quantidade: Math.max(1, itemQtd || 1),
+                          }),
+                        )
+                        setItemNome('')
+                      }}
+                    >
+                      <input
+                        type="text"
+                        placeholder="Nome do item (ex.: Poção de Cura)"
+                        className="min-w-36 flex-1 rounded border bg-background px-2 py-1 text-xs"
+                        value={itemNome}
+                        onChange={(e) => setItemNome(e.target.value)}
+                      />
+                      <select
+                        className="rounded border bg-background px-2 py-1 text-xs"
+                        value={itemTipo}
+                        onChange={(e) => setItemTipo(e.target.value)}
+                      >
+                        <option value="Arma">Arma</option>
+                        <option value="Armadura">Armadura</option>
+                        <option value="Poção">Poção</option>
+                        <option value="Item">Item</option>
+                      </select>
+                      <input
+                        type="number"
+                        min={1}
+                        max={999}
+                        className="w-14 rounded border bg-background px-2 py-1 text-xs"
+                        value={itemQtd}
+                        onChange={(e) => setItemQtd(Number(e.target.value))}
+                      />
+                      <Button type="submit" size="sm">
+                        Adicionar Item
+                      </Button>
+                    </form>
+                  </div>
+                )}
+
+                {/* TAB GRIMÓRIO */}
+                {selected.kind === 'MEMBRO' && inspectorTab === 'grimorio' && (
+                  <div className="flex flex-col gap-2.5">
+                    {(selected.membro.grimorio ?? []).length === 0 ? (
+                      <p className="text-muted-foreground">Nenhuma magia no grimório ainda.</p>
+                    ) : (
+                      <div className="flex flex-col gap-1.5">
+                        {(selected.membro.grimorio ?? []).map((mg) => (
+                          <div
+                            key={mg.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-2.5 py-1.5"
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-semibold">{mg.nome}</span>
+                              <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px]">
+                                {mg.nivel === 0 ? 'Truque' : `${mg.nivel}º`} · {mg.escola}
+                              </span>
+                              {mg.preparada && (
+                                <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 dark:bg-sky-950/60 dark:text-sky-200">
+                                  Preparada
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => runAction(() => updateMembroMagia(mesa.id, mg.id, { lancar: true }))}
+                              >
+                                <Sparkles className="size-3" />
+                                Lançar
+                              </Button>
+                              <button
+                                type="button"
+                                className="rounded border px-1.5 py-0.5"
+                                onClick={() =>
+                                  runAction(() => updateMembroMagia(mesa.id, mg.id, { preparada: !mg.preparada }))
+                                }
+                              >
+                                {mg.preparada ? 'Despreparar' : 'Preparar'}
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Remover ${mg.nome}`}
+                                className="px-1 text-destructive"
+                                onClick={() => runAction(() => deleteMembroMagia(mesa.id, mg.id))}
+                              >
+                                <Trash2 className="size-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <form
+                      className="flex flex-wrap items-center gap-1.5 border-t pt-2.5"
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        if (!magiaNome.trim()) return
+                        const mId = selected.membro.id
+                        runAction(() =>
+                          addMembroMagia(mesa.id, {
+                            membroId: mId,
+                            nome: magiaNome.trim(),
+                            nivel: magiaNivel,
+                            escola: magiaEscola,
+                          }),
+                        )
+                        setMagiaNome('')
+                      }}
+                    >
+                      <input
+                        type="text"
+                        placeholder="Nome da magia (ex.: Bola de Fogo)"
+                        className="min-w-36 flex-1 rounded border bg-background px-2 py-1 text-xs"
+                        value={magiaNome}
+                        onChange={(e) => setMagiaNome(e.target.value)}
+                      />
+                      <select
+                        aria-label="Nível da magia"
+                        className="rounded border bg-background px-2 py-1 text-xs"
+                        value={magiaNivel}
+                        onChange={(e) => setMagiaNivel(Number(e.target.value))}
+                      >
+                        <option value={0}>Truque</option>
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                          <option key={n} value={n}>
+                            {n}º círculo
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Escola da magia"
+                        className="rounded border bg-background px-2 py-1 text-xs"
+                        value={magiaEscola}
+                        onChange={(e) => setMagiaEscola(e.target.value)}
+                      >
+                        {['Abjuração', 'Adivinhação', 'Conjuração', 'Encantamento', 'Evocação', 'Ilusão', 'Necromancia', 'Transmutação'].map(
+                          (esc) => (
+                            <option key={esc} value={esc}>
+                              {esc}
+                            </option>
+                          ),
+                        )}
+                      </select>
+                      <Button type="submit" size="sm">
+                        Adicionar Magia
+                      </Button>
+                    </form>
                   </div>
                 )}
               </CardContent>

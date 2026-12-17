@@ -87,6 +87,28 @@ export interface AcaoPadraoDto {
   formulaDano: string
 }
 
+export interface MembroItemDto {
+  id: string
+  sheetId: string | null
+  nome: string
+  tipo: string
+  quantidade: number
+  equipado: boolean
+  sintonizado: boolean
+  notas: string | null
+}
+
+export interface MembroMagiaDto {
+  id: string
+  sheetId: string | null
+  nome: string
+  nivel: number
+  escola: string
+  preparada: boolean
+  alcance: string | null
+  descricao: string | null
+}
+
 export interface MembroAoVivoDto {
   id: string
   combatenteId?: string | null
@@ -108,6 +130,8 @@ export interface MembroAoVivoDto {
   equipamentoTexto?: string | null
   itens?: ItemResumoDto[]
   magias?: MagiaResumoDto[]
+  inventario?: MembroItemDto[]
+  grimorio?: MembroMagiaDto[]
   acoesPadrao?: AcaoPadraoDto[]
 }
 

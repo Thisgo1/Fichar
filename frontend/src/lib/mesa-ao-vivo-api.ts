@@ -153,6 +153,74 @@ export function deleteRecurso(mesaId: string, recursoId: string): Promise<MesaAo
   })
 }
 
+export function addMembroItem(
+  mesaId: string,
+  input: {
+    membroId: string
+    sheetId?: string
+    nome?: string
+    tipo?: string
+    quantidade?: number
+    equipado?: boolean
+  },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/itens`, {
+    method: 'POST',
+    body: input,
+  })
+}
+
+export function updateMembroItem(
+  mesaId: string,
+  itemId: string,
+  input: { delta?: number; quantidade?: number; equipado?: boolean; sintonizado?: boolean },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/itens/${itemId}`, {
+    method: 'PATCH',
+    body: input,
+  })
+}
+
+export function deleteMembroItem(mesaId: string, itemId: string): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/itens/${itemId}`, {
+    method: 'DELETE',
+  })
+}
+
+export function addMembroMagia(
+  mesaId: string,
+  input: {
+    membroId: string
+    sheetId?: string
+    nome?: string
+    nivel?: number
+    escola?: string
+    preparada?: boolean
+  },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/magias`, {
+    method: 'POST',
+    body: input,
+  })
+}
+
+export function updateMembroMagia(
+  mesaId: string,
+  magiaId: string,
+  input: { preparada?: boolean; lancar?: boolean },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/magias/${magiaId}`, {
+    method: 'PATCH',
+    body: input,
+  })
+}
+
+export function deleteMembroMagia(mesaId: string, magiaId: string): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/magias/${magiaId}`, {
+    method: 'DELETE',
+  })
+}
+
 export function subscribeMesaAoVivo(mesaId: string, onUpdate: () => void): () => void {
   if (typeof EventSource === 'undefined') {
     return () => {}
