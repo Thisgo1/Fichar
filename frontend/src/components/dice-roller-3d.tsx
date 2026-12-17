@@ -12,43 +12,132 @@ interface RollEntry {
   value: number
 }
 
+interface FaceInfo {
+  center: THREE.Vector3
+  normal: THREE.Vector3
+  size: number
+}
+
 function createDiceGeometry(sides: DiceSides): THREE.BufferGeometry {
   switch (sides) {
     case 4:
-      return new THREE.TetrahedronGeometry(1.15)
+      return new THREE.TetrahedronGeometry(1.2)
     case 6:
-      return new THREE.BoxGeometry(1.4, 1.4, 1.4)
+      return new THREE.BoxGeometry(1.35, 1.35, 1.35)
     case 8:
-      return new THREE.OctahedronGeometry(1.15)
-    case 10:
-      return new THREE.CylinderGeometry(0.95, 0.95, 1.15, 5, 1)
+      return new THREE.OctahedronGeometry(1.18)
+    case 10: {
+      // 10-sided bipyramid (5 top + 5 bottom triangular faces)
+      const top = new THREE.ConeGeometry(1.15, 0.95, 5, 1, true)
+      top.translate(0, 0.475, 0)
+      const bot = new THREE.ConeGeometry(1.15, 0.95, 5, 1, true)
+      bot.rotateX(Math.PI)
+      bot.translate(0, -0.475, 0)
+
+      const tNon = top.toNonIndexed()
+      const bNon = bot.toNonIndexed()
+      const tPos = tNon.getAttribute('position').array as Float32Array
+      const bPos = bNon.getAttribute('position').array as Float32Array
+      const merged = new Float32Array(tPos.length + bPos.length)
+      merged.set(tPos, 0)
+      merged.set(bPos, tPos.length)
+
+      const geo = new THREE.BufferGeometry()
+      geo.setAttribute('position', new THREE.BufferAttribute(merged, 3))
+      geo.computeVertexNormals()
+      top.dispose()
+      bot.dispose()
+      tNon.dispose()
+      bNon.dispose()
+      return geo
+    }
     case 12:
-      return new THREE.DodecahedronGeometry(1.05)
+      return new THREE.DodecahedronGeometry(1.08)
     case 20:
-      return new THREE.IcosahedronGeometry(1.1)
+      return new THREE.IcosahedronGeometry(1.15)
   }
 }
 
-function createNumberTexture(value: number): THREE.CanvasTexture {
+function extractFaces(geometry: THREE.BufferGeometry, sides: DiceSides): FaceInfo[] {
+  if (sides === 6) {
+    const h = 0.675
+    return [
+      { center: new THREE.Vector3(0, 0, h), normal: new THREE.Vector3(0, 0, 1), size: 0.95 },
+      { center: new THREE.Vector3(0, 0, -h), normal: new THREE.Vector3(0, 0, -1), size: 0.95 },
+      { center: new THREE.Vector3(h, 0, 0), normal: new THREE.Vector3(1, 0, 0), size: 0.95 },
+      { center: new THREE.Vector3(-h, 0, 0), normal: new THREE.Vector3(-1, 0, 0), size: 0.95 },
+      { center: new THREE.Vector3(0, h, 0), normal: new THREE.Vector3(0, 1, 0), size: 0.95 },
+      { center: new THREE.Vector3(0, -h, 0), normal: new THREE.Vector3(0, -1, 0), size: 0.95 },
+    ]
+  }
+
+  const nonIndexed = geometry.index ? geometry.toNonIndexed() : geometry
+  const pos = nonIndexed.getAttribute('position')
+  const groups: Array<{ normal: THREE.Vector3; centers: THREE.Vector3[] }> = []
+
+  const a = new THREE.Vector3()
+  const b = new THREE.Vector3()
+  const c = new THREE.Vector3()
+  const cb = new THREE.Vector3()
+  const ab = new THREE.Vector3()
+
+  for (let i = 0; i < pos.count; i += 3) {
+    a.fromBufferAttribute(pos, i)
+    b.fromBufferAttribute(pos, i + 1)
+    c.fromBufferAttribute(pos, i + 2)
+
+    cb.subVectors(c, b)
+    ab.subVectors(a, b)
+    const normal = new THREE.Vector3().crossVectors(cb, ab).normalize()
+    const center = new THREE.Vector3().add(a).add(b).add(c).divideScalar(3)
+
+    // Group coplanar triangles (e.g., 3 triangles per pentagon on d12)
+    const existing = groups.find((g) => g.normal.dot(normal) > 0.98)
+    if (existing) {
+      existing.centers.push(center)
+    } else {
+      groups.push({ normal, centers: [center] })
+    }
+  }
+
+  if (nonIndexed !== geometry) nonIndexed.dispose()
+
+  const sizeMap: Record<DiceSides, number> = {
+    4: 0.65,
+    6: 0.95,
+    8: 0.62,
+    10: 0.55,
+    12: 0.62,
+    20: 0.48,
+  }
+
+  return groups.slice(0, sides).map((g) => {
+    const avg = new THREE.Vector3()
+    g.centers.forEach((pt) => avg.add(pt))
+    avg.divideScalar(g.centers.length)
+    return { center: avg, normal: g.normal, size: sizeMap[sides] }
+  })
+}
+
+function createEngravedTexture(label: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 256
+  canvas.width = 128
+  canvas.height = 128
   const ctx = canvas.getContext('2d')
   if (ctx) {
-    ctx.clearRect(0, 0, 256, 256)
-    ctx.beginPath()
-    ctx.arc(128, 128, 72, 0, Math.PI * 2)
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)'
-    ctx.fill()
-    ctx.font = 'bold 112px system-ui, -apple-system, sans-serif'
-    ctx.fillStyle = '#f8fafc'
+    ctx.clearRect(0, 0, 128, 128)
+    ctx.font = 'bold 74px Georgia, serif'
+    ctx.fillStyle = '#fef3c7'
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)'
+    ctx.lineWidth = 6
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(String(value), 128, 134)
+    ctx.strokeText(label, 64, 66)
+    ctx.fillText(label, 64, 66)
   }
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.needsUpdate = true
-  return texture
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.needsUpdate = true
+  return tex
 }
 
 export function DiceRoller3D() {
@@ -75,7 +164,6 @@ export function DiceRoller3D() {
     const container = containerRef.current
     if (!container) return
 
-    // Guard for environments without WebGL (e.g., jsdom tests)
     let renderer: THREE.WebGLRenderer | null = null
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true })
@@ -96,77 +184,88 @@ export function DiceRoller3D() {
     container.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100)
-    camera.position.set(0, 1.4, 4.2)
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100)
+    const camPos = new THREE.Vector3(0, 1.35, 4.1)
+    camera.position.copy(camPos)
     camera.lookAt(0, 0, 0)
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.75)
-    const dir = new THREE.DirectionalLight(0xffffff, 1.2)
+    const ambient = new THREE.AmbientLight(0xffffff, 0.85)
+    const dir = new THREE.DirectionalLight(0xffffff, 1.25)
     dir.position.set(3, 5, 4)
     scene.add(ambient, dir)
 
     const geometry = createDiceGeometry(sides)
     const material = new THREE.MeshStandardMaterial({
-      color: sides === 20 ? 0xe11d48 : 0x1e293b,
-      roughness: 0.35,
-      metalness: 0.25,
+      color: sides === 20 ? 0xbe123c : 0x1e293b,
+      roughness: 0.38,
+      metalness: 0.2,
       flatShading: true,
     })
     const mesh = new THREE.Mesh(geometry, material)
+
     const edgesGeo = new THREE.EdgesGeometry(geometry)
-    const edgesMat = new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.75 })
-    const edges = new THREE.LineSegments(edgesGeo, edgesMat)
-    mesh.add(edges)
+    const edgesMat = new THREE.LineBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.55 })
+    mesh.add(new THREE.LineSegments(edgesGeo, edgesMat))
+
+    // Engrave numbers 1..sides onto every face of the 3D die
+    const faces = extractFaces(geometry, sides)
+    const disposables: Array<{ dispose: () => void }> = [geometry, material, edgesGeo, edgesMat]
+
+    faces.forEach((face, idx) => {
+      const faceNum = idx + 1
+      const label = faceNum === 6 || faceNum === 9 ? `${faceNum}.` : String(faceNum)
+      const tex = createEngravedTexture(label)
+      const planeGeo = new THREE.PlaneGeometry(face.size, face.size)
+      const planeMat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+      })
+      const decal = new THREE.Mesh(planeGeo, planeMat)
+      decal.position.copy(face.center).addScaledVector(face.normal, 0.02)
+      decal.lookAt(face.center.clone().addScaledVector(face.normal, 2))
+      mesh.add(decal)
+      disposables.push(tex, planeGeo, planeMat)
+    })
+
     scene.add(mesh)
 
-    const numTexture = createNumberTexture(value)
-    const numMaterial = new THREE.SpriteMaterial({
-      map: numTexture,
-      transparent: true,
-      opacity: 0,
-      depthTest: false,
-    })
-    const numSprite = new THREE.Sprite(numMaterial)
-    numSprite.position.set(0, 0, 1.35)
-    numSprite.scale.set(0.9, 0.9, 1)
-    scene.add(numSprite)
+    // Compute exact quaternion that rotates the rolled face's normal to face the camera
+    const targetFace = faces[Math.min(value - 1, faces.length - 1)]
+    const camDir = camPos.clone().normalize()
+    const targetQuat = targetFace
+      ? new THREE.Quaternion().setFromUnitVectors(targetFace.normal.clone().normalize(), camDir)
+      : new THREE.Quaternion()
 
     setRolling(true)
     const start = performance.now()
-    const duration = 900
-    const spinX = (Math.random() > 0.5 ? 1 : -1) * (Math.PI * 4)
-    const spinY = (Math.random() > 0.5 ? 1 : -1) * (Math.PI * 4)
+    const duration = 950
+    const spinAxis = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize()
+    const totalSpin = Math.PI * 5
 
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration)
       const easeOut = 1 - Math.pow(1 - t, 3)
 
-      // Bounce arc on Y axis
-      const bounce = Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t) * 1.1
+      const bounce = Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t) * 0.95
       mesh.position.y = bounce
-      mesh.rotation.x = spinX * easeOut
-      mesh.rotation.y = spinY * easeOut
 
-      numSprite.position.y = bounce
-      if (t > 0.55) {
-        const reveal = Math.min(1, (t - 0.55) / 0.35)
-        numMaterial.opacity = reveal
-        const s = 0.7 + 0.35 * reveal
-        numSprite.scale.set(s, s, 1)
-      }
+      // Spin rapidly, then smoothly settle into the exact rolled face quaternion
+      const spinQuat = new THREE.Quaternion().setFromAxisAngle(spinAxis, totalSpin * (1 - easeOut))
+      mesh.quaternion.copy(targetQuat).multiply(spinQuat)
 
       renderer!.render(scene, camera)
 
       if (t < 1) {
         animRef.current = requestAnimationFrame(tick)
       } else {
+        mesh.position.y = 0
+        mesh.quaternion.copy(targetQuat)
+        renderer!.render(scene, camera)
         setRolling(false)
-        geometry.dispose()
-        material.dispose()
-        edgesGeo.dispose()
-        edgesMat.dispose()
-        numTexture.dispose()
-        numMaterial.dispose()
+        disposables.forEach((d) => d.dispose())
       }
     }
 
