@@ -320,7 +320,7 @@ export function DiceRoller3D() {
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-white/70 bg-white/75 p-3 shadow-[0_8px_30px_rgb(15,23,42,0.06)] backdrop-blur-md transition-all duration-200">
+    <div className="flex flex-col gap-2 rounded-xl border border-white/70 bg-white/75 p-3 shadow-[0_8px_30px_rgb(15,23,42,0.06)] backdrop-blur-md transition-all duration-200 dark:border-white/10 dark:bg-slate-900/70 dark:shadow-[0_8px_30px_rgb(0,0,0,0.45)]">
       <div className="flex items-center justify-between">
         <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
           Rolador 3D (Three.js)
