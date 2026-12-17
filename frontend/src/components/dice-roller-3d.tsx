@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Dices, Sparkles } from 'lucide-react'
 import * as THREE from 'three'
 import { Button } from '@/components/ui/button'
 
@@ -322,21 +323,23 @@ export function DiceRoller3D() {
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-white/70 bg-white/75 p-3 shadow-[0_8px_30px_rgb(15,23,42,0.06)] backdrop-blur-md transition-all duration-200 dark:border-white/10 dark:bg-slate-900/70 dark:shadow-[0_8px_30px_rgb(0,0,0,0.45)]">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+        <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          <Dices className="size-3.5 text-rose-500" />
           Rolador 3D (Three.js)
         </span>
         {activeRoll && (
           <span
             key={activeRoll.id}
             data-testid="dice-result"
-            className={`animate-pop-in rounded-full px-2.5 py-0.5 text-xs font-bold ${
+            className={`animate-pop-in inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
               activeRoll.sides === 20 && activeRoll.value === 20
-                ? 'bg-emerald-100 text-emerald-800'
+                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
                 : activeRoll.sides === 20 && activeRoll.value === 1
-                  ? 'bg-rose-100 text-rose-700'
+                  ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300'
                   : 'bg-secondary text-foreground'
             }`}
           >
+            {activeRoll.sides === 20 && activeRoll.value === 20 && <Sparkles className="size-3" />}
             d{activeRoll.sides} → {activeRoll.value}
           </span>
         )}
