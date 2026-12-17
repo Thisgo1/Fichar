@@ -1,0 +1,833 @@
+import type { Combatente, Membro, Mesa, Sheet, User } from '@prisma/client';
+import { AppError } from '../../errors/app-error';
+import { prisma } from '../../lib/prisma';
+import type {
+  AddMonstroInput,
+  DanoCuraInput,
+  DeathSaveInput,
+  DescansoInput,
+  EditIniciativaInput,
+  PatchMonstroInput,
+  ToggleCondicaoInput,
+} from './mesa-ao-vivo.schemas';
+import type { PapelMembro } from './mesas.service';
+
+export interface CombatenteDto {
+  id: string;
+  tipo: 'MEMBRO' | 'FAMILIAR' | 'MONSTRO';
+  membroId: string | null;
+  sheetId: string | null;
+  nome: string;
+  iniciativa: number;
+  hpMax: number;
+  hpAtual: number;
+  hpTemp: number;
+  ca: number | null;
+  dex: number;
+  condicoes: string[];
+  posicionado: boolean;
+  ordem: number;
+}
+
+export interface MembroAoVivoDto {
+  id: string;
+  userId: string;
+  userName: string;
+  role: PapelMembro;
+  sheetId: string;
+  nome: string;
+  hpMax: number;
+  hpAtual: number;
+  hpTemp: number;
+  ca: number | null;
+  dex: number;
+  condicoes: string[];
+  deathSaves: { sucessos: number; falhas: number };
+  familiares: CombatenteDto[];
+}
+
+export interface MesaEventoDto {
+  id: string;
+  tipo: string;
+  texto: string;
+  createdAt: Date;
+}
+
+export interface MesaAoVivoDto {
+  id: string;
+  name: string;
+  role: PapelMembro;
+  combateAtivo: boolean;
+  rodada: number;
+  turnoAtual: number;
+  membros: MembroAoVivoDto[];
+  monstros: CombatenteDto[];
+  iniciativa: CombatenteDto[];
+  eventos: MesaEventoDto[];
+}
+
+export function extractSheetStats(sheet: Sheet): { hpMax: number; ca: number | null; dex: number } {
+  try {
+    const values = JSON.parse(sheet.values) as Record<string, unknown>;
+    const rawHp =
+      typeof values.hitPointsMax === 'number'
+        ? values.hitPointsMax
+        : typeof values.hitPoints === 'number'
+          ? values.hitPoints
+          : 10;
+    const ca = typeof values.armorClass === 'number' ? values.armorClass : null;
+    const dex = typeof values.dexterity === 'number' ? values.dexterity : 10;
+    return { hpMax: Math.max(1, rawHp), ca, dex };
+  } catch {
+    return { hpMax: 10, ca: null, dex: 10 };
+  }
+}
+
+function parseCondicoes(raw: string): string[] {
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function toCombatenteDto(c: Combatente): CombatenteDto {
+  return {
+    id: c.id,
+    tipo: c.tipo as CombatenteDto['tipo'],
+    membroId: c.membroId,
+    sheetId: c.sheetId,
+    nome: c.nome,
+    iniciativa: c.iniciativa,
+    hpMax: c.hpMax,
+    hpAtual: c.hpAtual,
+    hpTemp: c.hpTemp,
+    ca: c.ca,
+    dex: c.dex,
+    condicoes: parseCondicoes(c.condicoes),
+    posicionado: c.posicionado,
+    ordem: c.ordem,
+  };
+}
+
+async function addEvento(mesaId: string, tipo: 'dano' | 'cura' | 'alerta' | 'sistema', texto: string): Promise<void> {
+  await prisma.mesaEvento.create({ data: { mesaId, tipo, texto } });
+}
+
+async function findMesaOrThrow(mesaId: string): Promise<Mesa> {
+  const mesa = await prisma.mesa.findUnique({ where: { id: mesaId } });
+  if (!mesa) {
+    throw new AppError(404, 'Mesa não encontrada');
+  }
+  return mesa;
+}
+
+async function requireMesaOwner(mesaId: string, userId: string): Promise<Mesa> {
+  const mesa = await findMesaOrThrow(mesaId);
+  if (mesa.ownerId !== userId) {
+    throw new AppError(403, 'Apenas o mestre pode fazer isso');
+  }
+  return mesa;
+}
+
+async function syncFamiliaresAndMembers(mesaId: string): Promise<void> {
+  const membros = await prisma.membro.findMany({
+    where: { mesaId },
+    include: { sheet: true },
+  });
+
+  for (const membro of membros) {
+    const stats = extractSheetStats(membro.sheet);
+    if (membro.hpAtual === null) {
+      await prisma.membro.update({
+        where: { id: membro.id },
+        data: { hpAtual: stats.hpMax },
+      });
+    }
+
+    const familiares = await prisma.sheet.findMany({
+      where: { userId: membro.userId, parentId: membro.sheetId, kind: 'FAMILIAR' },
+    });
+
+    for (const fam of familiares) {
+      const existing = await prisma.combatente.findFirst({
+        where: { mesaId, tipo: 'FAMILIAR', sheetId: fam.id },
+      });
+      if (!existing) {
+        const famStats = extractSheetStats(fam);
+        await prisma.combatente.create({
+          data: {
+            mesaId,
+            tipo: 'FAMILIAR',
+            membroId: membro.id,
+            sheetId: fam.id,
+            nome: fam.name,
+            hpMax: famStats.hpMax,
+            hpAtual: famStats.hpMax,
+            ca: famStats.ca,
+            dex: famStats.dex,
+            posicionado: true,
+          },
+        });
+      }
+    }
+  }
+}
+
+async function reajustarTurnoAposRemocao(mesaId: string, removidoId: string): Promise<void> {
+  const mesa = await prisma.mesa.findUnique({ where: { id: mesaId } });
+  if (!mesa || !mesa.combateAtivo) return;
+
+  const ordemAtual = await prisma.combatente.findMany({
+    where: {
+      mesaId,
+      OR: [{ tipo: 'MEMBRO' }, { tipo: 'FAMILIAR' }, { tipo: 'MONSTRO', posicionado: true }],
+    },
+    orderBy: [{ ordem: 'asc' }, { createdAt: 'asc' }],
+  });
+
+  const quemEra = ordemAtual[mesa.turnoAtual]?.id ?? null;
+  const restantes = ordemAtual.filter((c) => c.id !== removidoId);
+
+  if (restantes.length === 0) {
+    await prisma.mesa.update({
+      where: { id: mesaId },
+      data: { combateAtivo: false, turnoAtual: 0, rodada: 1 },
+    });
+    await addEvento(mesaId, 'sistema', 'Não restou ninguém para combater — a iniciativa acabou sozinha.');
+    return;
+  }
+
+  // Reindex ordem
+  for (let i = 0; i < restantes.length; i++) {
+    if (restantes[i].ordem !== i) {
+      await prisma.combatente.update({ where: { id: restantes[i].id }, data: { ordem: i } });
+    }
+  }
+
+  let novoTurno = mesa.turnoAtual;
+  if (quemEra === removidoId) {
+    if (novoTurno >= restantes.length) novoTurno = 0;
+  } else if (quemEra) {
+    const idx = restantes.findIndex((c) => c.id === quemEra);
+    novoTurno = idx >= 0 ? idx : 0;
+  }
+
+  await prisma.mesa.update({ where: { id: mesaId }, data: { turnoAtual: novoTurno } });
+}
+
+export async function cleanupMemberFromCombat(mesaId: string, membroId: string): Promise<void> {
+  const mesa = await prisma.mesa.findUnique({ where: { id: mesaId } });
+  if (!mesa) return;
+
+  const relacionados = await prisma.combatente.findMany({
+    where: { mesaId, membroId },
+  });
+
+  for (const c of relacionados) {
+    if (mesa.combateAtivo) {
+      await reajustarTurnoAposRemocao(mesaId, c.id);
+    }
+    await prisma.combatente.delete({ where: { id: c.id } }).catch(() => {});
+  }
+}
+
+export async function getMesaAoVivo(mesaId: string, userId: string): Promise<MesaAoVivoDto> {
+  const mesa = await findMesaOrThrow(mesaId);
+  const isOwner = mesa.ownerId === userId;
+  const isMember = await prisma.membro.findUnique({
+    where: { mesaId_userId: { mesaId, userId } },
+  });
+  if (!isOwner && !isMember) {
+    throw new AppError(404, 'Mesa não encontrada');
+  }
+
+  await syncFamiliaresAndMembers(mesaId);
+
+  const membros = await prisma.membro.findMany({
+    where: { mesaId },
+    include: { user: true, sheet: true },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  const combatentes = await prisma.combatente.findMany({
+    where: { mesaId },
+    orderBy: [{ ordem: 'asc' }, { createdAt: 'asc' }],
+  });
+
+  const eventos = await prisma.mesaEvento.findMany({
+    where: { mesaId },
+    orderBy: { createdAt: 'desc' },
+    take: 30,
+  });
+
+  const familiaresPorMembro = new Map<string, CombatenteDto[]>();
+  for (const c of combatentes) {
+    if (c.tipo === 'FAMILIAR' && c.membroId) {
+      const list = familiaresPorMembro.get(c.membroId) ?? [];
+      list.push(toCombatenteDto(c));
+      familiaresPorMembro.set(c.membroId, list);
+    }
+  }
+
+  const membrosDto: MembroAoVivoDto[] = membros.map((m: Membro & { user: User; sheet: Sheet }) => {
+    const stats = extractSheetStats(m.sheet);
+    return {
+      id: m.id,
+      userId: m.userId,
+      userName: m.user.name,
+      role: m.userId === mesa.ownerId ? 'MESTRE' : 'JOGADOR',
+      sheetId: m.sheetId,
+      nome: m.sheet.name,
+      hpMax: stats.hpMax,
+      hpAtual: m.hpAtual ?? stats.hpMax,
+      hpTemp: m.hpTemp,
+      ca: stats.ca,
+      dex: stats.dex,
+      condicoes: parseCondicoes(m.condicoes),
+      deathSaves: { sucessos: m.deathSavesSucessos, falhas: m.deathSavesFalhas },
+      familiares: familiaresPorMembro.get(m.id) ?? [],
+    };
+  });
+
+  const monstros = combatentes.filter((c) => c.tipo === 'MONSTRO').map(toCombatenteDto);
+  const iniciativa = mesa.combateAtivo
+    ? combatentes
+        .filter((c) => c.tipo === 'MEMBRO' || c.tipo === 'FAMILIAR' || (c.tipo === 'MONSTRO' && c.posicionado))
+        .map(toCombatenteDto)
+    : [];
+
+  return {
+    id: mesa.id,
+    name: mesa.name,
+    role: isOwner ? 'MESTRE' : 'JOGADOR',
+    combateAtivo: mesa.combateAtivo,
+    rodada: mesa.rodada,
+    turnoAtual: mesa.turnoAtual,
+    membros: membrosDto,
+    monstros,
+    iniciativa,
+    eventos: eventos.map((e) => ({ id: e.id, tipo: e.tipo, texto: e.texto, createdAt: e.createdAt })),
+  };
+}
+
+export async function aplicarDanoCura(
+  mesaId: string,
+  userId: string,
+  input: DanoCuraInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const ator = input.ator || 'Mestre';
+  const motivoTxt = input.motivo ? ` (${input.motivo})` : '';
+
+  if (input.alvoTipo === 'MEMBRO') {
+    const membro = await prisma.membro.findFirst({
+      where: { id: input.alvoId, mesaId },
+      include: { sheet: true },
+    });
+    if (!membro) throw new AppError(404, 'Membro não encontrado');
+
+    const stats = extractSheetStats(membro.sheet);
+    const hpAtual = membro.hpAtual ?? stats.hpMax;
+    let novoHp = hpAtual;
+    let novoTemp = membro.hpTemp;
+    let deathSucessos = membro.deathSavesSucessos;
+    let deathFalhas = membro.deathSavesFalhas;
+    const condicoes = parseCondicoes(membro.condicoes);
+
+    if (input.tipo === 'hpTemp') {
+      novoTemp = Math.max(novoTemp, input.valor);
+      await addEvento(mesaId, 'cura', `${membro.sheet.name} recebeu ${novoTemp} de HP Temporário${motivoTxt}`);
+    } else if (input.tipo === 'dano') {
+      let restante = input.valor;
+      if (novoTemp > 0) {
+        const absorvido = Math.min(novoTemp, restante);
+        novoTemp -= absorvido;
+        restante -= absorvido;
+      }
+      novoHp = Math.max(0, hpAtual - restante);
+      const danoTotal = (membro.hpTemp - novoTemp) + (hpAtual - novoHp);
+      await addEvento(mesaId, 'dano', `${ator} causa ${danoTotal} de dano em ${membro.sheet.name}${motivoTxt}`);
+
+      if (danoTotal > 0 && condicoes.includes('Concentrando') && novoHp > 0) {
+        const cd = Math.max(10, Math.floor(danoTotal / 2));
+        await addEvento(mesaId, 'alerta', `⚠️ ${membro.sheet.name} precisa testar Concentração (CD ${cd})`);
+      }
+      if (novoHp === 0 && hpAtual > 0) {
+        await addEvento(mesaId, 'alerta', `💀 ${membro.sheet.name} caiu a 0 PV!`);
+      }
+    } else {
+      novoHp = Math.min(stats.hpMax, hpAtual + input.valor);
+      if (novoHp > 0) {
+        deathSucessos = 0;
+        deathFalhas = 0;
+      }
+      await addEvento(mesaId, 'cura', `${ator} cura ${novoHp - hpAtual} de ${membro.sheet.name}${motivoTxt}`);
+    }
+
+    await prisma.membro.update({
+      where: { id: membro.id },
+      data: {
+        hpAtual: novoHp,
+        hpTemp: novoTemp,
+        deathSavesSucessos: deathSucessos,
+        deathSavesFalhas: deathFalhas,
+      },
+    });
+    await prisma.combatente.updateMany({
+      where: { mesaId, membroId: membro.id, tipo: 'MEMBRO' },
+      data: { hpAtual: novoHp, hpTemp: novoTemp },
+    });
+  } else {
+    const comb = await prisma.combatente.findFirst({ where: { id: input.alvoId, mesaId } });
+    if (!comb) throw new AppError(404, 'Combatente não encontrado');
+
+    if (comb.tipo === 'MEMBRO' && comb.membroId) {
+      return aplicarDanoCura(mesaId, userId, { ...input, alvoTipo: 'MEMBRO', alvoId: comb.membroId });
+    }
+
+    let novoHp = comb.hpAtual;
+    let novoTemp = comb.hpTemp;
+    const condicoes = parseCondicoes(comb.condicoes);
+
+    if (input.tipo === 'hpTemp') {
+      novoTemp = Math.max(novoTemp, input.valor);
+      await addEvento(mesaId, 'cura', `${comb.nome} recebeu ${novoTemp} de HP Temporário${motivoTxt}`);
+    } else if (input.tipo === 'dano') {
+      let restante = input.valor;
+      if (novoTemp > 0) {
+        const absorvido = Math.min(novoTemp, restante);
+        novoTemp -= absorvido;
+        restante -= absorvido;
+      }
+      novoHp = Math.max(0, comb.hpAtual - restante);
+      const danoTotal = (comb.hpTemp - novoTemp) + (comb.hpAtual - novoHp);
+      await addEvento(mesaId, 'dano', `${ator} causa ${danoTotal} de dano em ${comb.nome}${motivoTxt}`);
+
+      if (danoTotal > 0 && condicoes.includes('Concentrando') && novoHp > 0) {
+        const cd = Math.max(10, Math.floor(danoTotal / 2));
+        await addEvento(mesaId, 'alerta', `⚠️ ${comb.nome} precisa testar Concentração (CD ${cd})`);
+      }
+      if (novoHp === 0 && comb.hpAtual > 0) {
+        await addEvento(mesaId, 'sistema', `${comb.nome} caiu — o mestre decide se remove do combate`);
+      }
+    } else {
+      novoHp = Math.min(comb.hpMax, comb.hpAtual + input.valor);
+      await addEvento(mesaId, 'cura', `${ator} cura ${novoHp - comb.hpAtual} de ${comb.nome}${motivoTxt}`);
+    }
+
+    await prisma.combatente.update({
+      where: { id: comb.id },
+      data: { hpAtual: novoHp, hpTemp: novoTemp },
+    });
+  }
+
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function toggleCondicao(
+  mesaId: string,
+  userId: string,
+  input: ToggleCondicaoInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+
+  if (input.alvoTipo === 'MEMBRO') {
+    const membro = await prisma.membro.findFirst({ where: { id: input.alvoId, mesaId } });
+    if (!membro) throw new AppError(404, 'Membro não encontrado');
+    const atuais = parseCondicoes(membro.condicoes);
+    const novas = atuais.includes(input.condicao)
+      ? atuais.filter((c) => c !== input.condicao)
+      : [...atuais, input.condicao];
+    const json = JSON.stringify(novas);
+    await prisma.membro.update({ where: { id: membro.id }, data: { condicoes: json } });
+    await prisma.combatente.updateMany({
+      where: { mesaId, membroId: membro.id, tipo: 'MEMBRO' },
+      data: { condicoes: json },
+    });
+  } else {
+    const comb = await prisma.combatente.findFirst({ where: { id: input.alvoId, mesaId } });
+    if (!comb) throw new AppError(404, 'Combatente não encontrado');
+    if (comb.tipo === 'MEMBRO' && comb.membroId) {
+      return toggleCondicao(mesaId, userId, { ...input, alvoTipo: 'MEMBRO', alvoId: comb.membroId });
+    }
+    const atuais = parseCondicoes(comb.condicoes);
+    const novas = atuais.includes(input.condicao)
+      ? atuais.filter((c) => c !== input.condicao)
+      : [...atuais, input.condicao];
+    await prisma.combatente.update({ where: { id: comb.id }, data: { condicoes: JSON.stringify(novas) } });
+  }
+
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function cycleDeathSave(
+  mesaId: string,
+  userId: string,
+  input: DeathSaveInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const membro = await prisma.membro.findFirst({
+    where: { id: input.membroId, mesaId },
+    include: { sheet: true },
+  });
+  if (!membro) throw new AppError(404, 'Membro não encontrado');
+
+  if (input.campo === 'sucessos') {
+    const next = (membro.deathSavesSucessos + 1) % 4;
+    await prisma.membro.update({ where: { id: membro.id }, data: { deathSavesSucessos: next } });
+    if (next === 3) await addEvento(mesaId, 'cura', `✨ ${membro.sheet.name} estabilizou com 3 sucessos!`);
+  } else {
+    const next = (membro.deathSavesFalhas + 1) % 4;
+    await prisma.membro.update({ where: { id: membro.id }, data: { deathSavesFalhas: next } });
+    if (next === 3) await addEvento(mesaId, 'alerta', `☠️ ${membro.sheet.name} acumulou 3 falhas contra a morte!`);
+  }
+
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function addMonstro(
+  mesaId: string,
+  userId: string,
+  input: AddMonstroInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+
+  let nome: string;
+  let hpMax: number;
+  let ca: number | null = null;
+  let dex = 10;
+  let sheetId: string | null = null;
+
+  if ('sheetId' in input) {
+    const sheet = await prisma.sheet.findUnique({ where: { id: input.sheetId } });
+    if (!sheet || sheet.userId !== userId || sheet.kind !== 'MONSTRO') {
+      throw new AppError(404, 'Ficha de monstro não encontrada');
+    }
+    const stats = extractSheetStats(sheet);
+    nome = sheet.name;
+    hpMax = stats.hpMax;
+    ca = stats.ca;
+    dex = stats.dex;
+    sheetId = sheet.id;
+  } else {
+    nome = input.nome;
+    hpMax = input.hpMax;
+    ca = input.ca ?? null;
+    dex = input.dex ?? 10;
+  }
+
+  const existentes = await prisma.combatente.count({
+    where: { mesaId, tipo: 'MONSTRO', nome: { startsWith: nome } },
+  });
+  const nomeFinal = existentes > 0 ? `${nome} #${existentes + 1}` : nome;
+
+  await prisma.combatente.create({
+    data: {
+      mesaId,
+      tipo: 'MONSTRO',
+      sheetId,
+      nome: nomeFinal,
+      hpMax,
+      hpAtual: hpMax,
+      ca,
+      dex,
+      posicionado: false,
+    },
+  });
+
+  await addEvento(mesaId, 'sistema', `${nomeFinal} adicionado ao bestiário da mesa`);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function toggleMonstroPosicionado(
+  mesaId: string,
+  userId: string,
+  combatenteId: string,
+  input: PatchMonstroInput,
+): Promise<MesaAoVivoDto> {
+  const mesa = await requireMesaOwner(mesaId, userId);
+  const monstro = await prisma.combatente.findFirst({
+    where: { id: combatenteId, mesaId, tipo: 'MONSTRO' },
+  });
+  if (!monstro) throw new AppError(404, 'Monstro não encontrado na mesa');
+
+  if (monstro.posicionado === input.posicionado) {
+    return getMesaAoVivo(mesaId, userId);
+  }
+
+  if (mesa.combateAtivo) {
+    if (input.posicionado) {
+      const ini = 1 + Math.floor(Math.random() * 20) + Math.floor((monstro.dex - 10) / 2);
+      await prisma.combatente.update({
+        where: { id: monstro.id },
+        data: { posicionado: true, iniciativa: ini },
+      });
+      await reordenarIniciativaPreservandoTurno(mesaId);
+      await addEvento(mesaId, 'sistema', `${monstro.nome} entrou na iniciativa com ${ini}`);
+    } else {
+      await reajustarTurnoAposRemocao(mesaId, monstro.id);
+      await prisma.combatente.update({
+        where: { id: monstro.id },
+        data: { posicionado: false },
+      });
+      await addEvento(mesaId, 'sistema', `${monstro.nome} saiu da ordem de iniciativa`);
+    }
+  } else {
+    await prisma.combatente.update({
+      where: { id: monstro.id },
+      data: { posicionado: input.posicionado },
+    });
+    await addEvento(
+      mesaId,
+      'sistema',
+      input.posicionado ? `${monstro.nome} foi posicionado na mesa` : `${monstro.nome} saiu de cena`,
+    );
+  }
+
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function removeMonstro(
+  mesaId: string,
+  userId: string,
+  combatenteId: string,
+): Promise<MesaAoVivoDto> {
+  const mesa = await requireMesaOwner(mesaId, userId);
+  const monstro = await prisma.combatente.findFirst({
+    where: { id: combatenteId, mesaId, tipo: 'MONSTRO' },
+  });
+  if (!monstro) throw new AppError(404, 'Monstro não encontrado na mesa');
+
+  if (mesa.combateAtivo && monstro.posicionado) {
+    await reajustarTurnoAposRemocao(mesaId, monstro.id);
+  }
+  await prisma.combatente.delete({ where: { id: monstro.id } });
+  await addEvento(mesaId, 'sistema', `${monstro.nome} saiu do campo de batalha`);
+
+  return getMesaAoVivo(mesaId, userId);
+}
+
+async function reordenarIniciativaPreservandoTurno(mesaId: string): Promise<void> {
+  const mesa = await prisma.mesa.findUnique({ where: { id: mesaId } });
+  if (!mesa || !mesa.combateAtivo) return;
+
+  const atuais = await prisma.combatente.findMany({
+    where: {
+      mesaId,
+      OR: [{ tipo: 'MEMBRO' }, { tipo: 'FAMILIAR' }, { tipo: 'MONSTRO', posicionado: true }],
+    },
+    orderBy: [{ ordem: 'asc' }, { createdAt: 'asc' }],
+  });
+
+  const quemEra = atuais[mesa.turnoAtual]?.id ?? null;
+  const ordenados = [...atuais].sort((a, b) => b.iniciativa - a.iniciativa);
+
+  for (let i = 0; i < ordenados.length; i++) {
+    await prisma.combatente.update({ where: { id: ordenados[i].id }, data: { ordem: i } });
+  }
+
+  const novoIdx = quemEra ? ordenados.findIndex((c) => c.id === quemEra) : 0;
+  await prisma.mesa.update({
+    where: { id: mesaId },
+    data: { turnoAtual: novoIdx >= 0 ? novoIdx : 0 },
+  });
+}
+
+export async function rolarIniciativa(mesaId: string, userId: string): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  await syncFamiliaresAndMembers(mesaId);
+
+  const membros = await prisma.membro.findMany({
+    where: { mesaId },
+    include: { sheet: true },
+  });
+
+  for (const m of membros) {
+    const stats = extractSheetStats(m.sheet);
+    const existing = await prisma.combatente.findFirst({
+      where: { mesaId, tipo: 'MEMBRO', membroId: m.id },
+    });
+    if (!existing) {
+      await prisma.combatente.create({
+        data: {
+          mesaId,
+          tipo: 'MEMBRO',
+          membroId: m.id,
+          sheetId: m.sheetId,
+          nome: m.sheet.name,
+          hpMax: stats.hpMax,
+          hpAtual: m.hpAtual ?? stats.hpMax,
+          hpTemp: m.hpTemp,
+          ca: stats.ca,
+          dex: stats.dex,
+          condicoes: m.condicoes,
+          posicionado: true,
+        },
+      });
+    }
+  }
+
+  const combatentes = await prisma.combatente.findMany({
+    where: {
+      mesaId,
+      OR: [{ tipo: 'MEMBRO' }, { tipo: 'FAMILIAR' }, { tipo: 'MONSTRO', posicionado: true }],
+    },
+  });
+
+  if (combatentes.length === 0) {
+    throw new AppError(400, 'Não há combatentes para rolar iniciativa');
+  }
+
+  const rolados = combatentes
+    .map((c) => ({
+      id: c.id,
+      iniciativa: 1 + Math.floor(Math.random() * 20) + Math.floor((c.dex - 10) / 2),
+    }))
+    .sort((a, b) => b.iniciativa - a.iniciativa);
+
+  for (let i = 0; i < rolados.length; i++) {
+    await prisma.combatente.update({
+      where: { id: rolados[i].id },
+      data: { iniciativa: rolados[i].iniciativa, ordem: i },
+    });
+  }
+
+  await prisma.mesa.update({
+    where: { id: mesaId },
+    data: { combateAtivo: true, rodada: 1, turnoAtual: 0 },
+  });
+
+  await addEvento(mesaId, 'sistema', `Iniciativa rolada (${rolados.length} combatentes)`);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function editarIniciativa(
+  mesaId: string,
+  userId: string,
+  combatenteId: string,
+  input: EditIniciativaInput,
+): Promise<MesaAoVivoDto> {
+  const mesa = await requireMesaOwner(mesaId, userId);
+  if (!mesa.combateAtivo) {
+    throw new AppError(400, 'Não há iniciativa em andamento');
+  }
+
+  const comb = await prisma.combatente.findFirst({ where: { id: combatenteId, mesaId } });
+  if (!comb) throw new AppError(404, 'Combatente não encontrado');
+
+  await prisma.combatente.update({
+    where: { id: comb.id },
+    data: { iniciativa: input.iniciativa },
+  });
+
+  await reordenarIniciativaPreservandoTurno(mesaId);
+  await addEvento(mesaId, 'sistema', `Iniciativa de ${comb.nome} ajustada para ${input.iniciativa}`);
+
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function proximoTurno(mesaId: string, userId: string): Promise<MesaAoVivoDto> {
+  const mesa = await requireMesaOwner(mesaId, userId);
+  if (!mesa.combateAtivo) {
+    throw new AppError(400, 'Não há iniciativa em andamento');
+  }
+
+  const ordem = await prisma.combatente.findMany({
+    where: {
+      mesaId,
+      OR: [{ tipo: 'MEMBRO' }, { tipo: 'FAMILIAR' }, { tipo: 'MONSTRO', posicionado: true }],
+    },
+    orderBy: [{ ordem: 'asc' }, { createdAt: 'asc' }],
+  });
+
+  if (ordem.length === 0) {
+    await prisma.mesa.update({ where: { id: mesaId }, data: { combateAtivo: false, turnoAtual: 0, rodada: 1 } });
+    return getMesaAoVivo(mesaId, userId);
+  }
+
+  let proximo = mesa.turnoAtual + 1;
+  let novaRodada = mesa.rodada;
+  if (proximo >= ordem.length) {
+    proximo = 0;
+    novaRodada += 1;
+    await addEvento(mesaId, 'sistema', `— Rodada ${novaRodada} —`);
+  }
+
+  await prisma.mesa.update({
+    where: { id: mesaId },
+    data: { turnoAtual: proximo, rodada: novaRodada },
+  });
+
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function encerrarIniciativa(mesaId: string, userId: string): Promise<MesaAoVivoDto> {
+  const mesa = await requireMesaOwner(mesaId, userId);
+  if (!mesa.combateAtivo) {
+    throw new AppError(400, 'Não há iniciativa em andamento');
+  }
+
+  await prisma.mesa.update({
+    where: { id: mesaId },
+    data: { combateAtivo: false, rodada: 1, turnoAtual: 0 },
+  });
+  await prisma.combatente.updateMany({
+    where: { mesaId, tipo: 'MONSTRO' },
+    data: { posicionado: false },
+  });
+  await addEvento(mesaId, 'sistema', 'O mestre encerrou a iniciativa: os posicionados saem de cena, PVs ficam como estão');
+
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function aplicarDescanso(
+  mesaId: string,
+  userId: string,
+  input: DescansoInput,
+): Promise<MesaAoVivoDto> {
+  const mesa = await requireMesaOwner(mesaId, userId);
+  if (mesa.combateAtivo) {
+    throw new AppError(400, 'Não é possível descansar com iniciativa ativa. Encerre a iniciativa primeiro.');
+  }
+
+  if (input.tipo === 'CURTO') {
+    await addEvento(mesaId, 'sistema', 'Descanso curto registrado (dados de vida gerenciados na mesa)');
+    return getMesaAoVivo(mesaId, userId);
+  }
+
+  const membros = await prisma.membro.findMany({
+    where: { mesaId },
+    include: { sheet: true },
+  });
+
+  for (const m of membros) {
+    const stats = extractSheetStats(m.sheet);
+    await prisma.membro.update({
+      where: { id: m.id },
+      data: {
+        hpAtual: stats.hpMax,
+        hpTemp: 0,
+        condicoes: '[]',
+        deathSavesSucessos: 0,
+        deathSavesFalhas: 0,
+      },
+    });
+  }
+
+  const combatentes = await prisma.combatente.findMany({ where: { mesaId } });
+  for (const c of combatentes) {
+    if (c.tipo === 'MONSTRO') {
+      await prisma.combatente.update({ where: { id: c.id }, data: { posicionado: false } });
+    } else {
+      await prisma.combatente.update({
+        where: { id: c.id },
+        data: { hpAtual: c.hpMax, hpTemp: 0, condicoes: '[]' },
+      });
+    }
+  }
+
+  await addEvento(mesaId, 'sistema', 'Descanso longo: todos recuperaram PV máximos; criaturas da cena saíram de combate.');
+  return getMesaAoVivo(mesaId, userId);
+}

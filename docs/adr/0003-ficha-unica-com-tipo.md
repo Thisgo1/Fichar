@@ -1,0 +1,3 @@
+# Uma única entidade Ficha com tipo (kind)
+
+Personagens, monstros, NPCs e itens compartilham 100% da mecânica essencial (template, campos, dono, validação, edição). Em vez de uma tabela por tipo (`CharacterSheet`, `MonsterSheet`, `ItemSheet`...), decidimos uma única entidade `Ficha` com um campo de tipo (`kind`); o que muda entre tipos são as permissões de uso (só Personagem/Familiar entra numa Mesa como Membro; Monstro/NPC/Item têm fluxos próprios). `CharacterSheet` (código atual) será renomeada e consolidada nessa entidade quando monstros/NPCs/itens chegarem. Isso impede a proliferação de CRUDs quase idênticos.

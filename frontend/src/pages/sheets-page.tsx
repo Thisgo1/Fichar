@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { deleteSheet, listSheets } from '../lib/sheets-api'
+import { SHEET_KIND_LABELS, type SheetDto, type SheetKind } from '../sheets/types'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+
+function summary(sheet: SheetDto): string {
+  const { race, class: cls, level } = sheet.values as {
+    race?: string
+    class?: string
+    level?: number
+  }
+  return [race, cls && `${cls} (nível ${level ?? '?'})`].filter(Boolean).join(' · ')
+}
+
+const TABS: Array<{ value: 'TODAS' | SheetKind; label: string }> = [
+  { value: 'TODAS', label: 'Todas' },
+  { value: 'PERSONAGEM', label: 'Personagens' },
+  { value: 'MONSTRO', label: 'Monstros' },
+  { value: 'NPC', label: 'NPCs' },
+  { value: 'ITEM', label: 'Itens' },
+  { value: 'FAMILIAR', label: 'Familiares' },
+  { value: 'MAGIA', label: 'Magias' },
+]
+
+export function SheetsPage() {
+  const [sheets, setSheets] = useState<SheetDto[] | null>(null)
+  const [kindFilter, setKindFilter] = useState<'TODAS' | SheetKind>('TODAS')
+
+  useEffect(() => {
+    listSheets().then(setSheets)
+  }, [])
+
+  async function handleDelete(sheet: SheetDto): Promise<void> {
+    if (!window.confirm(`Excluir a ficha "${sheet.name}"?`)) return
+    await deleteSheet(sheet.id)
+    setSheets(await listSheets())
+  }
+
+  if (sheets === null) {
+    return <p className="text-muted-foreground">Carregando...</p>
+  }
+
+  const visiveis = kindFilter === 'TODAS' ? sheets : sheets.filter((s) => s.kind === kindFilter)
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold">Minhas fichas</h2>
+        <Link to="/sheets/new" className={buttonVariants()}>
+          Nova ficha
+        </Link>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((tab) => (
+          <Button
+            key={tab.value}
+            size="sm"
+            variant={kindFilter === tab.value ? 'default' : 'outline'}
+            onClick={() => setKindFilter(tab.value)}
+          >
+            {tab.label}
+          </Button>
+        ))}
+      </div>
+
+      {sheets.length === 0 ? (
+        <p className="text-muted-foreground">
+          Nenhuma ficha ainda. Crie sua primeira ficha de personagem!
+        </p>
+      ) : visiveis.length === 0 ? (
+        <p className="text-muted-foreground">Nenhuma ficha deste tipo ainda.</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {visiveis.map((sheet) => (
+            <Card key={sheet.id}>
+              <CardHeader>
+                <span className="text-xs font-semibold uppercase text-muted-foreground">
+                  {SHEET_KIND_LABELS[sheet.kind]}
+                </span>
+                <CardTitle>{sheet.name}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <p className="text-sm text-muted-foreground">{summary(sheet) || 'Sem detalhes'}</p>
+                <div className="flex gap-2">
+                  <Link to={`/sheets/${sheet.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                    Ver
+                  </Link>
+                  <Link to={`/sheets/${sheet.id}/edit`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                    Editar
+                  </Link>
+                  <Button variant="ghost" size="sm" onClick={() => handleDelete(sheet)}>
+                    Excluir
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
