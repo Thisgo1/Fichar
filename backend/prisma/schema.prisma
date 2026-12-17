@@ -44,28 +44,71 @@ model Sheet {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   memberships Membro[]
+  combatentes Combatente[]
 }
 
 model Mesa {
-  id         String    @id @default(cuid())
-  name       String
-  inviteCode String    @unique
-  ownerId    String
-  owner      User      @relation("MesaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  members    Membro[]
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id           String       @id @default(cuid())
+  name         String
+  inviteCode   String       @unique
+  ownerId      String
+  owner        User         @relation("MesaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  combateAtivo Boolean      @default(false)
+  rodada       Int          @default(1)
+  turnoAtual   Int          @default(0)
+  members      Membro[]
+  combatentes  Combatente[]
+  eventos      MesaEvento[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 }
 
 model Membro {
-  id        String          @id @default(cuid())
-  mesaId    String
-  mesa      Mesa            @relation(fields: [mesaId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sheetId   String
-  sheet     Sheet           @relation(fields: [sheetId], references: [id], onDelete: Cascade)
-  createdAt DateTime        @default(now())
+  id                 String       @id @default(cuid())
+  mesaId             String
+  mesa               Mesa         @relation(fields: [mesaId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sheetId            String
+  sheet              Sheet        @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  hpAtual            Int?
+  hpTemp             Int          @default(0)
+  condicoes          String       @default("[]")
+  deathSavesSucessos Int          @default(0)
+  deathSavesFalhas   Int          @default(0)
+  combatentes        Combatente[]
+  createdAt          DateTime     @default(now())
 
   @@unique([mesaId, userId])
+}
+
+model Combatente {
+  id          String   @id @default(cuid())
+  mesaId      String
+  mesa        Mesa     @relation(fields: [mesaId], references: [id], onDelete: Cascade)
+  tipo        String
+  membroId    String?
+  membro      Membro?  @relation(fields: [membroId], references: [id], onDelete: Cascade)
+  sheetId     String?
+  sheet       Sheet?   @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  nome        String
+  iniciativa  Int      @default(0)
+  hpMax       Int
+  hpAtual     Int
+  hpTemp      Int      @default(0)
+  ca          Int?
+  dex         Int      @default(10)
+  condicoes   String   @default("[]")
+  posicionado Boolean  @default(true)
+  ordem       Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model MesaEvento {
+  id        String   @id @default(cuid())
+  mesaId    String
+  mesa      Mesa     @relation(fields: [mesaId], references: [id], onDelete: Cascade)
+  tipo      String
+  texto     String
+  createdAt DateTime @default(now())
 }

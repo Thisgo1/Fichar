@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma';
 import { AppError } from '../../errors/app-error';
 import { generateInviteCode, normalizeInviteCode } from '../../lib/invite-code';
 import type { CreateMesaInput, JoinMesaInput, RenameMesaInput } from './mesas.schemas';
+import { cleanupMemberFromCombat, extractSheetStats } from './mesa-ao-vivo.service';
 
 export type PapelMembro = 'MESTRE' | 'JOGADOR';
 
@@ -208,9 +209,11 @@ export async function joinMesa(mesaId: string, userId: string, input: JoinMesaIn
     throw new AppError(400, 'Esta ficha não pode entrar em uma mesa como membro');
   }
 
+  const stats = extractSheetStats(sheet);
+
   try {
     const membro = await prisma.membro.create({
-      data: { mesaId: mesa.id, userId, sheetId: sheet.id },
+      data: { mesaId: mesa.id, userId, sheetId: sheet.id, hpAtual: stats.hpMax },
       include: { user: true, sheet: true },
     });
     return toMembroDto(membro, mesa.ownerId);
@@ -240,6 +243,7 @@ export async function removeMember(mesaId: string, targetUserId: string, actorId
     requireOwner(mesa, actorId);
   }
 
+  await cleanupMemberFromCombat(mesaId, membro.id);
   await prisma.membro.delete({ where: { id: membro.id } });
 }
 
