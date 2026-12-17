@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Dices, Footprints, Heart, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
+import { Dices, Footprints, Heart, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
 import type { SheetTemplateDto, TemplateField } from './types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -303,14 +303,55 @@ function FieldInput({
     )
   }
 
+  if (field.type === 'number') {
+    const step = (delta: number) => {
+      const current = value === '' ? (field.min ?? 0) : Number(value)
+      const base = Number.isNaN(current) ? (field.min ?? 0) : current
+      let next = value === '' && delta > 0 ? (field.min ?? 1) : base + delta
+      if (field.min !== undefined) next = Math.max(field.min, next)
+      if (field.max !== undefined) next = Math.min(field.max, next)
+      onChange(String(next))
+    }
+
+    return (
+      <div className="flex items-center gap-1">
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          aria-label={`Diminuir ${field.label}`}
+          className="h-9 w-8 shrink-0 rounded-lg px-0"
+          onClick={() => step(-1)}
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </Button>
+        <Input
+          {...common}
+          type="number"
+          min={field.min}
+          max={field.max}
+          required={field.required}
+          className="min-w-0 flex-1 px-1.5 text-center font-semibold tabular-nums"
+        />
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          aria-label={`Aumentar ${field.label}`}
+          className="h-9 w-8 shrink-0 rounded-lg px-0"
+          onClick={() => step(1)}
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+    )
+  }
+
   return (
     <Input
       {...common}
-      type={field.type === 'number' ? 'number' : 'text'}
-      min={field.min}
-      max={field.max}
+      type="text"
       required={field.required}
-      className={field.type === 'number' ? 'text-center font-semibold tabular-nums' : undefined}
     />
   )
 }
@@ -584,7 +625,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                         <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-primary/30 bg-primary/10 text-lg font-extrabold text-primary">
                           {mod ?? '—'}
                         </div>
-                        <div className="w-20">
+                        <div className="w-full max-w-[132px]">
                           <FieldInput
                             field={field}
                             value={values[field.key] ?? ''}
