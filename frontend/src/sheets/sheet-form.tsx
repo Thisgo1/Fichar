@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Dices, Footprints, Heart, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
+import { Backpack, Dices, Footprints, Heart, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
+import { ITENS_PRESETS } from '@/data/compendio-5e'
 import type { SheetTemplateDto, TemplateField } from './types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -63,6 +64,18 @@ function serializeMulticlass(entries: MulticlassEntry[]): string {
         : `${e.classe.trim()} ${e.nivel}`,
     )
     .join(', ')
+}
+
+function parseEquipmentList(raw: string): string[] {
+  if (!raw.trim()) return []
+  return raw
+    .split(/[,\n]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function serializeEquipmentList(items: string[]): string {
+  return items.map((i) => i.trim()).filter(Boolean).join(', ')
 }
 
 function formatMod(raw: string): string | null {
@@ -371,6 +384,7 @@ function roll4d6DropLowest(): { total: number; dice: number[] } {
 
 export function SheetForm({ template, initialName = '', initialValues = {}, onSubmit, disabled }: SheetFormProps) {
   const [name, setName] = useState(initialName)
+  const [newEquipment, setNewEquipment] = useState('')
   const [rolledBreakdown, setRolledBreakdown] = useState<Array<{ abbr: string; total: number; dice: number[] }> | null>(
     null,
   )
@@ -742,6 +756,104 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                             ))}
                           </div>
                         )}
+                      </div>
+                    )
+                  }
+
+                  if (field.key === 'equipment') {
+                    const items = parseEquipmentList(values.equipment ?? '')
+                    const addItem = (itemText: string) => {
+                      const clean = itemText.trim()
+                      if (!clean) return
+                      setField('equipment', serializeEquipmentList([...items, clean]))
+                    }
+                    return (
+                      <div key={field.key} className="flex flex-col gap-2 sm:col-span-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <Label htmlFor="field-equipment" className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                            <Backpack className="h-3.5 w-3.5 text-amber-500" />
+                            {field.label} ({items.length})
+                          </Label>
+                          <select
+                            aria-label="Adicionar equipamento do compêndio"
+                            className="h-7 max-w-[200px] rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                            value=""
+                            onChange={(e) => {
+                              if (e.target.value) addItem(e.target.value)
+                            }}
+                          >
+                            <option value="">+ Do compêndio...</option>
+                            {ITENS_PRESETS.slice(0, 60).map((it) => (
+                              <option key={it.nome} value={it.nome}>
+                                {it.nome} ({it.tipo})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <input id="field-equipment" type="hidden" value={values.equipment ?? ''} />
+
+                        {items.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">
+                            Nenhum equipamento listado. Adicione pelo compêndio ou digite abaixo.
+                          </p>
+                        ) : (
+                          <ul className="divide-y rounded-xl border bg-background/50">
+                            {items.map((item, idx) => (
+                              <li
+                                key={`${item}-${idx}`}
+                                className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm"
+                              >
+                                <span className="flex items-center gap-2">
+                                  <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+                                    {idx + 1}.
+                                  </span>
+                                  <span>{item}</span>
+                                </span>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  aria-label={`Remover equipamento ${item}`}
+                                  className="h-7 px-2 text-destructive"
+                                  onClick={() => {
+                                    const next = items.filter((_, i) => i !== idx)
+                                    setField('equipment', serializeEquipmentList(next))
+                                  }}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+
+                        <div className="flex items-center gap-1.5">
+                          <Input
+                            aria-label="Novo equipamento"
+                            placeholder="Digite um equipamento e clique em Adicionar..."
+                            value={newEquipment}
+                            onChange={(e) => setNewEquipment(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault()
+                                addItem(newEquipment)
+                                setNewEquipment('')
+                              }
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              addItem(newEquipment)
+                              setNewEquipment('')
+                            }}
+                          >
+                            <Plus className="mr-1 h-3.5 w-3.5" />
+                            Adicionar
+                          </Button>
+                        </div>
                       </div>
                     )
                   }
