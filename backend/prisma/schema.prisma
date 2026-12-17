@@ -60,6 +60,8 @@ model Mesa {
   combatentes  Combatente[]
   eventos      MesaEvento[]
   recursos     MesaRecurso[]
+  itens        MembroItem[]
+  magias       MembroMagia[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime     @updatedAt
 }
@@ -79,6 +81,8 @@ model Membro {
   deathSavesFalhas   Int           @default(0)
   combatentes        Combatente[]
   recursos           MesaRecurso[]
+  itens              MembroItem[]
+  magias             MembroMagia[]
   createdAt          DateTime      @default(now())
 
   @@unique([mesaId, userId])
@@ -125,5 +129,37 @@ model MesaRecurso {
   atual     Int
   max       Int
   descanso  String   @default("LONGO")
+  createdAt DateTime @default(now())
+}
+
+model MembroItem {
+  id          String   @id @default(cuid())
+  mesaId      String
+  mesa        Mesa     @relation(fields: [mesaId], references: [id], onDelete: Cascade)
+  membroId    String
+  membro      Membro   @relation(fields: [membroId], references: [id], onDelete: Cascade)
+  sheetId     String?
+  nome        String
+  tipo        String   @default("Item")
+  quantidade  Int      @default(1)
+  equipado    Boolean  @default(false)
+  sintonizado Boolean  @default(false)
+  notas       String?
+  createdAt   DateTime @default(now())
+}
+
+model MembroMagia {
+  id        String   @id @default(cuid())
+  mesaId    String
+  mesa      Mesa     @relation(fields: [mesaId], references: [id], onDelete: Cascade)
+  membroId  String
+  membro    Membro   @relation(fields: [membroId], references: [id], onDelete: Cascade)
+  sheetId   String?
+  nome      String
+  nivel     Int      @default(0)
+  escola    String   @default("Evocação")
+  preparada Boolean  @default(true)
+  alcance   String?
+  descricao String?
   createdAt DateTime @default(now())
 }

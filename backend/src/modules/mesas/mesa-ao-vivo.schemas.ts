@@ -66,6 +66,41 @@ export const atacarSchema = z.object({
   aplicarDano: z.boolean().default(true),
 });
 
+export const createItemSchema = z.object({
+  membroId: z.string().min(1),
+  sheetId: z.string().min(1).optional(),
+  nome: z.string().trim().min(1).max(80).optional(),
+  tipo: z.string().trim().min(1).max(40).optional(),
+  quantidade: z.number().int().min(1).max(999).optional(),
+  equipado: z.boolean().optional(),
+  sintonizado: z.boolean().optional(),
+  notas: z.string().trim().max(300).optional().nullable(),
+});
+
+export const patchItemSchema = z.object({
+  delta: z.number().int().min(-999).max(999).optional(),
+  quantidade: z.number().int().min(0).max(999).optional(),
+  equipado: z.boolean().optional(),
+  sintonizado: z.boolean().optional(),
+  notas: z.string().trim().max(300).optional().nullable(),
+});
+
+export const createMagiaSchema = z.object({
+  membroId: z.string().min(1),
+  sheetId: z.string().min(1).optional(),
+  nome: z.string().trim().min(1).max(80).optional(),
+  nivel: z.number().int().min(0).max(9).optional(),
+  escola: z.string().trim().min(1).max(40).optional(),
+  preparada: z.boolean().optional(),
+  alcance: z.string().trim().max(60).optional().nullable(),
+  descricao: z.string().trim().max(500).optional().nullable(),
+});
+
+export const patchMagiaSchema = z.object({
+  preparada: z.boolean().optional(),
+  lancar: z.boolean().optional(),
+});
+
 export type DanoCuraInput = z.infer<typeof danoCuraSchema>;
 export type ToggleCondicaoInput = z.infer<typeof toggleCondicaoSchema>;
 export type DeathSaveInput = z.infer<typeof deathSaveSchema>;
@@ -76,3 +111,7 @@ export type DescansoInput = z.infer<typeof descansoSchema>;
 export type CreateRecursoInput = z.infer<typeof createRecursoSchema>;
 export type PatchRecursoInput = z.infer<typeof patchRecursoSchema>;
 export type AtacarInput = z.infer<typeof atacarSchema>;
+export type CreateItemInput = z.infer<typeof createItemSchema>;
+export type PatchItemInput = z.infer<typeof patchItemSchema>;
+export type CreateMagiaInput = z.infer<typeof createMagiaSchema>;
+export type PatchMagiaInput = z.infer<typeof patchMagiaSchema>;
