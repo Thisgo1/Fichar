@@ -310,6 +310,7 @@ function FieldInput({
       min={field.min}
       max={field.max}
       required={field.required}
+      className={field.type === 'number' ? 'text-center font-semibold tabular-nums' : undefined}
     />
   )
 }
