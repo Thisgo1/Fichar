@@ -21,6 +21,7 @@ import {
   updateRecurso,
 } from '../lib/mesa-ao-vivo-api'
 import type { CombatenteDto, MembroAoVivoDto, MesaAoVivoDto } from '../mesas/types'
+import { DiceRoller3D } from '@/components/dice-roller-3d'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -704,6 +705,8 @@ export function MesaAoVivoPage() {
               </CardContent>
             </Card>
           )}
+
+          <DiceRoller3D />
 
           <Card>
             <CardHeader className="pb-2">
