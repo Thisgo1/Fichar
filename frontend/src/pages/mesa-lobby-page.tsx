@@ -61,7 +61,7 @@ export function MesaLobbyPage() {
   const isMestre = mesa.role === 'MESTRE'
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{mesa.name}</h2>
         <div className="flex items-center gap-2">

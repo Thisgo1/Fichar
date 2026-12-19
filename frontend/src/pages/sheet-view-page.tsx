@@ -46,7 +46,7 @@ export function SheetViewPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
       <div className="flex items-center justify-between">
         <div className="flex flex-col">
           <span className="text-xs font-semibold uppercase text-muted-foreground">

@@ -1,7 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import {
-  ArrowLeft,
   BookOpen,
   Flame,
   Search,
@@ -11,7 +9,7 @@ import {
   Sword,
   Zap,
 } from 'lucide-react'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
@@ -182,31 +180,18 @@ export function CompendioPage() {
   }
 
   return (
-    <div className="min-h-screen text-foreground">
-      <header className="glass sticky top-0 z-20 border-b px-6 py-4">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link to="/" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-              <ArrowLeft className="mr-1.5 h-4 w-4" />
-              Início
-            </Link>
-            <div>
-              <h1 className="flex items-center gap-2 text-xl font-bold">
-                <BookOpen className="h-5 w-5 text-primary" />
-                Compêndio de RPGs
-              </h1>
-              <p className="text-xs text-muted-foreground">
-                D&amp;D 5e / 5.5 (2024) · Zaman&apos;s Guide · Chamado de Cthulhu 7e
-              </p>
-            </div>
-          </div>
-          <Link to="/mesas" className={buttonVariants({ variant: 'default', size: 'sm' })}>
-            Ir para Mesas
-          </Link>
+    <main className="mx-auto max-w-6xl space-y-4 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold">
+            <BookOpen className="h-6 w-6 text-primary" />
+            Compêndio de RPGs
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            D&amp;D 5e / 5.5 (2024) · Zaman&apos;s Guide · Chamado de Cthulhu 7e
+          </p>
         </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-4 p-6">
+      </div>
         {/* Seletor principal por Sistema / Livro */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Card
@@ -621,6 +606,5 @@ export function CompendioPage() {
           </div>
         )}
       </main>
-    </div>
   )
 }

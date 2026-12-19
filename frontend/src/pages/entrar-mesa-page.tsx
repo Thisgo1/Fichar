@@ -62,7 +62,7 @@ export function EntrarMesaPage() {
       : sheets.filter((s) => s.kind === 'PERSONAGEM')
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 p-6">
       <Card>
         <CardHeader>
           <CardTitle>{preview.name}</CardTitle>
