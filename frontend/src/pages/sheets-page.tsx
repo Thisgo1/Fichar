@@ -39,13 +39,13 @@ export function SheetsPage() {
   }
 
   if (sheets === null) {
-    return <p className="text-muted-foreground">Carregando...</p>
+    return <p className="mx-auto max-w-6xl p-6 text-muted-foreground">Carregando...</p>
   }
 
   const visiveis = kindFilter === 'TODAS' ? sheets : sheets.filter((s) => s.kind === kindFilter)
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">Minhas fichas</h2>
         <Link to="/sheets/new" className={buttonVariants()}>

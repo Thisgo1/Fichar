@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   BookOpen,
-  Dices,
-  LogOut,
   Plus,
   ScrollText,
   Sparkles,
@@ -12,7 +10,6 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import { useAuth } from '../auth/auth-context'
 import { listMesas } from '../lib/mesas-api'
 import { listSheets } from '../lib/sheets-api'
 import type { MesaSummaryDto } from '../mesas/types'
@@ -21,7 +18,6 @@ import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 export function HomePage() {
-  const { user, logout } = useAuth()
   const [recentSheets, setRecentSheets] = useState<SheetDto[]>([])
   const [recentMesas, setRecentMesas] = useState<MesaSummaryDto[]>([])
 
@@ -35,31 +31,7 @@ export function HomePage() {
   }, [])
 
   return (
-    <div className="min-h-screen text-foreground">
-      <header className="glass sticky top-0 z-20 border-b px-6 py-4">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-              <Dices className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold leading-none">Fichar</h1>
-              <p className="text-xs text-muted-foreground">Mesa Virtual · D&amp;D 5e / 5.5 &amp; Chamado de Cthulhu 7e</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-muted-foreground sm:inline">
-              Olá, <strong className="text-foreground">{user?.name}</strong>
-            </span>
-            <button className={buttonVariants({ variant: 'outline', size: 'sm' })} onClick={logout}>
-              <LogOut className="mr-1.5 h-4 w-4" />
-              Sair
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl space-y-6 p-6">
+    <main className="mx-auto max-w-6xl space-y-6 p-6">
         <section className="glass animate-card-in relative overflow-hidden rounded-2xl border p-6 sm:p-8">
           <div className="max-w-2xl space-y-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-primary">
@@ -218,6 +190,5 @@ export function HomePage() {
           </section>
         )}
       </main>
-    </div>
   )
 }

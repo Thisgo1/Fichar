@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, PawPrint, Skull, Sparkles, Sword, User, Users } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, PawPrint, Skull, Sparkles, Sword, User, Users } from 'lucide-react'
 import { createSheet, getSheet, listSheets, listTemplates, updateSheet } from '../lib/sheets-api'
 import { ApiError } from '../lib/api'
 import { SheetForm, type SheetFormSubmit } from '../sheets/sheet-form'
 import { SHEET_KIND_LABELS, type SheetDto, type SheetKind, type SheetTemplateDto } from '../sheets/types'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 
@@ -129,30 +129,13 @@ export function SheetFormPage() {
   if (!template) {
     if (templates.length === 0) {
       return (
-        <div className="min-h-screen p-6 text-foreground">
+        <div className="mx-auto max-w-6xl p-6 text-foreground">
           <p className="text-sm text-destructive">{error ?? 'Nenhum template de ficha disponível. Rode o seed do banco.'}</p>
         </div>
       )
     }
     return (
-      <div className="min-h-screen text-foreground">
-        <header className="glass sticky top-0 z-20 border-b px-6 py-4">
-          <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Link to="/sheets" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                <ArrowLeft className="mr-1.5 h-4 w-4" />
-                Fichas
-              </Link>
-              <h1 className="text-xl font-bold">Nova ficha · Criador</h1>
-            </div>
-            <Link to="/compendio" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-              <BookOpen className="mr-1.5 h-4 w-4" />
-              Compêndio
-            </Link>
-          </div>
-        </header>
-
-        <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-bold">Nova ficha</h2>
@@ -205,40 +188,31 @@ export function SheetFormPage() {
               </Card>
             ))}
           </div>
-        </main>
-      </div>
+      </main>
     )
   }
 
   return (
-    <div className="min-h-screen text-foreground">
-      <header className="glass sticky top-0 z-20 border-b px-6 py-4">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => (template && !sheet ? setTemplate(null) : navigate('/sheets'))}
-            >
-              <ArrowLeft className="mr-1.5 h-4 w-4" />
-              {sheet ? 'Voltar para as fichas' : 'Trocar modelo'}
-            </Button>
-            <div>
-              <h2 className="flex items-center gap-2 text-lg font-bold">
-                {kindIcon(template.kind)}
-                {sheet ? `Editar: ${sheet.name}` : `Nova ficha · ${SHEET_KIND_LABELS[template.kind]}`}
-              </h2>
-              <p className="text-xs text-muted-foreground">{template.system}</p>
-            </div>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => (template && !sheet ? setTemplate(null) : navigate('/sheets'))}
+          >
+            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            {sheet ? 'Voltar para as fichas' : 'Trocar modelo'}
+          </Button>
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              {kindIcon(template.kind)}
+              {sheet ? `Editar: ${sheet.name}` : `Nova ficha · ${SHEET_KIND_LABELS[template.kind]}`}
+            </h2>
+            <p className="text-xs text-muted-foreground">{template.system}</p>
           </div>
-          <Link to="/compendio" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-            <BookOpen className="mr-1.5 h-4 w-4" />
-            Compêndio
-          </Link>
         </div>
-      </header>
-
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
+      </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         {template.kind === 'FAMILIAR' && (
@@ -285,6 +259,5 @@ export function SheetFormPage() {
           {sheet ? 'Voltar para as fichas' : 'Trocar modelo'}
         </Button>
       </main>
-    </div>
   )
 }
