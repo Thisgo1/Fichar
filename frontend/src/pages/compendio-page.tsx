@@ -44,8 +44,13 @@ import {
   MONSTROS_PRESETS,
   RECURSOS_PRESETS,
 } from '@/data/compendio-5e'
+import {
+  COC_ARMAS_PRESETS,
+  COC_OCUPACOES_PRESETS,
+  COC_PERICIAS_PRESETS,
+} from '@/data/compendio-coc7e'
 
-type CompendioTab = 'monstros' | 'magias' | 'itens' | 'recursos' | 'ataques' | 'condicoes'
+type CompendioTab = 'monstros' | 'magias' | 'itens' | 'recursos' | 'ataques' | 'condicoes' | 'coc7e'
 
 const PAGE_SIZE = 48
 
@@ -209,6 +214,14 @@ export function CompendioPage() {
           >
             <Flame className="mr-1.5 h-4 w-4" />
             Condições ({CONDICOES_5E.length})
+          </Button>
+          <Button
+            size="sm"
+            variant={tab === 'coc7e' ? 'default' : 'outline'}
+            onClick={() => switchTab('coc7e')}
+          >
+            <BookOpen className="mr-1.5 h-4 w-4" />
+            Cthulhu 7e ({COC_OCUPACOES_PRESETS.length + COC_PERICIAS_PRESETS.length + COC_ARMAS_PRESETS.length})
           </Button>
         </div>
 
@@ -422,6 +435,64 @@ export function CompendioPage() {
                 {c}
               </Badge>
             ))}
+          </div>
+        )}
+
+        {tab === 'coc7e' && (
+          <div className="space-y-6">
+            <section className="space-y-2">
+              <h2 className="text-base font-bold">Ocupações ({COC_OCUPACOES_PRESETS.length})</h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {COC_OCUPACOES_PRESETS.filter((o) => !q || o.nome.toLowerCase().includes(q) || o.pericias.toLowerCase().includes(q)).map((o) => (
+                  <Card key={o.nome} className="glass animate-card-in">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="text-base">{o.nome}</CardTitle>
+                        <Badge variant="secondary">Crédito {o.credito}</Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Pontos: {o.pontos}</p>
+                    </CardHeader>
+                    <CardContent className="text-xs text-muted-foreground">
+                      {o.pericias}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="text-base font-bold">Armas — Anos 1920 &amp; Moderna ({COC_ARMAS_PRESETS.length})</h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {COC_ARMAS_PRESETS.filter((w) => !q || w.nome.toLowerCase().includes(q) || w.pericia.toLowerCase().includes(q)).map((w) => (
+                  <Card key={w.nome} className="glass animate-card-in">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="text-base">{w.nome}</CardTitle>
+                        <Badge variant="secondary">{w.dano}</Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">{w.pericia}</p>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap gap-1.5 text-xs">
+                      <Badge variant="outline">Alcance {w.alcance}</Badge>
+                      <Badge variant="outline">Usos {w.usos}</Badge>
+                      <Badge variant="outline">Mun. {w.municao}</Badge>
+                      <Badge variant="outline">Defeito {w.defeito}</Badge>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="text-base font-bold">Perícias ({COC_PERICIAS_PRESETS.length})</h2>
+              <div className="flex flex-wrap gap-2">
+                {COC_PERICIAS_PRESETS.filter((s) => !q || s.nome.toLowerCase().includes(q)).map((s) => (
+                  <Badge key={s.nome} variant="outline" className="px-2.5 py-1 text-xs">
+                    {s.nome} ({s.baseLabel})
+                  </Badge>
+                ))}
+              </div>
+            </section>
           </div>
         )}
       </main>

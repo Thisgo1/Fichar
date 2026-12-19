@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Backpack, Dices, Footprints, Heart, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
 import { ITENS_PRESETS, MAGIAS_PRESETS, SUBCLASSES_2024 } from '@/data/compendio-5e'
+import { COC_PERICIAS_PRESETS } from '@/data/compendio-coc7e'
 import type { SheetTemplateDto, TemplateField } from './types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,8 +12,13 @@ const ABILITY_META: Record<string, { abbr: string; color: string }> = {
   strength: { abbr: 'FOR', color: 'text-rose-500' },
   dexterity: { abbr: 'DES', color: 'text-emerald-500' },
   constitution: { abbr: 'CON', color: 'text-amber-500' },
+  size: { abbr: 'TAM', color: 'text-orange-500' },
+  appearance: { abbr: 'APA', color: 'text-pink-400' },
   intelligence: { abbr: 'INT', color: 'text-sky-500' },
   wisdom: { abbr: 'SAB', color: 'text-violet-500' },
+  power: { abbr: 'POD', color: 'text-indigo-500' },
+  education: { abbr: 'EDU', color: 'text-teal-500' },
+  luck: { abbr: 'SORTE', color: 'text-yellow-500' },
   charisma: { abbr: 'CAR', color: 'text-pink-500' },
 }
 
@@ -78,6 +84,136 @@ function serializeEquipmentList(items: string[]): string {
   return items.map((i) => i.trim()).filter(Boolean).join(', ')
 }
 
+function formatCocThresholds(raw: string): string | null {
+  const n = Number(raw)
+  if (!raw || Number.isNaN(n)) return null
+  return `${Math.floor(n / 2)} / ${Math.floor(n / 5)}`
+}
+
+function calcCocDerived(forVal: number, conVal: number, tamVal: number, desVal: number, podVal: number) {
+  const pv = Math.max(1, Math.floor((conVal + tamVal) / 10))
+  const pm = Math.floor(podVal / 5)
+  const san = podVal
+  let mov = 8
+  if (forVal < tamVal && desVal < tamVal) mov = 7
+  else if (forVal > tamVal && desVal > tamVal) mov = 9
+  const sum = forVal + tamVal
+  let de = '0'
+  let corpo = 0
+  if (sum <= 64) { de = '-2'; corpo = -2 }
+  else if (sum <= 84) { de = '-1'; corpo = -1 }
+  else if (sum <= 124) { de = '0'; corpo = 0 }
+  else if (sum <= 164) { de = '+1D4'; corpo = 1 }
+  else { de = '+1D6'; corpo = 2 }
+  return { pv, pm, san, mov, de, corpo }
+}
+
+const COC_ARQUETIPOS: ArquetipoPreset[] = [
+  {
+    label: 'Detetive Particular',
+    name: 'Jack Malone',
+    values: {
+      occupation: 'Detetive Particular',
+      era: 'Década de 1920',
+      age: '34',
+      strength: '60',
+      constitution: '65',
+      size: '65',
+      dexterity: '70',
+      appearance: '55',
+      intelligence: '75',
+      power: '60',
+      education: '65',
+      luck: '55',
+      hitPointsMax: '13',
+      sanity: '60',
+      magicPoints: '12',
+      moveRate: '8',
+      damageBonus: '+1D4',
+      build: '1',
+      skills: 'Encontrar 65%, Armas de Fogo 60%, Lutar 55%, Furtividade 50%, Direito 45%',
+      equipment: 'Revólver .38, Sobretudo, Bloco de Notas, Lanterna',
+    },
+  },
+  {
+    label: 'Ocultista',
+    name: 'Evelyn Vance',
+    values: {
+      occupation: 'Ocultista',
+      era: 'Década de 1920',
+      age: '29',
+      strength: '40',
+      constitution: '50',
+      size: '55',
+      dexterity: '55',
+      appearance: '60',
+      intelligence: '80',
+      power: '75',
+      education: '80',
+      luck: '60',
+      hitPointsMax: '10',
+      sanity: '75',
+      magicPoints: '15',
+      moveRate: '8',
+      damageBonus: '0',
+      build: '0',
+      skills: 'Ocultismo 70%, Usar Bibliotecas 70%, História 60%, Encontrar 55%',
+      equipment: 'Tomo Antigo, Lanterna, Adaga Ritualística, Diário',
+    },
+  },
+  {
+    label: 'Médico',
+    name: 'Dr. Arthur Pendelton',
+    values: {
+      occupation: 'Médico',
+      era: 'Década de 1920',
+      age: '41',
+      strength: '50',
+      constitution: '60',
+      size: '60',
+      dexterity: '65',
+      appearance: '55',
+      intelligence: '75',
+      power: '65',
+      education: '85',
+      luck: '50',
+      hitPointsMax: '12',
+      sanity: '65',
+      magicPoints: '13',
+      moveRate: '8',
+      damageBonus: '0',
+      build: '0',
+      skills: 'Medicina 75%, Primeiros Socorros 70%, Ciência 60%, Psicologia 55%',
+      equipment: 'Maleta Médica, Bisturi, Éter, Estetoscópio',
+    },
+  },
+  {
+    label: 'Jornalista',
+    name: 'Clara Whitmore',
+    values: {
+      occupation: 'Jornalista',
+      era: 'Década de 1920',
+      age: '27',
+      strength: '45',
+      constitution: '55',
+      size: '50',
+      dexterity: '65',
+      appearance: '70',
+      intelligence: '75',
+      power: '60',
+      education: '70',
+      luck: '65',
+      hitPointsMax: '10',
+      sanity: '60',
+      magicPoints: '12',
+      moveRate: '9',
+      damageBonus: '0',
+      build: '0',
+      skills: 'Charme 65%, Persuadir 60%, Usar Bibliotecas 60%, Encontrar 60%, Escutar 55%',
+      equipment: 'Câmera Fotográfica, Bloco de Anotações, Caneta-Tinteiro',
+    },
+  },
+]
 function formatMod(raw: string): string | null {
   const n = Number(raw)
   if (!raw || Number.isNaN(n)) return null
@@ -591,6 +727,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
   const [newEquipment, setNewEquipment] = useState('')
   const [newSpell, setNewSpell] = useState('')
   const [spellSearch, setSpellSearch] = useState('')
+  const [newSkill, setNewSkill] = useState('')
   const [rolledBreakdown, setRolledBreakdown] = useState<Array<{ abbr: string; total: number; dice: number[] }> | null>(
     null,
   )
@@ -683,7 +820,42 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
   }
 
   const isPersonagem = template.kind === 'PERSONAGEM'
+  const isCoC = template.system === 'Chamado de Cthulhu 7e'
   const speciesOrRace = values.species || values.race || 'Espécie'
+
+  function rollCocAbilities(): void {
+    const r3d6x5 = () => (Math.floor(Math.random() * 6) + Math.floor(Math.random() * 6) + Math.floor(Math.random() * 6) + 3) * 5
+    const r2d6p6x5 = () => (Math.floor(Math.random() * 6) + Math.floor(Math.random() * 6) + 8) * 5
+    const forV = r3d6x5()
+    const conV = r3d6x5()
+    const tamV = r2d6p6x5()
+    const desV = r3d6x5()
+    const apaV = r3d6x5()
+    const intV = r2d6p6x5()
+    const podV = r3d6x5()
+    const eduV = r2d6p6x5()
+    const luckV = r3d6x5()
+    const derived = calcCocDerived(forV, conV, tamV, desV, podV)
+    setRolledBreakdown(null)
+    setValues((prev) => ({
+      ...prev,
+      strength: String(forV),
+      constitution: String(conV),
+      size: String(tamV),
+      dexterity: String(desV),
+      appearance: String(apaV),
+      intelligence: String(intV),
+      power: String(podV),
+      education: String(eduV),
+      luck: String(luckV),
+      hitPointsMax: String(derived.pv),
+      magicPoints: String(derived.pm),
+      sanity: String(derived.san),
+      moveRate: String(derived.mov),
+      damageBonus: derived.de,
+      build: String(derived.corpo),
+    }))
+  }
   const charClass = values.class || 'Classe'
   const charLevel = Number(values.level) || 1
   const multiclassEntries = parseMulticlass(values.multiclass ?? '')
@@ -701,29 +873,51 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
               <Wand2 className="h-4 w-4 text-primary" />
-              Preenchimento rápido (opcional)
+              {isCoC ? 'Preenchimento rápido — Investigador CoC 7e' : 'Preenchimento rápido (opcional)'}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" variant="default" onClick={rollAllAbilities}>
-              <Dices className="mr-1.5 h-3.5 w-3.5" />
-              Rolar atributos (4d6)
-            </Button>
-            <Button type="button" size="sm" variant="secondary" onClick={applyStandardArray}>
-              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-              Standard Array (15, 14, 13, 12, 10, 8)
-            </Button>
-            {ARQUETIPOS.map((arq) => (
-              <Button
-                key={arq.label}
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => applyArquetipo(arq)}
-              >
-                {arq.label}
-              </Button>
-            ))}
+            {isCoC ? (
+              <>
+                <Button type="button" size="sm" variant="default" onClick={rollCocAbilities}>
+                  <Dices className="mr-1.5 h-3.5 w-3.5" />
+                  Rolar Investigador (3d6×5 / 2d6+6×5)
+                </Button>
+                {COC_ARQUETIPOS.map((arq) => (
+                  <Button
+                    key={arq.label}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => applyArquetipo(arq)}
+                  >
+                    {arq.label}
+                  </Button>
+                ))}
+              </>
+            ) : (
+              <>
+                <Button type="button" size="sm" variant="default" onClick={rollAllAbilities}>
+                  <Dices className="mr-1.5 h-3.5 w-3.5" />
+                  Rolar atributos (4d6)
+                </Button>
+                <Button type="button" size="sm" variant="secondary" onClick={applyStandardArray}>
+                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                  Standard Array (15, 14, 13, 12, 10, 8)
+                </Button>
+                {ARQUETIPOS.map((arq) => (
+                  <Button
+                    key={arq.label}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => applyArquetipo(arq)}
+                  >
+                    {arq.label}
+                  </Button>
+                ))}
+              </>
+            )}
           </CardContent>
         </Card>
       )}
@@ -749,7 +943,9 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
               />
               {isPersonagem && (
                 <p className="text-xs text-muted-foreground">
-                  {speciesOrRace} · {classSummary} · Nível Total {totalLevel}
+                  {isCoC
+                    ? `${values.occupation || 'Ocupação'} · ${values.era || 'Década de 1920'}${values.age ? ` · ${values.age} anos` : ''}`
+                    : `${speciesOrRace} · ${classSummary} · Nível Total ${totalLevel}`}
                 </p>
               )}
             </div>
@@ -762,23 +958,45 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                 <span className="text-sm font-bold">{values.hitPointsMax || '—'}</span>
                 <span className="text-[10px] uppercase text-muted-foreground">PV</span>
               </div>
-              <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
-                <Shield className="mb-0.5 h-3.5 w-3.5 text-sky-500" />
-                <span className="text-sm font-bold">{values.armorClass || '—'}</span>
-                <span className="text-[10px] uppercase text-muted-foreground">CA</span>
-              </div>
-              <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
-                <Footprints className="mb-0.5 h-3.5 w-3.5 text-emerald-500" />
-                <span className="text-sm font-bold">{values.speed ? `${values.speed}m` : '—'}</span>
-                <span className="text-[10px] uppercase text-muted-foreground">Desl.</span>
-              </div>
-              <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
-                <Star className="mb-0.5 h-3.5 w-3.5 text-amber-500" />
-                <span className="text-sm font-bold">
-                  {values.proficiencyBonus ? `+${values.proficiencyBonus}` : '+2'}
-                </span>
-                <span className="text-[10px] uppercase text-muted-foreground">Prof.</span>
-              </div>
+              {isCoC ? (
+                <>
+                  <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
+                    <Sparkles className="mb-0.5 h-3.5 w-3.5 text-violet-500" />
+                    <span className="text-sm font-bold">{values.sanity || '—'}</span>
+                    <span className="text-[10px] uppercase text-muted-foreground">SAN</span>
+                  </div>
+                  <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
+                    <Wand2 className="mb-0.5 h-3.5 w-3.5 text-sky-500" />
+                    <span className="text-sm font-bold">{values.magicPoints || '—'}</span>
+                    <span className="text-[10px] uppercase text-muted-foreground">PM</span>
+                  </div>
+                  <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
+                    <Star className="mb-0.5 h-3.5 w-3.5 text-amber-500" />
+                    <span className="text-sm font-bold">{values.luck || '—'}</span>
+                    <span className="text-[10px] uppercase text-muted-foreground">Sorte</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
+                    <Shield className="mb-0.5 h-3.5 w-3.5 text-sky-500" />
+                    <span className="text-sm font-bold">{values.armorClass || '—'}</span>
+                    <span className="text-[10px] uppercase text-muted-foreground">CA</span>
+                  </div>
+                  <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
+                    <Footprints className="mb-0.5 h-3.5 w-3.5 text-emerald-500" />
+                    <span className="text-sm font-bold">{values.speed ? `${values.speed}m` : '—'}</span>
+                    <span className="text-[10px] uppercase text-muted-foreground">Desl.</span>
+                  </div>
+                  <div className="flex flex-col items-center rounded-xl border bg-background/60 px-3 py-2 text-center">
+                    <Star className="mb-0.5 h-3.5 w-3.5 text-amber-500" />
+                    <span className="text-sm font-bold">
+                      {values.proficiencyBonus ? `+${values.proficiencyBonus}` : '+2'}
+                    </span>
+                    <span className="text-[10px] uppercase text-muted-foreground">Prof.</span>
+                  </div>
+                </>
+              )}
             </div>
           )}
         </CardContent>
@@ -804,10 +1022,16 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                   {isDefense && <Shield className="h-4 w-4 text-sky-500" />}
                   {section.label}
                 </CardTitle>
-                {isAbilities && (
+                {isAbilities && !isCoC && (
                   <Button type="button" size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={rollAllAbilities}>
                     <Dices className="mr-1 h-3.5 w-3.5 text-primary" />
                     Rolar 4d6
+                  </Button>
+                )}
+                {isAbilities && isCoC && (
+                  <Button type="button" size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={rollCocAbilities}>
+                    <Dices className="mr-1 h-3.5 w-3.5 text-primary" />
+                    Rolar CoC
                   </Button>
                 )}
               </CardHeader>
@@ -830,7 +1054,11 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
               >
                 {section.fields.map((field) => {
                   const ability = ABILITY_META[field.key]
-                  const mod = ABILITY_KEYS.has(field.key) ? formatMod(values[field.key] ?? '') : null
+                  const mod = isCoC
+                    ? formatCocThresholds(values[field.key] ?? '')
+                    : ABILITY_KEYS.has(field.key)
+                      ? formatMod(values[field.key] ?? '')
+                      : null
 
                   if (isAbilities && ability) {
                     return (
@@ -848,7 +1076,11 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                           {field.label}
                           {field.required && <span className="text-destructive"> *</span>}
                         </Label>
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-primary/30 bg-primary/10 text-lg font-extrabold text-primary">
+                        <div
+                          className={`flex h-12 items-center justify-center rounded-full border-2 border-primary/30 bg-primary/10 font-extrabold text-primary ${
+                            isCoC ? 'min-w-[4.5rem] px-2 text-xs' : 'w-12 text-lg'
+                          }`}
+                        >
                           {mod ?? '—'}
                         </div>
                         <div className="w-full max-w-[132px]">
@@ -856,7 +1088,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                             field={field}
                             value={values[field.key] ?? ''}
                             onChange={(v) => setField(field.key, v)}
-                            maxOverride={isPersonagem ? 20 : undefined}
+                            maxOverride={isPersonagem && !isCoC ? 20 : undefined}
                           />
                         </div>
                       </div>
@@ -1119,6 +1351,85 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                             onClick={() => {
                               addSpell(newSpell)
                               setNewSpell('')
+                            }}
+                          >
+                            <Plus className="mr-1 h-3.5 w-3.5" />
+                            Adicionar
+                          </Button>
+                        </div>
+                      </div>
+                    )
+                  }
+
+                  if (field.key === 'skills') {
+                    const skillList = parseEquipmentList(values.skills ?? '')
+                    const addSkill = (skText: string) => {
+                      const clean = skText.trim()
+                      if (!clean) return
+                      setField('skills', serializeEquipmentList([...skillList, clean]))
+                    }
+                    return (
+                      <div key={field.key} className="flex flex-col gap-2 sm:col-span-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <Label htmlFor="field-skills" className="text-xs font-medium text-muted-foreground">
+                            {field.label} ({skillList.length})
+                          </Label>
+                          <select
+                            aria-label="Adicionar perícia CoC 7e"
+                            className="h-7 max-w-[220px] rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                            value=""
+                            onChange={(e) => {
+                              if (e.target.value) addSkill(e.target.value)
+                            }}
+                          >
+                            <option value="">+ Perícia do Livro...</option>
+                            {COC_PERICIAS_PRESETS.map((sk) => (
+                              <option key={sk.nome} value={`${sk.nome} ${sk.baseLabel}`}>
+                                {sk.nome} ({sk.baseLabel})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <input id="field-skills" type="hidden" value={values.skills ?? ''} />
+                        {skillList.length > 0 && (
+                          <ul className="divide-y rounded-xl border bg-background/50">
+                            {skillList.map((sk, idx) => (
+                              <li key={`${sk}-${idx}`} className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
+                                <span>{sk}</span>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-7 px-2 text-destructive"
+                                  onClick={() => setField('skills', serializeEquipmentList(skillList.filter((_, i) => i !== idx)))}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <div className="flex items-center gap-1.5">
+                          <Input
+                            aria-label="Nova perícia"
+                            placeholder="Ex.: Encontrar 65%"
+                            value={newSkill}
+                            onChange={(e) => setNewSkill(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault()
+                                addSkill(newSkill)
+                                setNewSkill('')
+                              }
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              addSkill(newSkill)
+                              setNewSkill('')
                             }}
                           >
                             <Plus className="mr-1 h-3.5 w-3.5" />

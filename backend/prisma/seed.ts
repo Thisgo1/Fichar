@@ -6,6 +6,7 @@ import {
   dnd5eMagiaSections,
 } from '../src/modules/templates/template-5e';
 import { dnd55TemplateSections } from '../src/modules/templates/template-5e-2024';
+import { coc7eTemplateSections } from '../src/modules/templates/template-coc7e';
 import type { TemplateSection } from '../src/modules/templates/template-5e';
 
 const prisma = new PrismaClient();
@@ -23,6 +24,11 @@ const templates: Array<{ system: string; kind: string; name: string; sections: T
   { system: 'D&D 5.5 (2024)', kind: 'FAMILIAR', name: 'Familiar D&D 5.5 (2024)', sections: dnd5eEstatBlockSections },
   { system: 'D&D 5.5 (2024)', kind: 'ITEM', name: 'Item D&D 5.5 (2024)', sections: dnd5eItemSections },
   { system: 'D&D 5.5 (2024)', kind: 'MAGIA', name: 'Magia D&D 5.5 (2024)', sections: dnd5eMagiaSections },
+  { system: 'Chamado de Cthulhu 7e', kind: 'PERSONAGEM', name: 'Investigador CoC 7e', sections: coc7eTemplateSections },
+  { system: 'Chamado de Cthulhu 7e', kind: 'MONSTRO', name: 'Criatura dos Mitos CoC 7e', sections: dnd5eEstatBlockSections },
+  { system: 'Chamado de Cthulhu 7e', kind: 'NPC', name: 'NPC CoC 7e', sections: dnd5eEstatBlockSections },
+  { system: 'Chamado de Cthulhu 7e', kind: 'ITEM', name: 'Item / Tomo CoC 7e', sections: dnd5eItemSections },
+  { system: 'Chamado de Cthulhu 7e', kind: 'MAGIA', name: 'Feitiço dos Mitos CoC 7e', sections: dnd5eMagiaSections },
 ];
 
 async function main(): Promise<void> {

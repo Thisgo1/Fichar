@@ -49,13 +49,13 @@ async function templateIdByKind(token: string, kind: string): Promise<string> {
 }
 
 describe('templates por kind', () => {
-  it('seed cria templates para todos os kinds de D&D 5e e D&D 5.5 (2024)', async () => {
+  it('seed cria templates para todos os kinds de D&D 5e, D&D 5.5 (2024) e Chamado de Cthulhu 7e', async () => {
     const token = await authHeader();
     const response = await request(app).get('/templates').set('Authorization', token);
 
     expect(response.status).toBe(200);
     const systems = new Set(response.body.map((t: { system: string }) => t.system));
-    expect(systems).toEqual(new Set(['D&D 5e', 'D&D 5.5 (2024)']));
+    expect(systems).toEqual(new Set(['D&D 5e', 'D&D 5.5 (2024)', 'Chamado de Cthulhu 7e']));
     const kinds5e = response.body
       .filter((t: { system: string }) => t.system === 'D&D 5e')
       .map((t: { kind: string }) => t.kind)
@@ -66,6 +66,11 @@ describe('templates por kind', () => {
       .map((t: { kind: string }) => t.kind)
       .sort();
     expect(kinds55).toEqual(['FAMILIAR', 'ITEM', 'MAGIA', 'MONSTRO', 'NPC', 'PERSONAGEM']);
+    const kindsCoc = response.body
+      .filter((t: { system: string }) => t.system === 'Chamado de Cthulhu 7e')
+      .map((t: { kind: string }) => t.kind)
+      .sort();
+    expect(kindsCoc).toEqual(['ITEM', 'MAGIA', 'MONSTRO', 'NPC', 'PERSONAGEM']);
   });
 
   it('filtra templates por kind', async () => {
@@ -73,7 +78,7 @@ describe('templates por kind', () => {
     const response = await request(app).get('/templates?kind=ITEM').set('Authorization', token);
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(2);
+    expect(response.body).toHaveLength(3);
     for (const t of response.body) {
       expect(t.kind).toBe('ITEM');
     }

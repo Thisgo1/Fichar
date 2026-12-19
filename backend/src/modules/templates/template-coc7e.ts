@@ -1,0 +1,90 @@
+import type { TemplateSection } from './template-5e';
+
+const ocupacoesCoc = [
+  'Acrobata',
+  'Agente Federal',
+  'Agente Funerário',
+  'Agricultor',
+  'Alienista',
+  'Alpinista',
+  'Andarilho',
+  'Animador',
+  'Antiquário',
+  'Apostador',
+  'Arqueólogo',
+  'Arquiteto',
+  'Artista',
+  'Atleta',
+  'Bibliotecário',
+  'Criminoso',
+  'Detetive Particular',
+  'Diletante',
+  'Engenheiro',
+  'Escritor',
+  'Fotógrafo',
+  'Jornalista',
+  'Médico',
+  'Ocultista',
+  'Oficial de Polícia',
+  'Professor',
+  'Psiquiatra',
+  'Soldado',
+];
+
+export const coc7eTemplateSections: TemplateSection[] = [
+  {
+    key: 'identity',
+    label: 'Identidade do Investigador',
+    fields: [
+      { key: 'occupation', label: 'Ocupação', type: 'select', required: true, options: ocupacoesCoc },
+      { key: 'era', label: 'Época', type: 'select', options: ['Década de 1920', 'Era Moderna', 'Cthulhu Gaslight'] },
+      { key: 'age', label: 'Idade', type: 'number', min: 15, max: 90 },
+      { key: 'birthplace', label: 'Local de Nascimento', type: 'text' },
+      { key: 'residence', label: 'Residência', type: 'text' },
+    ],
+  },
+  {
+    key: 'abilities',
+    label: 'Características (%)',
+    fields: [
+      { key: 'strength', label: 'Força (FOR)', type: 'number', required: true, min: 5, max: 100 },
+      { key: 'constitution', label: 'Constituição (CON)', type: 'number', required: true, min: 5, max: 100 },
+      { key: 'size', label: 'Tamanho (TAM)', type: 'number', required: true, min: 5, max: 100 },
+      { key: 'dexterity', label: 'Destreza (DES)', type: 'number', required: true, min: 5, max: 100 },
+      { key: 'appearance', label: 'Aparência (APA)', type: 'number', required: true, min: 5, max: 100 },
+      { key: 'intelligence', label: 'Inteligência (INT)', type: 'number', required: true, min: 5, max: 100 },
+      { key: 'power', label: 'Poder (POD)', type: 'number', required: true, min: 5, max: 100 },
+      { key: 'education', label: 'Educação (EDU)', type: 'number', required: true, min: 5, max: 100 },
+      { key: 'luck', label: 'Sorte', type: 'number', required: true, min: 1, max: 99 },
+    ],
+  },
+  {
+    key: 'defense',
+    label: 'Vitais & Derivados',
+    fields: [
+      { key: 'hitPointsMax', label: 'Pontos de Vida (PV)', type: 'number', required: true, min: 1, max: 100 },
+      { key: 'sanity', label: 'Sanidade (SAN)', type: 'number', required: true, min: 0, max: 99 },
+      { key: 'magicPoints', label: 'Pontos de Magia (PM)', type: 'number', min: 0, max: 50 },
+      { key: 'moveRate', label: 'Taxa de Movimento (MOV)', type: 'number', min: 1, max: 15 },
+      { key: 'damageBonus', label: 'Dano Extra (DE)', type: 'text' },
+      { key: 'build', label: 'Corpo', type: 'number', min: -2, max: 5 },
+    ],
+  },
+  {
+    key: 'gear',
+    label: 'Perícias & Equipamento',
+    fields: [
+      { key: 'skills', label: 'Perícias do Investigador', type: 'text' },
+      { key: 'equipment', label: 'Equipamento e Armas', type: 'textarea' },
+    ],
+  },
+  {
+    key: 'roleplay',
+    label: 'Antecedentes & Mitos',
+    fields: [
+      { key: 'backstory', label: 'Descrição Pessoal & Ideologia', type: 'textarea' },
+      { key: 'bonds', label: 'Pessoas Significativas & Locais', type: 'textarea' },
+      { key: 'phobias', label: 'Fobias & Manias', type: 'textarea' },
+    ],
+  },
+];

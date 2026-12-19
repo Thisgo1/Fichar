@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { AppError } from '../../errors/app-error';
 import { dnd5eValuesSchema, dnd55ValuesSchema } from './sheet-values-5e';
+import { coc7eValuesSchema } from './sheet-values-coc7e';
 import { dnd5eEstatBlockSchema, dnd5eItemSchema, dnd5eMagiaSchema } from './sheet-values-5e-arsenal';
 import type { SheetKind } from './sheet-kind';
 import type { CreateSheetInput, UpdateSheetInput } from './sheets.schemas';
@@ -20,6 +21,11 @@ const validators: Record<string, z.ZodType> = {
   'D&D 5.5 (2024):FAMILIAR': dnd5eEstatBlockSchema,
   'D&D 5.5 (2024):ITEM': dnd5eItemSchema,
   'D&D 5.5 (2024):MAGIA': dnd5eMagiaSchema,
+  'Chamado de Cthulhu 7e:PERSONAGEM': coc7eValuesSchema,
+  'Chamado de Cthulhu 7e:MONSTRO': dnd5eEstatBlockSchema,
+  'Chamado de Cthulhu 7e:NPC': dnd5eEstatBlockSchema,
+  'Chamado de Cthulhu 7e:ITEM': dnd5eItemSchema,
+  'Chamado de Cthulhu 7e:MAGIA': dnd5eMagiaSchema,
 };
 
 export interface SheetDto {
