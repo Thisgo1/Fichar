@@ -1,9 +1,10 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  ArrowRight,
   BookOpen,
   Dices,
   LogOut,
-  Palette,
   Plus,
   ScrollText,
   Sparkles,
@@ -12,11 +13,26 @@ import {
   Users,
 } from 'lucide-react'
 import { useAuth } from '../auth/auth-context'
+import { listMesas } from '../lib/mesas-api'
+import { listSheets } from '../lib/sheets-api'
+import type { MesaSummaryDto } from '../mesas/types'
+import { SHEET_KIND_LABELS, type SheetDto } from '../sheets/types'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 export function HomePage() {
   const { user, logout } = useAuth()
+  const [recentSheets, setRecentSheets] = useState<SheetDto[]>([])
+  const [recentMesas, setRecentMesas] = useState<MesaSummaryDto[]>([])
+
+  useEffect(() => {
+    listSheets()
+      .then((list) => setRecentSheets(list.slice(0, 3)))
+      .catch(() => setRecentSheets([]))
+    listMesas()
+      .then((list) => setRecentMesas(list.slice(0, 3)))
+      .catch(() => setRecentMesas([]))
+  }, [])
 
   return (
     <div className="min-h-screen text-foreground">
@@ -28,7 +44,7 @@ export function HomePage() {
             </div>
             <div>
               <h1 className="text-xl font-bold leading-none">Fichar</h1>
-              <p className="text-xs text-muted-foreground">Mesa Virtual · D&amp;D 5e &amp; 5.5 (2024)</p>
+              <p className="text-xs text-muted-foreground">Mesa Virtual · D&amp;D 5e / 5.5 &amp; Chamado de Cthulhu 7e</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -43,19 +59,19 @@ export function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-8 p-6">
+      <main className="mx-auto max-w-5xl space-y-6 p-6">
         <section className="glass animate-card-in relative overflow-hidden rounded-2xl border p-6 sm:p-8">
           <div className="max-w-2xl space-y-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-primary">
               <Sparkles className="h-3.5 w-3.5" />
-              D&amp;D 5e · D&amp;D 5.5 (2024) · Zaman&apos;s Guide
+              D&amp;D 5e · D&amp;D 5.5 (2024) · Chamado de Cthulhu 7e
             </span>
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Sua mesa de RPG, fichas e compêndio em um só lugar
             </h2>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Crie personagens com Standard Array ou arquétipos prontos, gerencie combates ao vivo com
-              iniciativa, rolador de dados 3D, inventário, grimório e consulte centenas de monstros e magias.
+              Crie personagens e investigadores em segundos, gerencie combates ao vivo com
+              iniciativa, dados 3D, inventário e grimório, e consulte os livros direto no compêndio.
             </p>
             <div className="flex flex-wrap gap-2.5 pt-2">
               <Link to="/sheets/new" className={buttonVariants({ variant: 'default' })}>
@@ -70,10 +86,6 @@ export function HomePage() {
                 <BookOpen className="mr-1.5 h-4 w-4" />
                 Abrir compêndio
               </Link>
-              <Link to="/montador" className={buttonVariants({ variant: 'secondary' })}>
-                <Palette className="mr-1.5 h-4 w-4" />
-                Montador Pixel Art
-              </Link>
             </div>
           </div>
         </section>
@@ -87,7 +99,7 @@ export function HomePage() {
                   Criar Personagem
                 </CardTitle>
                 <CardDescription>
-                  Monte sua ficha de D&amp;D 5.5 (2024) ou D&amp;D 5e com modificadores ao vivo e arquétipos.
+                  Monte sua ficha de D&amp;D 5.5 (2024), D&amp;D 5e ou Investigador de Cthulhu 7e.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -115,7 +127,7 @@ export function HomePage() {
                   Minhas Mesas
                 </CardTitle>
                 <CardDescription>
-                  Crie uma mesa, convide jogadores por código e controle combates ao vivo em tempo real.
+                  Crie uma mesa, convide jogadores por código e controle combates ao vivo.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -136,35 +148,75 @@ export function HomePage() {
           </Link>
         </nav>
 
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Card className="glass">
-            <CardContent className="flex items-center gap-3 py-4">
-              <Dices className="h-5 w-5 shrink-0 text-primary" />
-              <div className="text-xs">
-                <p className="font-semibold">Rolador 3D Three.js</p>
-                <p className="text-muted-foreground">d4, d6, d8, d10, d12, d20 e d100 com faces gravadas</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="glass">
-            <CardContent className="flex items-center gap-3 py-4">
-              <Swords className="h-5 w-5 shrink-0 text-rose-500" />
-              <div className="text-xs">
-                <p className="font-semibold">Mesa Ao Vivo (SSE)</p>
-                <p className="text-muted-foreground">Iniciativa manual, HP, condições, inventário e grimório</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="glass">
-            <CardContent className="flex items-center gap-3 py-4">
-              <Sparkles className="h-5 w-5 shrink-0 text-violet-500" />
-              <div className="text-xs">
-                <p className="font-semibold">D&amp;D 2024 + Zaman&apos;s Guide</p>
-                <p className="text-muted-foreground">Maestrias de arma, origens e armas de fogo</p>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
+        {(recentSheets.length > 0 || recentMesas.length > 0) && (
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Card className="glass animate-card-in">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center justify-between text-base">
+                  <span className="flex items-center gap-2">
+                    <ScrollText className="h-4 w-4 text-amber-500" />
+                    Suas últimas fichas
+                  </span>
+                  <Link to="/sheets" className="text-xs font-medium text-primary hover:underline">
+                    Ver todas
+                  </Link>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {recentSheets.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">Nenhuma ficha criada ainda.</p>
+                ) : (
+                  recentSheets.map((s) => (
+                    <Link
+                      key={s.id}
+                      to={`/sheets/${s.id}`}
+                      className="flex items-center justify-between rounded-lg border bg-background/50 px-3 py-2 text-sm transition-colors hover:border-primary/40"
+                    >
+                      <span className="font-medium">{s.name}</span>
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        {SHEET_KIND_LABELS[s.kind]}
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </Link>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="glass animate-card-in">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center justify-between text-base">
+                  <span className="flex items-center gap-2">
+                    <Swords className="h-4 w-4 text-emerald-500" />
+                    Suas mesas recentes
+                  </span>
+                  <Link to="/mesas" className="text-xs font-medium text-primary hover:underline">
+                    Ver todas
+                  </Link>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {recentMesas.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">Nenhuma mesa ainda.</p>
+                ) : (
+                  recentMesas.map((m) => (
+                    <Link
+                      key={m.id}
+                      to={`/mesas/${m.id}/ao-vivo`}
+                      className="flex items-center justify-between rounded-lg border bg-background/50 px-3 py-2 text-sm transition-colors hover:border-primary/40"
+                    >
+                      <span className="font-medium">{m.name}</span>
+                      <span className="flex items-center gap-1 text-xs text-primary">
+                        Mesa Ao Vivo
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </Link>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          </section>
+        )}
       </main>
     </div>
   )
