@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   BookOpen,
+  Palette,
   Plus,
   ScrollText,
   Sparkles,
@@ -57,6 +58,10 @@ export function HomePage() {
               <Link to="/compendio" className={buttonVariants({ variant: 'ghost' })}>
                 <BookOpen className="mr-1.5 h-4 w-4" />
                 Abrir compêndio
+              </Link>
+              <Link to="/montador" className={buttonVariants({ variant: 'secondary' })}>
+                <Palette className="mr-1.5 h-4 w-4" />
+                Montador Pixel Art
               </Link>
             </div>
           </div>

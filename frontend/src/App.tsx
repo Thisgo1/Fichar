@@ -9,6 +9,7 @@ import { LoginPage } from './pages/login-page'
 import { MesaAoVivoPage } from './pages/mesa-ao-vivo-page'
 import { MesaLobbyPage } from './pages/mesa-lobby-page'
 import { MesasPage } from './pages/mesas-page'
+import { PixelCreatorPage } from './pages/pixel-creator-page'
 import { RegisterPage } from './pages/register-page'
 import { SheetFormPage } from './pages/sheet-form-page'
 import { SheetViewPage } from './pages/sheet-view-page'
@@ -29,6 +30,7 @@ function AnimatedRoutes() {
           <Route path="/sheets/:id/edit" element={<SheetFormPage />} />
           <Route path="/mesas" element={<MesasPage />} />
           <Route path="/compendio" element={<CompendioPage />} />
+          <Route path="/montador" element={<PixelCreatorPage />} />
           <Route path="/mesas/entrar/:code" element={<EntrarMesaPage />} />
           <Route path="/mesas/:id" element={<MesaLobbyPage />} />
           <Route path="/mesas/:id/ao-vivo" element={<MesaAoVivoPage />} />
