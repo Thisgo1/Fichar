@@ -3,6 +3,7 @@ import {
   BookOpen,
   Dices,
   LogOut,
+  Palette,
   Plus,
   ScrollText,
   Sparkles,
@@ -13,7 +14,6 @@ import {
 import { useAuth } from '../auth/auth-context'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ITENS_PRESETS, MAGIAS_PRESETS, MONSTROS_PRESETS } from '@/data/compendio-5e'
 
 export function HomePage() {
   const { user, logout } = useAuth()
@@ -70,6 +70,10 @@ export function HomePage() {
                 <BookOpen className="mr-1.5 h-4 w-4" />
                 Abrir compêndio
               </Link>
+              <Link to="/montador" className={buttonVariants({ variant: 'secondary' })}>
+                <Palette className="mr-1.5 h-4 w-4" />
+                Montador Pixel Art
+              </Link>
             </div>
           </div>
         </section>
@@ -122,11 +126,10 @@ export function HomePage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
                   <BookOpen className="h-5 w-5 text-sky-500" />
-                  Compêndio 5e / 5.5 &amp; Zaman
+                  Compêndio de RPGs
                 </CardTitle>
                 <CardDescription>
-                  {MONSTROS_PRESETS.length} monstros · {MAGIAS_PRESETS.length} magias ·{' '}
-                  {ITENS_PRESETS.length} itens &amp; armas prontos para consulta.
+                  D&amp;D 5e / 5.5 (2024), Zaman&apos;s Guide e Chamado de Cthulhu 7e separados por livro.
                 </CardDescription>
               </CardHeader>
             </Card>
