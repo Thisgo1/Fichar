@@ -14,6 +14,19 @@ import {
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import {
+  ATAQUES_PRESETS,
+  CONDICOES_5E,
+  ITENS_PRESETS,
+  MAGIAS_PRESETS,
+  MONSTROS_PRESETS,
+  RECURSOS_PRESETS,
+} from '@/data/compendio-5e'
+import {
+  COC_ARMAS_PRESETS,
+  COC_OCUPACOES_PRESETS,
+  COC_PERICIAS_PRESETS,
+} from '@/data/compendio-coc7e'
 
 function Badge({
   children,
@@ -36,26 +49,17 @@ function Badge({
     </span>
   )
 }
-import {
-  ATAQUES_PRESETS,
-  CONDICOES_5E,
-  ITENS_PRESETS,
-  MAGIAS_PRESETS,
-  MONSTROS_PRESETS,
-  RECURSOS_PRESETS,
-} from '@/data/compendio-5e'
-import {
-  COC_ARMAS_PRESETS,
-  COC_OCUPACOES_PRESETS,
-  COC_PERICIAS_PRESETS,
-} from '@/data/compendio-coc7e'
 
-type CompendioTab = 'monstros' | 'magias' | 'itens' | 'recursos' | 'ataques' | 'condicoes' | 'coc7e'
+type RpgSystem = 'dnd' | 'zaman' | 'coc7e'
+type DndTab = 'monstros' | 'magias' | 'itens' | 'recursos' | 'ataques' | 'condicoes'
+type CocTab = 'ocupacoes' | 'armas' | 'pericias'
 
 const PAGE_SIZE = 48
 
 export function CompendioPage() {
-  const [tab, setTab] = useState<CompendioTab>('monstros')
+  const [system, setSystem] = useState<RpgSystem>('dnd')
+  const [dndTab, setDndTab] = useState<DndTab>('monstros')
+  const [cocTab, setCocTab] = useState<CocTab>('ocupacoes')
   const [query, setQuery] = useState('')
   const [nivelFilter, setNivelFilter] = useState<string>('todos')
   const [tipoItemFilter, setTipoItemFilter] = useState<string>('todos')
@@ -90,9 +94,10 @@ export function CompendioPage() {
     [q, nivelFilter],
   )
 
-  const itens = useMemo(
+  const dndItens = useMemo(
     () =>
       ITENS_PRESETS.filter((it) => {
+        if ((it.fonte ?? '') === "Zaman's Guide") return false
         if (tipoItemFilter !== 'todos' && it.tipo !== tipoItemFilter) return false
         if (fonteFilter !== 'todos' && (it.fonte ?? '') !== fonteFilter) return false
         if (!q) return true
@@ -105,26 +110,26 @@ export function CompendioPage() {
     [q, tipoItemFilter, fonteFilter],
   )
 
-  const recursos = useMemo(
+  const dndRecursos = useMemo(
     () =>
       RECURSOS_PRESETS.filter(
         (r) =>
-          !q ||
-          r.nome.toLowerCase().includes(q) ||
-          (r.classe ?? '').toLowerCase().includes(q) ||
-          (r.fonte ?? '').toLowerCase().includes(q),
+          (r.fonte ?? '') !== "Zaman's Guide" &&
+          (!q ||
+            r.nome.toLowerCase().includes(q) ||
+            (r.classe ?? '').toLowerCase().includes(q)),
       ),
     [q],
   )
 
-  const ataques = useMemo(
+  const dndAtaques = useMemo(
     () =>
       ATAQUES_PRESETS.filter(
         (a) =>
-          !q ||
-          a.nome.toLowerCase().includes(q) ||
-          (a.maestria ?? '').toLowerCase().includes(q) ||
-          (a.fonte ?? '').toLowerCase().includes(q),
+          (a.fonte ?? '') !== "Zaman's Guide" &&
+          (!q ||
+            a.nome.toLowerCase().includes(q) ||
+            (a.maestria ?? '').toLowerCase().includes(q)),
       ),
     [q],
   )
@@ -134,8 +139,45 @@ export function CompendioPage() {
     [q],
   )
 
-  function switchTab(next: CompendioTab) {
-    setTab(next)
+  const zamanItens = useMemo(
+    () =>
+      ITENS_PRESETS.filter(
+        (it) =>
+          it.fonte === "Zaman's Guide" &&
+          (!q ||
+            it.nome.toLowerCase().includes(q) ||
+            (it.detalhes ?? '').toLowerCase().includes(q)),
+      ),
+    [q],
+  )
+
+  const zamanAtaques = useMemo(
+    () =>
+      ATAQUES_PRESETS.filter(
+        (a) =>
+          a.fonte === "Zaman's Guide" &&
+          (!q || a.nome.toLowerCase().includes(q) || (a.maestria ?? '').toLowerCase().includes(q)),
+      ),
+    [q],
+  )
+
+  const zamanRecursos = useMemo(
+    () =>
+      RECURSOS_PRESETS.filter(
+        (r) =>
+          r.fonte === "Zaman's Guide" &&
+          (!q || r.nome.toLowerCase().includes(q)),
+      ),
+    [q],
+  )
+
+  function switchSystem(next: RpgSystem) {
+    setSystem(next)
+    setLimit(PAGE_SIZE)
+  }
+
+  function switchDndTab(next: DndTab) {
+    setDndTab(next)
     setLimit(PAGE_SIZE)
   }
 
@@ -151,11 +193,10 @@ export function CompendioPage() {
             <div>
               <h1 className="flex items-center gap-2 text-xl font-bold">
                 <BookOpen className="h-5 w-5 text-primary" />
-                Compêndio D&amp;D 5e / 5.5 (2024) &amp; Zaman&apos;s Guide
+                Compêndio de RPGs
               </h1>
               <p className="text-xs text-muted-foreground">
-                {MONSTROS_PRESETS.length} monstros · {MAGIAS_PRESETS.length} magias ·{' '}
-                {ITENS_PRESETS.length} itens &amp; armas · {RECURSOS_PRESETS.length} recursos
+                D&amp;D 5e / 5.5 (2024) · Zaman&apos;s Guide · Chamado de Cthulhu 7e
               </p>
             </div>
           </div>
@@ -166,64 +207,103 @@ export function CompendioPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-4 p-6">
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant={tab === 'monstros' ? 'default' : 'outline'}
-            onClick={() => switchTab('monstros')}
+        {/* Seletor principal por Sistema / Livro */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Card
+            role="button"
+            tabIndex={0}
+            className={`glass cursor-pointer transition-all ${
+              system === 'dnd' ? 'border-primary ring-2 ring-primary/25' : 'opacity-80 hover:opacity-100'
+            }`}
+            onClick={() => switchSystem('dnd')}
+            onKeyDown={(e) => e.key === 'Enter' && switchSystem('dnd')}
           >
-            <Skull className="mr-1.5 h-4 w-4" />
-            Monstros ({MONSTROS_PRESETS.length})
-          </Button>
-          <Button
-            size="sm"
-            variant={tab === 'magias' ? 'default' : 'outline'}
-            onClick={() => switchTab('magias')}
+            <CardHeader className="py-3">
+              <CardTitle className="text-sm font-bold">D&amp;D 5e &amp; 5.5 (2024)</CardTitle>
+              <p className="text-xs text-muted-foreground">
+                Manual dos Monstros · Guia do Mestre · PHB 2024
+              </p>
+            </CardHeader>
+          </Card>
+
+          <Card
+            role="button"
+            tabIndex={0}
+            className={`glass cursor-pointer transition-all ${
+              system === 'coc7e' ? 'border-primary ring-2 ring-primary/25' : 'opacity-80 hover:opacity-100'
+            }`}
+            onClick={() => switchSystem('coc7e')}
+            onKeyDown={(e) => e.key === 'Enter' && switchSystem('coc7e')}
           >
-            <Sparkles className="mr-1.5 h-4 w-4" />
-            Magias ({MAGIAS_PRESETS.length})
-          </Button>
-          <Button
-            size="sm"
-            variant={tab === 'itens' ? 'default' : 'outline'}
-            onClick={() => switchTab('itens')}
+            <CardHeader className="py-3">
+              <CardTitle className="text-sm font-bold">Chamado de Cthulhu 7e</CardTitle>
+              <p className="text-xs text-muted-foreground">
+                Livro do Investigador ({COC_OCUPACOES_PRESETS.length} ocupações · {COC_PERICIAS_PRESETS.length} perícias)
+              </p>
+            </CardHeader>
+          </Card>
+
+          <Card
+            role="button"
+            tabIndex={0}
+            className={`glass cursor-pointer transition-all ${
+              system === 'zaman' ? 'border-primary ring-2 ring-primary/25' : 'opacity-80 hover:opacity-100'
+            }`}
+            onClick={() => switchSystem('zaman')}
+            onKeyDown={(e) => e.key === 'Enter' && switchSystem('zaman')}
           >
-            <Shield className="mr-1.5 h-4 w-4" />
-            Itens &amp; Armas ({ITENS_PRESETS.length})
-          </Button>
-          <Button
-            size="sm"
-            variant={tab === 'recursos' ? 'default' : 'outline'}
-            onClick={() => switchTab('recursos')}
-          >
-            <Zap className="mr-1.5 h-4 w-4" />
-            Recursos ({RECURSOS_PRESETS.length})
-          </Button>
-          <Button
-            size="sm"
-            variant={tab === 'ataques' ? 'default' : 'outline'}
-            onClick={() => switchTab('ataques')}
-          >
-            <Sword className="mr-1.5 h-4 w-4" />
-            Ataques ({ATAQUES_PRESETS.length})
-          </Button>
-          <Button
-            size="sm"
-            variant={tab === 'condicoes' ? 'default' : 'outline'}
-            onClick={() => switchTab('condicoes')}
-          >
-            <Flame className="mr-1.5 h-4 w-4" />
-            Condições ({CONDICOES_5E.length})
-          </Button>
-          <Button
-            size="sm"
-            variant={tab === 'coc7e' ? 'default' : 'outline'}
-            onClick={() => switchTab('coc7e')}
-          >
-            <BookOpen className="mr-1.5 h-4 w-4" />
-            Cthulhu 7e ({COC_OCUPACOES_PRESETS.length + COC_PERICIAS_PRESETS.length + COC_ARMAS_PRESETS.length})
-          </Button>
+            <CardHeader className="py-3">
+              <CardTitle className="text-sm font-bold">Zaman&apos;s Guide (Gunner)</CardTitle>
+              <p className="text-xs text-muted-foreground">
+                Armas de fogo, munições mágicas &amp; Timestopper
+              </p>
+            </CardHeader>
+          </Card>
         </div>
+
+        {/* Sub-abas por Sistema */}
+        {system === 'dnd' && (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant={dndTab === 'monstros' ? 'default' : 'outline'} onClick={() => switchDndTab('monstros')}>
+              <Skull className="mr-1.5 h-4 w-4" />
+              Monstros ({MONSTROS_PRESETS.length})
+            </Button>
+            <Button size="sm" variant={dndTab === 'magias' ? 'default' : 'outline'} onClick={() => switchDndTab('magias')}>
+              <Sparkles className="mr-1.5 h-4 w-4" />
+              Magias ({MAGIAS_PRESETS.length})
+            </Button>
+            <Button size="sm" variant={dndTab === 'itens' ? 'default' : 'outline'} onClick={() => switchDndTab('itens')}>
+              <Shield className="mr-1.5 h-4 w-4" />
+              Itens &amp; Armas ({dndItens.length})
+            </Button>
+            <Button size="sm" variant={dndTab === 'recursos' ? 'default' : 'outline'} onClick={() => switchDndTab('recursos')}>
+              <Zap className="mr-1.5 h-4 w-4" />
+              Recursos ({dndRecursos.length})
+            </Button>
+            <Button size="sm" variant={dndTab === 'ataques' ? 'default' : 'outline'} onClick={() => switchDndTab('ataques')}>
+              <Sword className="mr-1.5 h-4 w-4" />
+              Ataques ({dndAtaques.length})
+            </Button>
+            <Button size="sm" variant={dndTab === 'condicoes' ? 'default' : 'outline'} onClick={() => switchDndTab('condicoes')}>
+              <Flame className="mr-1.5 h-4 w-4" />
+              Condições ({CONDICOES_5E.length})
+            </Button>
+          </div>
+        )}
+
+        {system === 'coc7e' && (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant={cocTab === 'ocupacoes' ? 'default' : 'outline'} onClick={() => setCocTab('ocupacoes')}>
+              Ocupações ({COC_OCUPACOES_PRESETS.length})
+            </Button>
+            <Button size="sm" variant={cocTab === 'pericias' ? 'default' : 'outline'} onClick={() => setCocTab('pericias')}>
+              Perícias ({COC_PERICIAS_PRESETS.length})
+            </Button>
+            <Button size="sm" variant={cocTab === 'armas' ? 'default' : 'outline'} onClick={() => setCocTab('armas')}>
+              Armas 1920s / Moderna ({COC_ARMAS_PRESETS.length})
+            </Button>
+          </div>
+        )}
 
         <Card className="glass">
           <CardContent className="flex flex-wrap items-center gap-3 pt-4">
@@ -232,7 +312,7 @@ export function CompendioPage() {
               <Input
                 aria-label="Buscar no compêndio"
                 className="pl-8"
-                placeholder="Buscar por nome, escola, classe, tipo, raridade ou ND..."
+                placeholder="Buscar neste livro/sistema..."
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value)
@@ -241,7 +321,7 @@ export function CompendioPage() {
               />
             </div>
 
-            {tab === 'magias' && (
+            {system === 'dnd' && dndTab === 'magias' && (
               <select
                 aria-label="Filtrar por círculo"
                 className="rounded-md border bg-background px-2.5 py-2 text-xs"
@@ -258,7 +338,7 @@ export function CompendioPage() {
               </select>
             )}
 
-            {tab === 'itens' && (
+            {system === 'dnd' && dndTab === 'itens' && (
               <>
                 <select
                   aria-label="Filtrar por tipo de item"
@@ -273,22 +353,21 @@ export function CompendioPage() {
                   <option value="Item">Item</option>
                 </select>
                 <select
-                  aria-label="Filtrar por fonte"
+                  aria-label="Filtrar por livro"
                   className="rounded-md border bg-background px-2.5 py-2 text-xs"
                   value={fonteFilter}
                   onChange={(e) => setFonteFilter(e.target.value)}
                 >
-                  <option value="todos">Todas as fontes</option>
+                  <option value="todos">Todos os livros D&amp;D</option>
                   <option value="PHB 2024">PHB 2024</option>
-                  <option value="DMG 5e">DMG 5e</option>
-                  <option value="Zaman's Guide">Zaman&apos;s Guide</option>
+                  <option value="DMG 5e">DMG 5e (Guia do Mestre)</option>
                 </select>
               </>
             )}
           </CardContent>
         </Card>
 
-        {tab === 'monstros' && (
+        {system === 'dnd' && dndTab === 'monstros' && (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {monstros.slice(0, limit).map((m) => (
@@ -318,7 +397,7 @@ export function CompendioPage() {
           </>
         )}
 
-        {tab === 'magias' && (
+        {system === 'dnd' && dndTab === 'magias' && (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {magias.slice(0, limit).map((mg) => (
@@ -326,9 +405,7 @@ export function CompendioPage() {
                   <CardHeader className="pb-2">
                     <div className="flex items-start justify-between gap-2">
                       <CardTitle className="text-base">{mg.nome}</CardTitle>
-                      <Badge variant="secondary">
-                        {mg.nivel === 0 ? 'Truque' : `${mg.nivel}º`}
-                      </Badge>
+                      <Badge variant="secondary">{mg.nivel === 0 ? 'Truque' : `${mg.nivel}º`}</Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {mg.escola}
@@ -358,10 +435,10 @@ export function CompendioPage() {
           </>
         )}
 
-        {tab === 'itens' && (
+        {system === 'dnd' && dndTab === 'itens' && (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {itens.slice(0, limit).map((it) => (
+              {dndItens.slice(0, limit).map((it) => (
                 <Card key={it.nome} className="glass animate-card-in">
                   <CardHeader className="pb-2">
                     <div className="flex items-start justify-between gap-2">
@@ -378,19 +455,19 @@ export function CompendioPage() {
                 </Card>
               ))}
             </div>
-            {itens.length > limit && (
+            {dndItens.length > limit && (
               <div className="flex justify-center pt-2">
                 <Button variant="outline" onClick={() => setLimit((l) => l + PAGE_SIZE)}>
-                  Mostrar mais itens ({itens.length - limit} restantes)
+                  Mostrar mais itens ({dndItens.length - limit} restantes)
                 </Button>
               </div>
             )}
           </>
         )}
 
-        {tab === 'recursos' && (
+        {system === 'dnd' && dndTab === 'recursos' && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {recursos.map((r) => (
+            {dndRecursos.map((r) => (
               <Card key={r.nome} className="glass animate-card-in">
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-2">
@@ -401,16 +478,15 @@ export function CompendioPage() {
                 <CardContent className="flex flex-wrap gap-1.5 text-xs">
                   <Badge variant="outline">Descanso {r.descanso.toLowerCase()}</Badge>
                   {r.classe && <Badge variant="outline">{r.classe}</Badge>}
-                  {r.fonte && <Badge variant="outline">{r.fonte}</Badge>}
                 </CardContent>
               </Card>
             ))}
           </div>
         )}
 
-        {tab === 'ataques' && (
+        {system === 'dnd' && dndTab === 'ataques' && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {ataques.map((a) => (
+            {dndAtaques.map((a) => (
               <Card key={a.nome} className="glass animate-card-in">
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-2">
@@ -421,14 +497,13 @@ export function CompendioPage() {
                 <CardContent className="flex flex-wrap gap-1.5 text-xs">
                   <Badge variant="outline">Dano {a.formula}</Badge>
                   {a.maestria && <Badge variant="outline">{a.maestria}</Badge>}
-                  {a.fonte && <Badge variant="outline">{a.fonte}</Badge>}
                 </CardContent>
               </Card>
             ))}
           </div>
         )}
 
-        {tab === 'condicoes' && (
+        {system === 'dnd' && dndTab === 'condicoes' && (
           <div className="flex flex-wrap gap-2">
             {condicoes.map((c) => (
               <Badge key={c} variant="secondary" className="px-3 py-1.5 text-sm">
@@ -438,45 +513,23 @@ export function CompendioPage() {
           </div>
         )}
 
-        {tab === 'coc7e' && (
+        {system === 'zaman' && (
           <div className="space-y-6">
             <section className="space-y-2">
-              <h2 className="text-base font-bold">Ocupações ({COC_OCUPACOES_PRESETS.length})</h2>
+              <h2 className="text-base font-bold">Armas de Fogo, Munições &amp; Acessórios ({zamanItens.length})</h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {COC_OCUPACOES_PRESETS.filter((o) => !q || o.nome.toLowerCase().includes(q) || o.pericias.toLowerCase().includes(q)).map((o) => (
-                  <Card key={o.nome} className="glass animate-card-in">
+                {zamanItens.map((it) => (
+                  <Card key={it.nome} className="glass animate-card-in">
                     <CardHeader className="pb-2">
                       <div className="flex items-start justify-between gap-2">
-                        <CardTitle className="text-base">{o.nome}</CardTitle>
-                        <Badge variant="secondary">Crédito {o.credito}</Badge>
+                        <CardTitle className="text-base">{it.nome}</CardTitle>
+                        <Badge variant="secondary">{it.tipo}</Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground">Pontos: {o.pontos}</p>
-                    </CardHeader>
-                    <CardContent className="text-xs text-muted-foreground">
-                      {o.pericias}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </section>
-
-            <section className="space-y-2">
-              <h2 className="text-base font-bold">Armas — Anos 1920 &amp; Moderna ({COC_ARMAS_PRESETS.length})</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {COC_ARMAS_PRESETS.filter((w) => !q || w.nome.toLowerCase().includes(q) || w.pericia.toLowerCase().includes(q)).map((w) => (
-                  <Card key={w.nome} className="glass animate-card-in">
-                    <CardHeader className="pb-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <CardTitle className="text-base">{w.nome}</CardTitle>
-                        <Badge variant="secondary">{w.dano}</Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground">{w.pericia}</p>
+                      {it.detalhes && <p className="text-xs text-muted-foreground">{it.detalhes}</p>}
                     </CardHeader>
                     <CardContent className="flex flex-wrap gap-1.5 text-xs">
-                      <Badge variant="outline">Alcance {w.alcance}</Badge>
-                      <Badge variant="outline">Usos {w.usos}</Badge>
-                      <Badge variant="outline">Mun. {w.municao}</Badge>
-                      <Badge variant="outline">Defeito {w.defeito}</Badge>
+                      {it.raridade && <Badge variant="outline">{it.raridade}</Badge>}
+                      {it.sintonizacao && <Badge variant="outline">Sintonização</Badge>}
                     </CardContent>
                   </Card>
                 ))}
@@ -484,15 +537,87 @@ export function CompendioPage() {
             </section>
 
             <section className="space-y-2">
-              <h2 className="text-base font-bold">Perícias ({COC_PERICIAS_PRESETS.length})</h2>
-              <div className="flex flex-wrap gap-2">
-                {COC_PERICIAS_PRESETS.filter((s) => !q || s.nome.toLowerCase().includes(q)).map((s) => (
-                  <Badge key={s.nome} variant="outline" className="px-2.5 py-1 text-xs">
-                    {s.nome} ({s.baseLabel})
-                  </Badge>
+              <h2 className="text-base font-bold">Ataques &amp; Recursos Gunner ({zamanAtaques.length + zamanRecursos.length})</h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {zamanAtaques.map((a) => (
+                  <Card key={a.nome} className="glass animate-card-in">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="text-base">{a.nome}</CardTitle>
+                        <Badge variant="secondary">+{a.bonus}</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap gap-1.5 text-xs">
+                      <Badge variant="outline">Dano {a.formula}</Badge>
+                      {a.maestria && <Badge variant="outline">{a.maestria}</Badge>}
+                    </CardContent>
+                  </Card>
+                ))}
+                {zamanRecursos.map((r) => (
+                  <Card key={r.nome} className="glass animate-card-in">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="text-base">{r.nome}</CardTitle>
+                        <Badge variant="secondary">Máx {r.max}</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap gap-1.5 text-xs">
+                      <Badge variant="outline">Descanso {r.descanso.toLowerCase()}</Badge>
+                      {r.classe && <Badge variant="outline">{r.classe}</Badge>}
+                    </CardContent>
+                  </Card>
                 ))}
               </div>
             </section>
+          </div>
+        )}
+
+        {system === 'coc7e' && cocTab === 'ocupacoes' && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {COC_OCUPACOES_PRESETS.filter((o) => !q || o.nome.toLowerCase().includes(q) || o.pericias.toLowerCase().includes(q)).map((o) => (
+              <Card key={o.nome} className="glass animate-card-in">
+                <CardHeader className="pb-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <CardTitle className="text-base">{o.nome}</CardTitle>
+                    <Badge variant="secondary">Crédito {o.credito}</Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Pontos: {o.pontos}</p>
+                </CardHeader>
+                <CardContent className="text-xs text-muted-foreground">{o.pericias}</CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {system === 'coc7e' && cocTab === 'armas' && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {COC_ARMAS_PRESETS.filter((w) => !q || w.nome.toLowerCase().includes(q) || w.pericia.toLowerCase().includes(q)).map((w) => (
+              <Card key={w.nome} className="glass animate-card-in">
+                <CardHeader className="pb-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <CardTitle className="text-base">{w.nome}</CardTitle>
+                    <Badge variant="secondary">{w.dano}</Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{w.pericia}</p>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-1.5 text-xs">
+                  <Badge variant="outline">Alcance {w.alcance}</Badge>
+                  <Badge variant="outline">Usos {w.usos}</Badge>
+                  <Badge variant="outline">Mun. {w.municao}</Badge>
+                  <Badge variant="outline">Defeito {w.defeito}</Badge>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {system === 'coc7e' && cocTab === 'pericias' && (
+          <div className="flex flex-wrap gap-2">
+            {COC_PERICIAS_PRESETS.filter((s) => !q || s.nome.toLowerCase().includes(q)).map((s) => (
+              <Badge key={s.nome} variant="outline" className="px-2.5 py-1 text-xs">
+                {s.nome} ({s.baseLabel})
+              </Badge>
+            ))}
           </div>
         )}
       </main>
