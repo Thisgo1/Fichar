@@ -2,6 +2,11 @@ import { useState, type FormEvent } from 'react'
 import { Backpack, BookOpen, Dices, Footprints, Heart, Info, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
 import { ITENS_PRESETS, MAGIAS_PRESETS, SUBCLASSES_2024 } from '@/data/compendio-5e'
 import { RACAS_5E_LISTA, RACAS_DETALHES, SUBCLASSES_DETALHES } from '@/data/subclasses-5e-detalhes'
+import {
+  ANTECEDENTES_2024_DETALHES,
+  TALENTOS_ORIGEM_2024_LISTA,
+  TALENTOS_ORIGEM_DETALHES,
+} from '@/data/origens-5e-detalhes'
 import { SubclassDetailsDialog } from '@/components/subclass-details-dialog'
 import { COC_PERICIAS_PRESETS } from '@/data/compendio-coc7e'
 import type { SheetTemplateDto, TemplateField } from './types'
@@ -365,7 +370,7 @@ const ARQUETIPOS: ArquetipoPreset[] = [
       subclass: 'Caçador',
       level: '1',
       background: 'Guia',
-      originFeat: 'Iniciado em Magia',
+      originFeat: 'Iniciado em Magia (Druida)',
       strength: '10',
       dexterity: '16',
       constitution: '14',
@@ -391,7 +396,7 @@ const ARQUETIPOS: ArquetipoPreset[] = [
       subclass: 'Combatente da Mão Espalmada',
       level: '1',
       background: 'Escriba',
-      originFeat: 'Valentão de Taverna',
+      originFeat: 'Habilidoso',
       strength: '10',
       dexterity: '16',
       constitution: '14',
@@ -467,7 +472,7 @@ const ARQUETIPOS: ArquetipoPreset[] = [
       subclass: 'Evocador',
       level: '1',
       background: 'Sábio',
-      originFeat: 'Iniciado em Magia',
+      originFeat: 'Iniciado em Magia (Mago)',
       strength: '8',
       dexterity: '14',
       constitution: '13',
@@ -516,7 +521,7 @@ const ARQUETIPOS: ArquetipoPreset[] = [
       subclass: 'Domínio da Vida',
       level: '1',
       background: 'Acólito',
-      originFeat: 'Iniciado em Magia',
+      originFeat: 'Iniciado em Magia (Clérigo)',
       strength: '14',
       dexterity: '10',
       constitution: '14',
@@ -540,7 +545,7 @@ const ARQUETIPOS: ArquetipoPreset[] = [
       subclass: "Deadeye's Creed",
       level: '1',
       background: 'Andarilho',
-      originFeat: 'Alerta',
+      originFeat: 'Sortudo',
       strength: '10',
       dexterity: '16',
       constitution: '14',
@@ -755,6 +760,18 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
         const validSubs = SUBCLASSES_2024[value] ?? []
         if (prev.subclass && !validSubs.includes(prev.subclass)) {
           next.subclass = ''
+        }
+      }
+      if (key === 'background') {
+        const bg = ANTECEDENTES_2024_DETALHES[value]
+        if (bg) {
+          next.originFeat = bg.talentoOrigem
+        }
+      }
+      if ((key === 'species' || key === 'race') && value !== 'Humano') {
+        const bg = prev.background ? ANTECEDENTES_2024_DETALHES[prev.background] : undefined
+        if (bg) {
+          next.originFeat = bg.talentoOrigem
         }
       }
       if (key === 'level' && template.system !== 'Chamado de Cthulhu 7e') {
@@ -1303,6 +1320,117 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                                 <span key={traco} className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-secondary-foreground">
                                   {traco}
                                 </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  }
+
+                  if (field.key === 'background') {
+                    const bgOptions = field.options && field.options.length > 0 ? field.options : Object.keys(ANTECEDENTES_2024_DETALHES)
+                    const currentVal = values.background ?? ''
+                    const isLegacy = Boolean(currentVal) && !bgOptions.includes(currentVal)
+                    const bgInfo = ANTECEDENTES_2024_DETALHES[currentVal]
+                    return (
+                      <div key={field.key} className="flex flex-col gap-1.5">
+                        <Label htmlFor="field-background" className="text-xs font-medium text-muted-foreground">
+                          {field.label}
+                        </Label>
+                        <select
+                          id="field-background"
+                          disabled={disabled}
+                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground"
+                          value={currentVal}
+                          onChange={(e) => setField('background', e.target.value)}
+                        >
+                          <option value="">Selecione o antecedente...</option>
+                          {bgOptions.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                          {isLegacy && <option value={currentVal}>{currentVal} (legado)</option>}
+                        </select>
+                        {bgInfo && (
+                          <div className="rounded-lg border bg-background/50 px-2.5 py-2 text-[11px] text-muted-foreground">
+                            <div className="font-medium text-foreground">
+                              Atributos: {bgInfo.atributos.join(', ')}
+                            </div>
+                            <div className="mt-0.5">
+                              Perícias: {bgInfo.pericias.join(', ')} · {bgInfo.ferramenta}
+                            </div>
+                            <div className="mt-1">
+                              Talento do livro: <span className="font-semibold text-primary">{bgInfo.talentoOrigem}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  }
+
+                  if (field.key === 'originFeat') {
+                    const featOptions =
+                      field.options && field.options.length > 0 ? field.options : [...TALENTOS_ORIGEM_2024_LISTA]
+                    const selectedBg = values.background ?? ''
+                    const bgInfo = selectedBg ? ANTECEDENTES_2024_DETALHES[selectedBg] : undefined
+                    const isHumano = (values.species || values.race) === 'Humano'
+                    const currentVal = bgInfo && !isHumano ? bgInfo.talentoOrigem : (values.originFeat ?? '')
+                    const isLegacy = Boolean(currentVal) && !featOptions.includes(currentVal)
+                    const featDetails = currentVal ? TALENTOS_ORIGEM_DETALHES[currentVal] : undefined
+                    const lockedByBackground = Boolean(bgInfo) && !isHumano
+
+                    return (
+                      <div key={field.key} className="flex flex-col gap-1.5">
+                        <Label htmlFor="field-originFeat" className="text-xs font-medium text-muted-foreground">
+                          {field.label}
+                        </Label>
+                        <select
+                          id="field-originFeat"
+                          disabled={disabled || (!bgInfo && !isHumano) || lockedByBackground}
+                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground disabled:cursor-not-allowed disabled:opacity-75"
+                          value={currentVal}
+                          onChange={(e) => setField('originFeat', e.target.value)}
+                        >
+                          <option value="">
+                            {bgInfo || isHumano
+                              ? 'Escolha o talento de origem...'
+                              : 'Escolha a Origem / Antecedente primeiro...'}
+                          </option>
+                          {featOptions.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                          {isLegacy && <option value={currentVal}>{currentVal} (legado)</option>}
+                        </select>
+                        {lockedByBackground && bgInfo && (
+                          <p className="text-[11px] text-muted-foreground">
+                            Definido automaticamente pelo antecedente <strong>{bgInfo.nome}</strong> conforme o Livro do Jogador 2024.
+                          </p>
+                        )}
+                        {isHumano && bgInfo && (
+                          <p className="text-[11px] text-primary">
+                            Humano (Versátil): além de <strong>{bgInfo.talentoOrigem}</strong> ({bgInfo.nome}), você pode escolher um Talento de Origem adicional.
+                          </p>
+                        )}
+                        {featDetails && (
+                          <div className="rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-2 text-[11px] text-muted-foreground">
+                            <div className="flex items-center justify-between gap-2 font-semibold text-foreground">
+                              <span>{featDetails.nome}</span>
+                              {featDetails.repetivel && (
+                                <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
+                                  Repetível
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 leading-snug">{featDetails.resumo}</p>
+                            <div className="mt-1.5 flex flex-col gap-1">
+                              {featDetails.beneficios.map((b) => (
+                                <div key={b.titulo}>
+                                  <span className="font-medium text-foreground">{b.titulo}:</span> {b.descricao}
+                                </div>
                               ))}
                             </div>
                           </div>

@@ -8,7 +8,19 @@ describe('PixelCharacterBuilder', () => {
     const user = userEvent.setup()
     render(<PixelCharacterBuilder />)
 
-    // Default system is D&D 5e / 5.5
+    // Default system is D&D 5e / 5.5 — Species & Body Shapes
+    await user.click(screen.getByRole('button', { name: 'Espécie / Corpo' }))
+    expect(screen.getByText('Robusto')).toBeInTheDocument()
+    expect(screen.getByText('Alto / Colossal')).toBeInTheDocument()
+    expect(screen.getByText('Pequeno')).toBeInTheDocument()
+    expect(screen.getByText('Tiferino')).toBeInTheDocument()
+    expect(screen.getByText('Draconato')).toBeInTheDocument()
+    expect(screen.getByText('Aasimar')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cabelo' }))
+    expect(screen.getByText('Chanel / Bob')).toBeInTheDocument()
+    expect(screen.getByText('Cacheado / Afro')).toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: 'Roupa' }))
     expect(screen.getByText('Armadura de Couro')).toBeInTheDocument()
     expect(screen.getByText('Armadura de Placas')).toBeInTheDocument()

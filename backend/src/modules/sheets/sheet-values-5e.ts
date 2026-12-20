@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { classes5e, racas5e } from '../templates/template-5e';
-import { especies2024 } from '../templates/template-5e-2024';
+import { especies2024, talentosOrigem2024 } from '../templates/template-5e-2024';
 
 const abilityScore = z.number().int().min(3).max(30);
 
@@ -36,7 +36,7 @@ export const dnd5eValuesSchema = z.object({
 export const dnd55ValuesSchema = dnd5eValuesSchema.omit({ race: true }).extend({
   species: z.enum(especies2024),
   subclass: z.string().optional(),
-  originFeat: z.string().optional(),
+  originFeat: z.enum(talentosOrigem2024).optional(),
   weaponMastery: z.string().optional(),
   heroicInspiration: z.boolean().optional(),
 });
