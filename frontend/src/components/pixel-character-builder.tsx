@@ -100,8 +100,9 @@ function tintImageToCanvas(
       if (lum < 75) continue
 
       if (mode === 'skin') {
-        // Base skin is warm off-white (r > b), whereas tunic is cool gray (b >= r)
-        if (r - b >= 4 && lum > 150) {
+        // Base skin (and skin shadows) is warm off-white with low-to-medium saturation
+        // (r - b between 4 and 28), whereas tunic/steel has b >= r and wood/gold has r - b > 28.
+        if (r - b >= 4 && r - b <= 28 && lum > 118) {
           const factor = lum / 235
           data[i] = Math.min(255, Math.round(tr * factor))
           data[i + 1] = Math.min(255, Math.round(tg * factor))
@@ -257,7 +258,8 @@ export function PixelCharacterBuilder({
         }
 
         if (weaponOpt?.hideRightArm) {
-          charCtx.clearRect(0, 56, 52, 38)
+          // Clear only the lower forearm & hanging hand (y >= 74) so shoulder/bicep stay attached
+          charCtx.clearRect(0, 74, 52, 22)
         }
 
         if (hairOpt?.src) {
@@ -291,7 +293,7 @@ export function PixelCharacterBuilder({
         if (weaponOpt?.src) {
           const weaponImg = await loadImage(weaponOpt.src)
           if (cancelled) return
-          charCtx.drawImage(weaponImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
+          charCtx.drawImage(tintImageToCanvas(weaponImg, build.skinColor, 'skin'), 0, 0)
         }
 
         if (speciesOpt?.src) {
