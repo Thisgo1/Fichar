@@ -15,13 +15,28 @@ describe('PixelCharacterBuilder', () => {
     await user.click(screen.getByRole('button', { name: 'Roupa' }))
     expect(screen.getByText('Armadura de Couro')).toBeInTheDocument()
     expect(screen.getByText('Armadura de Placas')).toBeInTheDocument()
+    expect(screen.getByText('Brunea de Escamas')).toBeInTheDocument()
     expect(screen.getByText('Veste Arcana')).toBeInTheDocument()
+    expect(screen.getByText('Sobretudo de Detetive')).toBeInTheDocument()
+    expect(screen.getByText('Terno Miskatonic')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Chapéu' }))
+    expect(screen.getByText('Capuz de Patrulheiro')).toBeInTheDocument()
+    expect(screen.getByText('Coroa Real')).toBeInTheDocument()
+    expect(screen.getByText('Chapéu Fedora')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Arma' }))
     expect(screen.getByText('Cajado Arcano')).toBeInTheDocument()
     expect(screen.getByText('Espada Longa & Escudo')).toBeInTheDocument()
     expect(screen.getByText('Machado Grande')).toBeInTheDocument()
     expect(screen.getByText('Arco Longo')).toBeInTheDocument()
+    expect(screen.getByText('Adagas Duplas')).toBeInTheDocument()
+    expect(screen.getByText('Pistola (PHB 2024)')).toBeInTheDocument()
+    expect(screen.getByText('Revólver .38')).toBeInTheDocument()
+    expect(screen.getByText('Tomo & Lanterna')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Fundo' }))
+    expect(screen.getByText('Biblioteca Miskatonic')).toBeInTheDocument()
   })
 
   it('saves preset to localStorage when clicking Salvar', async () => {

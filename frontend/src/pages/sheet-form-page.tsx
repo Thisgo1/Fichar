@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, PawPrint, Skull, Sparkles, Sword, User, Users } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronUp, Palette, PawPrint, Skull, Sparkles, Sword, User, Users } from 'lucide-react'
 import { createSheet, getSheet, listSheets, listTemplates, updateSheet } from '../lib/sheets-api'
 import { ApiError } from '../lib/api'
 import { SheetForm, type SheetFormSubmit } from '../sheets/sheet-form'
 import { SHEET_KIND_LABELS, type SheetDto, type SheetKind, type SheetTemplateDto } from '../sheets/types'
+import { PixelCharacterBuilder } from '@/components/pixel-character-builder'
+import { DEFAULT_CHARACTER_BUILD, type CharacterBuild } from '@/data/pixel-creator-assets'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -35,6 +37,8 @@ export function SheetFormPage() {
   const [parents, setParents] = useState<SheetDto[]>([])
   const [parentId, setParentId] = useState('')
   const [systemFilter, setSystemFilter] = useState<string>('todos')
+  const [showPixelBuilder, setShowPixelBuilder] = useState(false)
+  const [pixelAvatar, setPixelAvatar] = useState<CharacterBuild>(DEFAULT_CHARACTER_BUILD)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -45,6 +49,9 @@ export function SheetFormPage() {
           setTemplates(ts)
           setSheet(s)
           setTemplate(ts.find((t) => t.id === s.templateId) ?? null)
+          if (s.values && typeof s.values.pixelAvatar === 'object' && s.values.pixelAvatar !== null) {
+            setPixelAvatar({ ...DEFAULT_CHARACTER_BUILD, ...(s.values.pixelAvatar as Partial<CharacterBuild>) })
+          }
           if (!ts.some((t) => t.id === s.templateId)) {
             setError('Template desta ficha não está mais disponível.')
           }
@@ -85,18 +92,22 @@ export function SheetFormPage() {
     }
     setError(null)
     setSaving(true)
+    const nextValues =
+      template.kind === 'PERSONAGEM' || template.kind === 'NPC'
+        ? { ...values, pixelAvatar }
+        : values
     try {
       if (sheet) {
         await updateSheet(sheet.id, {
           name,
-          values,
+          values: nextValues,
           ...(sheet.kind === 'FAMILIAR' ? { parentId } : {}),
         })
       } else {
         await createSheet({
           name,
           templateId: template.id,
-          values,
+          values: nextValues,
           ...(template.kind === 'FAMILIAR' ? { parentId } : {}),
         })
       }
@@ -239,6 +250,45 @@ export function SheetFormPage() {
                 </select>
               )}
             </CardContent>
+          </Card>
+        )}
+
+        {(template.kind === 'PERSONAGEM' || template.kind === 'NPC') && (
+          <Card className="glass border-primary/25">
+            <CardHeader className="flex flex-row items-center justify-between gap-3 py-4">
+              <div className="flex items-center gap-2.5">
+                <Palette className="h-5 w-5 text-primary" />
+                <div>
+                  <CardTitle className="text-base">Aparência do Personagem (Pixel Art)</CardTitle>
+                  <CardDescription>
+                    Monte o bonequinho em pixel art — ele fica salvo junto com esta ficha.
+                  </CardDescription>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant={showPixelBuilder ? 'secondary' : 'outline'}
+                size="sm"
+                onClick={() => setShowPixelBuilder((prev) => !prev)}
+              >
+                {showPixelBuilder ? (
+                  <>
+                    <ChevronUp className="mr-1.5 h-4 w-4" />
+                    Ocultar montador
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="mr-1.5 h-4 w-4" />
+                    Montar bonequinho
+                  </>
+                )}
+              </Button>
+            </CardHeader>
+            {showPixelBuilder && (
+              <CardContent className="pt-0">
+                <PixelCharacterBuilder value={pixelAvatar} onChange={setPixelAvatar} />
+              </CardContent>
+            )}
           </Card>
         )}
 
