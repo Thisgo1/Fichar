@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authGuard } from '../../middleware/auth-guard';
 import { validateBody } from '../../middleware/validate-body';
-import { loginSchema, registerSchema } from './auth.schemas';
+import { changePasswordSchema, loginSchema, registerSchema } from './auth.schemas';
 import * as authService from './auth.service';
 
 export const authRouter = Router();
@@ -32,3 +32,17 @@ authRouter.get('/auth/me', authGuard, async (req, res, next) => {
     next(err);
   }
 });
+
+authRouter.patch(
+  '/auth/password',
+  authGuard,
+  validateBody(changePasswordSchema),
+  async (req, res, next) => {
+    try {
+      await authService.changePassword(req.userId!, req.body);
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  },
+);

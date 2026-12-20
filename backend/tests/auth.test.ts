@@ -122,3 +122,65 @@ describe('GET /auth/me', () => {
     expect(response.status).toBe(401);
   });
 });
+
+describe('PATCH /auth/password', () => {
+  it('altera a senha e permite login com a nova senha (204)', async () => {
+    const { body } = await registerUser();
+
+    const response = await request(app)
+      .patch('/auth/password')
+      .set('Authorization', `Bearer ${body.token}`)
+      .send({ currentPassword: validUser.password, newPassword: 'nova-senha-secreta' });
+
+    expect(response.status).toBe(204);
+
+    const oldLogin = await request(app)
+      .post('/auth/login')
+      .send({ email: validUser.email, password: validUser.password });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await request(app)
+      .post('/auth/login')
+      .send({ email: validUser.email, password: 'nova-senha-secreta' });
+    expect(newLogin.status).toBe(200);
+  });
+
+  it('rejeita senha atual incorreta (401)', async () => {
+    const { body } = await registerUser();
+
+    const response = await request(app)
+      .patch('/auth/password')
+      .set('Authorization', `Bearer ${body.token}`)
+      .send({ currentPassword: 'senha-errada', newPassword: 'nova-senha-secreta' });
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({ error: 'Senha atual incorreta' });
+  });
+
+  it('rejeita nova senha menor que 6 caracteres ou corpo inválido (400)', async () => {
+    const { body } = await registerUser();
+
+    const casosInvalidos = [
+      { currentPassword: validUser.password, newPassword: '123' },
+      { currentPassword: '', newPassword: 'nova-senha-secreta' },
+      {},
+    ];
+
+    for (const corpo of casosInvalidos) {
+      const response = await request(app)
+        .patch('/auth/password')
+        .set('Authorization', `Bearer ${body.token}`)
+        .send(corpo);
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBeDefined();
+    }
+  });
+
+  it('rejeita requisição sem token (401)', async () => {
+    const response = await request(app)
+      .patch('/auth/password')
+      .send({ currentPassword: validUser.password, newPassword: 'nova-senha-secreta' });
+
+    expect(response.status).toBe(401);
+  });
+});

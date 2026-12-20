@@ -3,8 +3,13 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { env } from '../../config/env';
 import { AppError } from '../../errors/app-error';
-import { createUser, findUserByEmail, findUserById } from '../users/user.service';
-import type { LoginInput, RegisterInput } from './auth.schemas';
+import {
+  createUser,
+  findUserByEmail,
+  findUserById,
+  updateUserPassword,
+} from '../users/user.service';
+import type { ChangePasswordInput, LoginInput, RegisterInput } from './auth.schemas';
 
 export interface PublicUser {
   id: string;
@@ -58,4 +63,19 @@ export async function getMe(userId: string): Promise<PublicUser> {
     throw new AppError(404, 'Usuário não encontrado');
   }
   return toPublicUser(user);
+}
+
+export async function changePassword(userId: string, input: ChangePasswordInput): Promise<void> {
+  const user = await findUserById(userId);
+  if (!user) {
+    throw new AppError(404, 'Usuário não encontrado');
+  }
+
+  const valid = await bcrypt.compare(input.currentPassword, user.passwordHash);
+  if (!valid) {
+    throw new AppError(401, 'Senha atual incorreta');
+  }
+
+  const passwordHash = await bcrypt.hash(input.newPassword, env.bcryptRounds);
+  await updateUserPassword(user.id, passwordHash);
 }

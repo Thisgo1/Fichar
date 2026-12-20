@@ -24,12 +24,13 @@ const gandalf = {
 }
 
 function Probe() {
-  const { user, loading, login, logout } = useAuth()
+  const { user, loading, login, changePassword, logout } = useAuth()
   if (loading) return <p>carregando</p>
   return (
     <div>
       <p>{user ? user.name : 'deslogado'}</p>
       <button onClick={() => login('gandalf@middleearth.com', 'mithrandir')}>entrar</button>
+      <button onClick={() => changePassword('mithrandir', 'nova-senha')}>trocar senha</button>
       <button onClick={() => logout()}>sair</button>
     </div>
   )
@@ -116,5 +117,23 @@ describe('AuthContext', () => {
 
     expect(await screen.findByText('deslogado')).toBeInTheDocument()
     expect(getToken()).toBeNull()
+  })
+
+  it('changePassword envia PATCH /auth/password', async () => {
+    apiMock.mockResolvedValueOnce(undefined)
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    )
+    await screen.findByText('deslogado')
+
+    await userEvent.click(screen.getByText('trocar senha'))
+
+    expect(apiMock).toHaveBeenCalledWith('/auth/password', {
+      method: 'PATCH',
+      body: { currentPassword: 'mithrandir', newPassword: 'nova-senha' },
+    })
   })
 })
