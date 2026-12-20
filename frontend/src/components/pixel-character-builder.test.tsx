@@ -20,10 +20,14 @@ describe('PixelCharacterBuilder', () => {
     await user.click(screen.getByRole('button', { name: 'Cabelo' }))
     expect(screen.getByText('Chanel / Bob')).toBeInTheDocument()
     expect(screen.getByText('Cacheado / Afro')).toBeInTheDocument()
+    expect(screen.getByText('Rabo de Cavalo')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Rosto' }))
     expect(screen.getByText('Óculos Redondos')).toBeInTheDocument()
     expect(screen.getByText('Bigode Clássico')).toBeInTheDocument()
+    expect(screen.getByText('Barba Curta')).toBeInTheDocument()
+    expect(screen.getByText('Barba de Mago')).toBeInTheDocument()
+    expect(screen.getByText('Costeletas 1920s')).toBeInTheDocument()
     expect(screen.queryByText('Monóculo 1920s')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Capa' }))

@@ -205,6 +205,7 @@ export const HAIR_OPTIONS: SpriteOption[] = [
   { id: 'hair_long', label: 'Longo Ondulado', src: '/pixel-creator/hair_long.png', system: 'all' },
   { id: 'hair_bob', label: 'Chanel / Bob', src: '/pixel-creator/hair_bob.png', system: 'all' },
   { id: 'hair_curly', label: 'Cacheado / Afro', src: '/pixel-creator/hair_curly.png', system: 'all' },
+  { id: 'hair_ponytail', label: 'Rabo de Cavalo', src: '/pixel-creator/hair_ponytail.png', system: 'all' },
 ]
 
 export const ARMOR_OPTIONS: SpriteOption[] = [
@@ -465,6 +466,27 @@ export const FACIAL_HAIR_OPTIONS: SpriteOption[] = [
     label: 'Bigode Clássico',
     subtitle: 'Estilo 1920s / Nobre',
     src: '/pixel-creator/facial_mustache.png',
+    system: 'all',
+  },
+  {
+    id: 'facial_beard_short',
+    label: 'Barba Curta',
+    subtitle: 'Clássica / Cheia',
+    src: '/pixel-creator/facial_beard_short.png',
+    system: 'all',
+  },
+  {
+    id: 'facial_beard_long',
+    label: 'Barba de Mago',
+    subtitle: 'Longa · Arcana',
+    src: '/pixel-creator/facial_beard_long.png',
+    system: 'all',
+  },
+  {
+    id: 'facial_muttonchops',
+    label: 'Costeletas 1920s',
+    subtitle: 'Vitoriano / CoC 7e',
+    src: '/pixel-creator/facial_muttonchops.png',
     system: 'all',
   },
 ]
