@@ -1,6 +1,8 @@
 import cors from 'cors';
 import express from 'express';
+import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
+import { securityHeaders } from './middleware/security-headers';
 import { authRouter } from './modules/auth/auth.routes';
 import { healthRouter } from './modules/health/health.routes';
 import { mesasRouter } from './modules/mesas/mesas.routes';
@@ -11,7 +13,13 @@ import { templatesRouter } from './modules/templates/templates.routes';
 export function createApp(): express.Express {
   const app = express();
 
-  app.use(cors());
+  app.disable('x-powered-by');
+  app.use(securityHeaders);
+  app.use(
+    cors({
+      origin: env.corsOrigins.length > 0 ? env.corsOrigins : !env.isProduction,
+    }),
+  );
   app.use(express.json());
 
   app.use(healthRouter);

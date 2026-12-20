@@ -5,6 +5,7 @@ import { AppError } from '../../errors/app-error';
 import { authGuard } from '../../middleware/auth-guard';
 import { validateBody } from '../../middleware/validate-body';
 import { onMesaUpdate } from './mesa-ao-vivo.events';
+import { consumeStreamTicket, issueStreamTicket } from './stream-ticket';
 import {
   addMonstroSchema,
   atacarSchema,
@@ -362,23 +363,40 @@ mesaAoVivoRouter.delete(
   },
 );
 
+mesaAoVivoRouter.post('/mesas/:id/ao-vivo/stream-ticket', authGuard, async (req, res, next) => {
+  try {
+    const mesaId = req.params.id as string;
+    await service.assertMesaParticipant(mesaId, req.userId!);
+    const ticket = issueStreamTicket(req.userId!, mesaId);
+    res.status(201).json({ ticket });
+  } catch (err) {
+    next(err);
+  }
+});
+
 mesaAoVivoRouter.get('/mesas/:id/ao-vivo/stream', async (req, res, next) => {
   try {
+    const mesaId = req.params.id as string;
     const header = req.headers.authorization;
-    const queryToken = typeof req.query.token === 'string' ? req.query.token : undefined;
-    const token = header?.startsWith('Bearer ') ? header.slice(7) : queryToken;
-    if (!token) {
+    const queryTicket = typeof req.query.ticket === 'string' ? req.query.ticket : undefined;
+
+    let userId: string | null = null;
+    if (header?.startsWith('Bearer ')) {
+      try {
+        const payload = jwt.verify(header.slice(7), env.jwtSecret) as { sub: string };
+        userId = payload.sub;
+      } catch {
+        throw new AppError(401, 'Token inválido');
+      }
+    } else if (queryTicket) {
+      userId = consumeStreamTicket(queryTicket, mesaId);
+      if (!userId) {
+        throw new AppError(401, 'Ticket inválido ou expirado');
+      }
+    } else {
       throw new AppError(401, 'Token não fornecido');
     }
-    let userId: string;
-    try {
-      const payload = jwt.verify(token, env.jwtSecret) as { sub: string };
-      userId = payload.sub;
-    } catch {
-      throw new AppError(401, 'Token inválido');
-    }
 
-    const mesaId = req.params.id as string;
     await service.getMesaAoVivo(mesaId, userId);
 
     res.setHeader('Content-Type', 'text/event-stream');

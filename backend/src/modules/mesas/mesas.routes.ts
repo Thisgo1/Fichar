@@ -1,10 +1,14 @@
 import { Router } from 'express';
 import { authGuard } from '../../middleware/auth-guard';
+import { createRateLimiter } from '../../middleware/rate-limit';
 import { validateBody } from '../../middleware/validate-body';
 import { createMesaSchema, joinMesaSchema, renameMesaSchema } from './mesas.schemas';
 import * as mesasService from './mesas.service';
 
 export const mesasRouter = Router();
+
+const invitePreviewLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 30, keyPrefix: 'mesas:convite' });
+const joinMesaLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20, keyPrefix: 'mesas:join' });
 
 mesasRouter.post(
   '/mesas',
@@ -35,6 +39,7 @@ mesasRouter.get(
 mesasRouter.get(
   '/mesas/convite/:code',
   authGuard,
+  invitePreviewLimiter,
   async (req, res, next) => {
     try {
       res.json(await mesasService.getConvitePreview(req.params.code as string, req.userId!));
@@ -85,6 +90,7 @@ mesasRouter.delete(
 mesasRouter.post(
   '/mesas/:id/membros',
   authGuard,
+  joinMesaLimiter,
   validateBody(joinMesaSchema),
   async (req, res, next) => {
     try {

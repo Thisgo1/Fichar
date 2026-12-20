@@ -1230,12 +1230,38 @@ async function requireOwnerOrSelfMember(mesaId: string, userId: string, membroId
   return { mesa, membro };
 }
 
+async function findAccessibleMesaSheet(
+  sheetId: string,
+  kind: 'ITEM' | 'MAGIA',
+  allowedUserIds: string[],
+  notFoundMessage: string,
+): Promise<Sheet> {
+  const sheet = await prisma.sheet.findUnique({ where: { id: sheetId } });
+  if (!sheet || sheet.kind !== kind || !allowedUserIds.includes(sheet.userId)) {
+    throw new AppError(404, notFoundMessage);
+  }
+  return sheet;
+}
+
+export async function assertMesaParticipant(mesaId: string, userId: string): Promise<void> {
+  const mesa = await findMesaOrThrow(mesaId);
+  if (mesa.ownerId === userId) {
+    return;
+  }
+  const isMember = await prisma.membro.findUnique({
+    where: { mesaId_userId: { mesaId, userId } },
+  });
+  if (!isMember) {
+    throw new AppError(404, 'Mesa não encontrada');
+  }
+}
+
 export async function addMembroItem(
   mesaId: string,
   userId: string,
   input: CreateItemInput,
 ): Promise<MesaAoVivoDto> {
-  await requireOwnerOrSelfMember(mesaId, userId, input.membroId);
+  const { mesa, membro } = await requireOwnerOrSelfMember(mesaId, userId, input.membroId);
 
   let nome = input.nome;
   let tipo = input.tipo ?? 'Item';
@@ -1243,10 +1269,12 @@ export async function addMembroItem(
   let notas = input.notas ?? null;
 
   if (input.sheetId) {
-    const sheet = await prisma.sheet.findUnique({ where: { id: input.sheetId } });
-    if (!sheet || sheet.kind !== 'ITEM') {
-      throw new AppError(404, 'Ficha de item não encontrada');
-    }
+    const sheet = await findAccessibleMesaSheet(
+      input.sheetId,
+      'ITEM',
+      [userId, membro.userId, mesa.ownerId],
+      'Ficha de item não encontrada',
+    );
     nome = nome ?? sheet.name;
     try {
       const v = JSON.parse(sheet.values) as Record<string, unknown>;
@@ -1334,7 +1362,7 @@ export async function addMembroMagia(
   userId: string,
   input: CreateMagiaInput,
 ): Promise<MesaAoVivoDto> {
-  await requireOwnerOrSelfMember(mesaId, userId, input.membroId);
+  const { mesa, membro } = await requireOwnerOrSelfMember(mesaId, userId, input.membroId);
 
   let nome = input.nome;
   let nivel = input.nivel ?? 0;
@@ -1343,10 +1371,12 @@ export async function addMembroMagia(
   let descricao = input.descricao ?? null;
 
   if (input.sheetId) {
-    const sheet = await prisma.sheet.findUnique({ where: { id: input.sheetId } });
-    if (!sheet || sheet.kind !== 'MAGIA') {
-      throw new AppError(404, 'Ficha de magia não encontrada');
-    }
+    const sheet = await findAccessibleMesaSheet(
+      input.sheetId,
+      'MAGIA',
+      [userId, membro.userId, mesa.ownerId],
+      'Ficha de magia não encontrada',
+    );
     nome = nome ?? sheet.name;
     try {
       const v = JSON.parse(sheet.values) as Record<string, unknown>;

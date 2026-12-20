@@ -229,11 +229,26 @@ export function subscribeMesaAoVivo(mesaId: string, onUpdate: () => void): () =>
   if (!token) {
     return () => {}
   }
-  const url = `${API_URL}/mesas/${mesaId}/ao-vivo/stream?token=${encodeURIComponent(token)}`
-  const source = new EventSource(url)
-  source.addEventListener('update', onUpdate)
+
+  let closed = false
+  let source: EventSource | null = null
+
+  void apiFetch<{ ticket: string }>(`/mesas/${mesaId}/ao-vivo/stream-ticket`, { method: 'POST' })
+    .then(({ ticket }) => {
+      if (closed) return
+      const url = `${API_URL}/mesas/${mesaId}/ao-vivo/stream?ticket=${encodeURIComponent(ticket)}`
+      source = new EventSource(url)
+      source.addEventListener('update', onUpdate)
+    })
+    .catch(() => {
+      // Falha silenciosa ao abrir stream; o estado continua acessível via requisições normais
+    })
+
   return () => {
-    source.removeEventListener('update', onUpdate)
-    source.close()
+    closed = true
+    if (source) {
+      source.removeEventListener('update', onUpdate)
+      source.close()
+    }
   }
 }
