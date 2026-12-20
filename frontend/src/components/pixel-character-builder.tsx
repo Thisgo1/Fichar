@@ -273,10 +273,10 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
   )
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
       {/* Preview stage */}
-      <div className="glass flex flex-col items-center gap-4 rounded-2xl border p-5 lg:col-span-5">
-        <div className="relative flex aspect-square w-full max-w-[340px] items-center justify-center overflow-hidden rounded-xl border-2 border-border/80 bg-[repeating-conic-gradient(#8080801a_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] shadow-inner">
+      <div className="glass flex flex-col items-center gap-3 rounded-2xl border p-4 sm:gap-4 sm:p-5 lg:sticky lg:top-20 lg:col-span-5 lg:self-start">
+        <div className="relative flex aspect-square w-full max-w-[220px] items-center justify-center overflow-hidden rounded-xl border-2 border-border/80 bg-[repeating-conic-gradient(#8080801a_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] shadow-inner sm:max-w-[340px]">
           <canvas
             ref={canvasRef}
             width={NATIVE_SIZE}
@@ -286,7 +286,7 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
           />
         </div>
 
-        <div className="flex w-full max-w-[340px] flex-wrap gap-2">
+        <div className="flex w-full max-w-[280px] flex-wrap gap-2 sm:max-w-[340px]">
           <Button type="button" variant="outline" size="sm" onClick={handleRandomize} className="flex-1">
             <Dices className="mr-1.5 h-4 w-4" />
             Aleatório
@@ -297,7 +297,7 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
           </Button>
         </div>
 
-        <div className="flex w-full max-w-[340px] flex-wrap gap-2">
+        <div className="flex w-full max-w-[280px] flex-wrap gap-2 sm:max-w-[340px]">
           <Button type="button" size="sm" onClick={handleExportPng} className="flex-1">
             <Download className="mr-1.5 h-4 w-4" />
             Exportar PNG
@@ -313,8 +313,8 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
       </div>
 
       {/* Category & Item Picker */}
-      <div className="glass flex flex-col gap-5 rounded-2xl border p-5 lg:col-span-7">
-        <div className="flex flex-wrap gap-2 border-b pb-3">
+      <div className="glass flex flex-col gap-4 rounded-2xl border p-4 sm:gap-5 sm:p-5 lg:col-span-7">
+        <div className="flex flex-wrap gap-1.5 border-b pb-3 sm:gap-2">
           {CATEGORY_TABS.map((tab) => {
             const active = tab.id === activeTab
             return (
