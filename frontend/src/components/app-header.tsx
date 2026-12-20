@@ -57,7 +57,7 @@ export function AppHeader() {
         </div>
 
         <nav
-          className="grid w-full grid-cols-4 gap-1 sm:flex sm:w-auto sm:flex-1 sm:items-center sm:gap-1"
+          className="grid w-full grid-cols-5 gap-1 sm:flex sm:w-auto sm:flex-1 sm:items-center sm:gap-1"
           aria-label="Navegação principal"
         >
           {NAV_ITEMS.map((item) => {

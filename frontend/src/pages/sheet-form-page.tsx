@@ -255,7 +255,7 @@ export function SheetFormPage() {
 
         {(template.kind === 'PERSONAGEM' || template.kind === 'NPC') && (
           <Card className="glass border-primary/25">
-            <CardHeader className="flex flex-row items-center justify-between gap-3 py-4">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 py-4">
               <div className="flex items-center gap-2.5">
                 <Palette className="h-5 w-5 text-primary" />
                 <div>
