@@ -1,4 +1,13 @@
-export type LayerCategory = 'species' | 'hair' | 'armor' | 'hat' | 'weapon' | 'skin' | 'background'
+export type LayerCategory =
+  | 'species'
+  | 'hair'
+  | 'face'
+  | 'armor'
+  | 'hat'
+  | 'back'
+  | 'weapon'
+  | 'skin'
+  | 'background'
 export type RpgSystemFilter = 'all' | 'dnd' | 'coc'
 export type BodyShapeId = 'standard' | 'stout' | 'tall' | 'small'
 
@@ -37,8 +46,11 @@ export interface CharacterBuild {
   skinColor: string
   hair: string
   hairColor: string
+  faceAccessory: string
+  facialHair: string
   armor: string
   hat: string
+  back: string
   weapon: string
 }
 
@@ -49,8 +61,11 @@ export const DEFAULT_CHARACTER_BUILD: CharacterBuild = {
   skinColor: '#f3d2b3',
   hair: 'hair_spiky',
   hairColor: '#5c3c24',
+  faceAccessory: 'acc_none',
+  facialHair: 'facial_none',
   armor: 'armor_none',
   hat: 'hat_none',
+  back: 'back_none',
   weapon: 'weapon_none',
 }
 
@@ -175,6 +190,13 @@ export const BACKGROUND_OPTIONS: SpriteOption[] = [
     src: '/pixel-creator/bg_library.png',
     system: 'coc',
   },
+  {
+    id: 'bg_arkham',
+    label: 'Beco de Arkham',
+    subtitle: 'Névoa Noturna · CoC 7e',
+    src: '/pixel-creator/bg_arkham.png',
+    system: 'coc',
+  },
 ]
 
 export const HAIR_OPTIONS: SpriteOption[] = [
@@ -213,6 +235,27 @@ export const ARMOR_OPTIONS: SpriteOption[] = [
     label: 'Veste Arcana',
     subtitle: 'Túnica do Conjurador',
     src: '/pixel-creator/armor_mage.png',
+    system: 'dnd',
+  },
+  {
+    id: 'armor_paladin',
+    label: 'Armadura de Paladino',
+    subtitle: 'Juramento da Devoção · D&D 2024',
+    src: '/pixel-creator/armor_paladin.png',
+    system: 'dnd',
+  },
+  {
+    id: 'armor_barbarian',
+    label: 'Traje de Bárbaro',
+    subtitle: 'Fúria Selvagem · D&D 2024',
+    src: '/pixel-creator/armor_barbarian.png',
+    system: 'dnd',
+  },
+  {
+    id: 'armor_bard',
+    label: 'Traje de Bardo',
+    subtitle: 'Colégio da Bravura · D&D 2024',
+    src: '/pixel-creator/armor_bard.png',
     system: 'dnd',
   },
   {
@@ -308,6 +351,14 @@ export const WEAPON_OPTIONS: SpriteOption[] = [
     system: 'dnd',
   },
   {
+    id: 'weapon_warhammer',
+    label: 'Martelo de Guerra',
+    subtitle: '1d8 Contundente · D&D 2024',
+    src: '/pixel-creator/weapon_warhammer.png',
+    system: 'dnd',
+    hideRightArm: true,
+  },
+  {
     id: 'weapon_daggers',
     label: 'Adagas Duplas',
     subtitle: '1d4 Perfurante · Acuidade',
@@ -336,6 +387,61 @@ export const WEAPON_OPTIONS: SpriteOption[] = [
     subtitle: 'Mitos de Cthulhu · CoC 7e',
     src: '/pixel-creator/weapon_tome.png',
     system: 'coc',
+  },
+  {
+    id: 'weapon_shotgun',
+    label: 'Espingarda Cal. 12',
+    subtitle: '4d6 Balístico · CoC 7e',
+    src: '/pixel-creator/weapon_shotgun.png',
+    system: 'coc',
+    hideRightArm: true,
+  },
+]
+
+export const FACE_ACCESSORY_OPTIONS: SpriteOption[] = [
+  { id: 'acc_none', label: 'Sem Acessório', src: null, system: 'all' },
+  {
+    id: 'acc_glasses',
+    label: 'Óculos Redondos',
+    subtitle: 'Erudito / Sábio',
+    src: '/pixel-creator/acc_glasses.png',
+    system: 'all',
+  },
+  {
+    id: 'acc_eyepatch',
+    label: 'Tapa-olho',
+    subtitle: 'Veterano / Pirata',
+    src: '/pixel-creator/acc_eyepatch.png',
+    system: 'all',
+  },
+  {
+    id: 'acc_monocle',
+    label: 'Monóculo 1920s',
+    subtitle: 'Investigador · CoC 7e',
+    src: '/pixel-creator/acc_monocle.png',
+    system: 'coc',
+  },
+]
+
+export const FACIAL_HAIR_OPTIONS: SpriteOption[] = [
+  { id: 'facial_none', label: 'Rosto Limpo', src: null, system: 'all' },
+  {
+    id: 'facial_mustache',
+    label: 'Bigode Clássico',
+    subtitle: 'Estilo 1920s / Nobre',
+    src: '/pixel-creator/facial_mustache.png',
+    system: 'all',
+  },
+]
+
+export const BACK_OPTIONS: SpriteOption[] = [
+  { id: 'back_none', label: 'Sem Capa', src: null, system: 'all' },
+  {
+    id: 'back_cape_red',
+    label: 'Capa Vermelha',
+    subtitle: 'Manto de Herói · D&D',
+    src: '/pixel-creator/back_cape_red.png',
+    system: 'dnd',
   },
 ]
 
