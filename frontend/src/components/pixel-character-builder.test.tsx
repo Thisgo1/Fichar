@@ -21,9 +21,20 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Chanel / Bob')).toBeInTheDocument()
     expect(screen.getByText('Cacheado / Afro')).toBeInTheDocument()
 
+    await user.click(screen.getByRole('button', { name: 'Rosto' }))
+    expect(screen.getByText('Óculos Redondos')).toBeInTheDocument()
+    expect(screen.getByText('Bigode Clássico')).toBeInTheDocument()
+    expect(screen.queryByText('Monóculo 1920s')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Capa' }))
+    expect(screen.getByText('Capa Vermelha')).toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: 'Roupa' }))
     expect(screen.getByText('Armadura de Couro')).toBeInTheDocument()
     expect(screen.getByText('Armadura de Placas')).toBeInTheDocument()
+    expect(screen.getByText('Armadura de Paladino')).toBeInTheDocument()
+    expect(screen.getByText('Traje de Bárbaro')).toBeInTheDocument()
+    expect(screen.getByText('Traje de Bardo')).toBeInTheDocument()
     expect(screen.queryByText('Sobretudo de Detetive')).not.toBeInTheDocument()
 
     // Switch to Call of Cthulhu 7e
@@ -32,6 +43,9 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Terno Miskatonic')).toBeInTheDocument()
     expect(screen.queryByText('Armadura de Placas')).not.toBeInTheDocument()
 
+    await user.click(screen.getByRole('button', { name: 'Rosto' }))
+    expect(screen.getByText('Monóculo 1920s')).toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: 'Chapéu' }))
     expect(screen.getByText('Chapéu Fedora')).toBeInTheDocument()
     expect(screen.queryByText('Chapéu de Mago')).not.toBeInTheDocument()
@@ -39,10 +53,12 @@ describe('PixelCharacterBuilder', () => {
     await user.click(screen.getByRole('button', { name: 'Arma' }))
     expect(screen.getByText('Revólver .38')).toBeInTheDocument()
     expect(screen.getByText('Tomo & Lanterna')).toBeInTheDocument()
+    expect(screen.getByText('Espingarda Cal. 12')).toBeInTheDocument()
     expect(screen.queryByText('Machado Grande')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Fundo' }))
     expect(screen.getByText('Biblioteca Miskatonic')).toBeInTheDocument()
+    expect(screen.getByText('Beco de Arkham')).toBeInTheDocument()
     expect(screen.queryByText('Taverna')).not.toBeInTheDocument()
   })
 

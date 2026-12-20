@@ -3,9 +3,12 @@ import { Check, Copy, Dices, Download, RotateCcw, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   ARMOR_OPTIONS,
+  BACK_OPTIONS,
   BACKGROUND_OPTIONS,
   BODY_SHAPE_OPTIONS,
   DEFAULT_CHARACTER_BUILD,
+  FACE_ACCESSORY_OPTIONS,
+  FACIAL_HAIR_OPTIONS,
   filterOptionsBySystem,
   HAIR_OPTIONS,
   HAIR_SWATCHES,
@@ -28,8 +31,10 @@ const STORAGE_KEY = 'fichar_pixel_creator_preset_v1'
 const CATEGORY_TABS: { id: LayerCategory; label: string }[] = [
   { id: 'species', label: 'Espécie / Corpo' },
   { id: 'hair', label: 'Cabelo' },
+  { id: 'face', label: 'Rosto' },
   { id: 'armor', label: 'Roupa' },
   { id: 'hat', label: 'Chapéu' },
+  { id: 'back', label: 'Capa' },
   { id: 'weapon', label: 'Arma' },
   { id: 'skin', label: 'Pele' },
   { id: 'background', label: 'Fundo' },
@@ -161,8 +166,17 @@ export function PixelCharacterBuilder({
     [activeSystem],
   )
   const hairOptions = useMemo(() => filterOptionsBySystem(HAIR_OPTIONS, activeSystem), [activeSystem])
+  const faceAccOptions = useMemo(
+    () => filterOptionsBySystem(FACE_ACCESSORY_OPTIONS, activeSystem),
+    [activeSystem],
+  )
+  const facialHairOptions = useMemo(
+    () => filterOptionsBySystem(FACIAL_HAIR_OPTIONS, activeSystem),
+    [activeSystem],
+  )
   const armorOptions = useMemo(() => filterOptionsBySystem(ARMOR_OPTIONS, activeSystem), [activeSystem])
   const hatOptions = useMemo(() => filterOptionsBySystem(HAT_OPTIONS, activeSystem), [activeSystem])
+  const backOptions = useMemo(() => filterOptionsBySystem(BACK_OPTIONS, activeSystem), [activeSystem])
   const weaponOptions = useMemo(() => filterOptionsBySystem(WEAPON_OPTIONS, activeSystem), [activeSystem])
 
   function handleSystemChange(nextSystem: RpgSystemFilter) {
@@ -170,15 +184,19 @@ export function PixelCharacterBuilder({
     if (nextSystem === 'all') return
     const nextBgs = filterOptionsBySystem(BACKGROUND_OPTIONS, nextSystem)
     const nextSpecies = filterOptionsBySystem(SPECIES_OPTIONS, nextSystem)
+    const nextFaceAcc = filterOptionsBySystem(FACE_ACCESSORY_OPTIONS, nextSystem)
     const nextArmors = filterOptionsBySystem(ARMOR_OPTIONS, nextSystem)
     const nextHats = filterOptionsBySystem(HAT_OPTIONS, nextSystem)
+    const nextBacks = filterOptionsBySystem(BACK_OPTIONS, nextSystem)
     const nextWeapons = filterOptionsBySystem(WEAPON_OPTIONS, nextSystem)
     setBuild((prev) => ({
       ...prev,
       background: nextBgs.some((o) => o.id === prev.background) ? prev.background : (nextBgs[1]?.id ?? nextBgs[0].id),
       species: nextSpecies.some((o) => o.id === prev.species) ? prev.species : nextSpecies[0].id,
+      faceAccessory: nextFaceAcc.some((o) => o.id === prev.faceAccessory) ? prev.faceAccessory : nextFaceAcc[0].id,
       armor: nextArmors.some((o) => o.id === prev.armor) ? prev.armor : nextArmors[0].id,
       hat: nextHats.some((o) => o.id === prev.hat) ? prev.hat : nextHats[0].id,
+      back: nextBacks.some((o) => o.id === prev.back) ? prev.back : nextBacks[0].id,
       weapon: nextWeapons.some((o) => o.id === prev.weapon) ? prev.weapon : nextWeapons[0].id,
     }))
   }
@@ -199,8 +217,11 @@ export function PixelCharacterBuilder({
       const speciesOpt = SPECIES_OPTIONS.find((o) => o.id === build.species)
       const shapeOpt = BODY_SHAPE_OPTIONS.find((o) => o.id === build.bodyShape) ?? BODY_SHAPE_OPTIONS[0]
       const hairOpt = HAIR_OPTIONS.find((o) => o.id === build.hair)
+      const faceAccOpt = FACE_ACCESSORY_OPTIONS.find((o) => o.id === build.faceAccessory)
+      const facialHairOpt = FACIAL_HAIR_OPTIONS.find((o) => o.id === build.facialHair)
       const armorOpt = ARMOR_OPTIONS.find((o) => o.id === build.armor)
       const hatOpt = HAT_OPTIONS.find((o) => o.id === build.hat)
+      const backOpt = BACK_OPTIONS.find((o) => o.id === build.back)
       const weaponOpt = WEAPON_OPTIONS.find((o) => o.id === build.weapon)
 
       try {
@@ -218,6 +239,12 @@ export function PixelCharacterBuilder({
         const charCtx = charCanvas.getContext('2d')
         if (!charCtx) return
         charCtx.imageSmoothingEnabled = false
+
+        if (backOpt?.src) {
+          const backImg = await loadImage(backOpt.src)
+          if (cancelled) return
+          charCtx.drawImage(backImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
+        }
 
         const baseImg = await loadImage('/pixel-creator/base_body.png')
         if (cancelled) return
@@ -247,6 +274,18 @@ export function PixelCharacterBuilder({
           const hatImg = await loadImage(hatOpt.src)
           if (cancelled) return
           charCtx.drawImage(hatImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
+        }
+
+        if (facialHairOpt?.src) {
+          const facialImg = await loadImage(facialHairOpt.src)
+          if (cancelled) return
+          charCtx.drawImage(tintImageToCanvas(facialImg, build.hairColor, 'multiply-bright'), 0, 0)
+        }
+
+        if (faceAccOpt?.src) {
+          const faceAccImg = await loadImage(faceAccOpt.src)
+          if (cancelled) return
+          charCtx.drawImage(faceAccImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
         }
 
         if (weaponOpt?.src) {
@@ -293,8 +332,11 @@ export function PixelCharacterBuilder({
       skinColor: pickRandom(SKIN_SWATCHES).hex,
       hair: pickRandom(hairOptions).id,
       hairColor: pickRandom(HAIR_SWATCHES).hex,
+      faceAccessory: pickRandom(faceAccOptions).id,
+      facialHair: pickRandom(facialHairOptions).id,
       armor: pickRandom(armorOptions).id,
       hat: pickRandom(hatOptions).id,
+      back: pickRandom(backOptions).id,
       weapon: pickRandom(weaponOptions).id,
     })
   }
@@ -538,6 +580,27 @@ export function PixelCharacterBuilder({
           </div>
         )}
 
+        {activeTab === 'face' && (
+          <div className="space-y-4">
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Acessórios Faciais
+              </p>
+              {renderSpriteGrid(faceAccOptions, build.faceAccessory, (id) =>
+                setBuild((prev) => ({ ...prev, faceAccessory: id })),
+              )}
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Barba / Bigode
+              </p>
+              {renderSpriteGrid(facialHairOptions, build.facialHair, (id) =>
+                setBuild((prev) => ({ ...prev, facialHair: id })),
+              )}
+            </div>
+          </div>
+        )}
+
         {activeTab === 'armor' &&
           renderSpriteGrid(armorOptions, build.armor, (id) =>
             setBuild((prev) => ({ ...prev, armor: id })),
@@ -546,6 +609,11 @@ export function PixelCharacterBuilder({
         {activeTab === 'hat' &&
           renderSpriteGrid(hatOptions, build.hat, (id) =>
             setBuild((prev) => ({ ...prev, hat: id })),
+          )}
+
+        {activeTab === 'back' &&
+          renderSpriteGrid(backOptions, build.back, (id) =>
+            setBuild((prev) => ({ ...prev, back: id })),
           )}
 
         {activeTab === 'weapon' &&
