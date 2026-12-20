@@ -40,3 +40,6 @@ Inspirado na arquitetura modular de **One More Multiverse (OMM)** e nos catálog
 - **Roupas:** Vestido/Traje Investigadora 1920s, Jaleco de Médico/Legista, Uniforme Policial/Marinheiro
 - **Armas/Itens:** Câmera Vintage, Lupa, Espingarda Calibre 12, Adaga Ritualística
 - **Fundos:** Beco Nebuloso de Arkham, Mansão Vitoriana
+
+### Lote D — Roupas Comuns / Civis (D&D Antecedentes & CoC 7e)
+- **Roupas:** Blusa/Camisa Simples + Calça, Camisa de Botão + Calça, Traje de Fazendeiro (camisa xadrez/rústica + macacão/calça), Colete Casual

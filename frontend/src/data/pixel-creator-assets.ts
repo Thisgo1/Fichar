@@ -210,6 +210,20 @@ export const HAIR_OPTIONS: SpriteOption[] = [
 export const ARMOR_OPTIONS: SpriteOption[] = [
   { id: 'armor_none', label: 'Túnica Simples', src: null, system: 'all' },
   {
+    id: 'armor_button_shirt',
+    label: 'Camisa de Botão & Calça',
+    subtitle: 'Casual / Civil',
+    src: '/pixel-creator/armor_button_shirt.png',
+    system: 'all',
+  },
+  {
+    id: 'armor_farmer',
+    label: 'Traje de Fazendeiro',
+    subtitle: 'Macacão & Botas · Civil',
+    src: '/pixel-creator/armor_farmer.png',
+    system: 'all',
+  },
+  {
     id: 'armor_leather',
     label: 'Armadura de Couro',
     subtitle: 'CA 11 + Des · Leve',
@@ -270,6 +284,13 @@ export const ARMOR_OPTIONS: SpriteOption[] = [
     label: 'Terno Miskatonic',
     subtitle: 'Professor / Ocultista · CoC 7e',
     src: '/pixel-creator/armor_suit.png',
+    system: 'coc',
+  },
+  {
+    id: 'armor_flapper',
+    label: 'Traje Investigadora 1920s',
+    subtitle: 'Anos 1920 · CoC 7e',
+    src: '/pixel-creator/armor_flapper.png',
     system: 'coc',
   },
 ]
@@ -359,6 +380,13 @@ export const WEAPON_OPTIONS: SpriteOption[] = [
     hideRightArm: true,
   },
   {
+    id: 'weapon_lute',
+    label: 'Alaúde de Bardo',
+    subtitle: 'Instrumento · Foco Arcano',
+    src: '/pixel-creator/weapon_lute.png',
+    system: 'dnd',
+  },
+  {
     id: 'weapon_daggers',
     label: 'Adagas Duplas',
     subtitle: '1d4 Perfurante · Acuidade',
@@ -395,6 +423,13 @@ export const WEAPON_OPTIONS: SpriteOption[] = [
     src: '/pixel-creator/weapon_shotgun.png',
     system: 'coc',
     hideRightArm: true,
+  },
+  {
+    id: 'weapon_camera',
+    label: 'Câmera Vintage',
+    subtitle: 'Investigação · CoC 7e',
+    src: '/pixel-creator/weapon_camera.png',
+    system: 'coc',
   },
 ]
 
