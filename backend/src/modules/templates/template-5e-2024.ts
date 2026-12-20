@@ -29,7 +29,7 @@ export const especies2024 = [
   'Tiefling',
 ] as const;
 
-const antecedentes2024 = [
+export const antecedentes2024 = [
   'Acólito',
   'Andarilho',
   'Artesão',
@@ -46,7 +46,22 @@ const antecedentes2024 = [
   'Nobre',
   'Sábio',
   'Soldado',
-];
+] as const;
+
+export const talentosOrigem2024 = [
+  'Alerta',
+  'Artifista',
+  'Atacante Selvagem',
+  'Curandeiro',
+  'Habilidoso',
+  'Iniciado em Magia (Clérigo)',
+  'Iniciado em Magia (Druida)',
+  'Iniciado em Magia (Mago)',
+  'Músico',
+  'Sortudo',
+  'Valentão de Taverna',
+  'Vigoroso',
+] as const;
 
 export const dnd55TemplateSections: TemplateSection[] = dnd5eTemplateSections.map((section) => {
   if (section.key === 'identity') {
@@ -58,8 +73,8 @@ export const dnd55TemplateSections: TemplateSection[] = dnd5eTemplateSections.ma
         { key: 'subclass', label: 'Subclasse', type: 'text' },
         { key: 'level', label: 'Nível', type: 'number', required: true, min: 1, max: 20 },
         { key: 'multiclass', label: 'Multiclasse', type: 'text' },
-        { key: 'background', label: 'Origem / Antecedente', type: 'select', options: antecedentes2024 },
-        { key: 'originFeat', label: 'Talento de Origem', type: 'text' },
+        { key: 'background', label: 'Origem / Antecedente', type: 'select', options: [...antecedentes2024] },
+        { key: 'originFeat', label: 'Talento de Origem', type: 'select', options: [...talentosOrigem2024] },
         ...section.fields.filter((f) => f.key === 'alignment' || f.key === 'experiencePoints'),
       ],
     };

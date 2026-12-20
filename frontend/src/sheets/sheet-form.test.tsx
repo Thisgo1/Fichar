@@ -189,4 +189,65 @@ describe('SheetForm', () => {
       },
     })
   })
+
+  it('define Talento de Origem automaticamente pelo Antecedente segundo o livro 2024', async () => {
+    const onSubmit = vi.fn()
+    const dnd55Template = {
+      ...dnd5eTemplate,
+      id: 'tpl-55',
+      name: 'Ficha D&D 5.5 (2024)',
+      system: 'D&D 5.5 (2024)',
+      fields: {
+        sections: [
+          {
+            key: 'identity',
+            label: 'Identidade',
+            fields: [
+              { key: 'species', label: 'Espécie', type: 'select' as const, required: true, options: ['Elfo', 'Humano'] },
+              { key: 'class', label: 'Classe', type: 'select' as const, required: true, options: ['Guerreiro', 'Mago'] },
+              { key: 'level', label: 'Nível', type: 'number' as const, required: true, min: 1, max: 20 },
+              { key: 'background', label: 'Origem / Antecedente', type: 'select' as const, options: ['Artesão', 'Fazendeiro'] },
+              { key: 'originFeat', label: 'Talento de Origem', type: 'select' as const, options: ['Artifista', 'Vigoroso', 'Sortudo'] },
+            ],
+          },
+          dnd5eTemplate.fields.sections[1],
+        ],
+      },
+    }
+
+    render(<SheetForm template={dnd55Template} onSubmit={onSubmit} />)
+
+    await userEvent.type(screen.getByLabelText(/^Nome do personagem/), 'Bram')
+    await userEvent.selectOptions(screen.getByLabelText(/^Espécie/), 'Elfo')
+    await userEvent.selectOptions(screen.getByLabelText(/^Classe/), 'Guerreiro')
+    await userEvent.selectOptions(screen.getByLabelText(/^Origem \/ Antecedente/), 'Artesão')
+
+    const originFeatSelect = screen.getByLabelText(/^Talento de Origem/)
+    expect(originFeatSelect).toHaveValue('Artifista')
+    expect(originFeatSelect).toBeDisabled()
+    expect(screen.getByText(/20% de desconto/)).toBeInTheDocument()
+
+    // Humano (Versátil) libera escolha adicional
+    await userEvent.selectOptions(screen.getByLabelText(/^Espécie/), 'Humano')
+    expect(originFeatSelect).not.toBeDisabled()
+    await userEvent.selectOptions(originFeatSelect, 'Sortudo')
+
+    await userEvent.type(screen.getByLabelText(/^Nível/), '1')
+    await userEvent.type(screen.getByLabelText(/^Força/), '15')
+    await userEvent.type(screen.getByLabelText(/^Destreza/), '12')
+    await userEvent.click(screen.getByRole('button', { name: /salvar/i }))
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: 'Bram',
+      values: {
+        species: 'Humano',
+        class: 'Guerreiro',
+        level: 1,
+        background: 'Artesão',
+        originFeat: 'Sortudo',
+        strength: 15,
+        dexterity: 12,
+      },
+    })
+  })
 })
