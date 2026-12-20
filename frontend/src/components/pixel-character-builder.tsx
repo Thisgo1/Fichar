@@ -97,10 +97,15 @@ function pickRandom<T>(items: T[]): T {
   return items[Math.floor(Math.random() * items.length)]
 }
 
-export function PixelCharacterBuilder() {
+interface PixelCharacterBuilderProps {
+  value?: CharacterBuild
+  onChange?: (build: CharacterBuild) => void
+}
+
+export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilderProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [activeTab, setActiveTab] = useState<LayerCategory>('hair')
-  const [build, setBuild] = useState<CharacterBuild>(() => {
+  const [internalBuild, setInternalBuild] = useState<CharacterBuild>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
       if (saved) return { ...DEFAULT_CHARACTER_BUILD, ...JSON.parse(saved) }
@@ -109,6 +114,12 @@ export function PixelCharacterBuilder() {
     }
     return DEFAULT_CHARACTER_BUILD
   })
+  const build = value ?? internalBuild
+  const setBuild = (updater: CharacterBuild | ((prev: CharacterBuild) => CharacterBuild)) => {
+    const next = typeof updater === 'function' ? updater(build) : updater
+    if (!value) setInternalBuild(next)
+    onChange?.(next)
+  }
   const [copied, setCopied] = useState(false)
   const [savedNotice, setSavedNotice] = useState(false)
 
