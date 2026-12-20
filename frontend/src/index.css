@@ -155,6 +155,15 @@ h1, h2, h3 {
   .dark {
     color-scheme: dark;
   }
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgba(7, 11, 20, 0.58);
+    backdrop-filter: blur(4px);
+  }
   button {
     cursor: pointer;
   }
