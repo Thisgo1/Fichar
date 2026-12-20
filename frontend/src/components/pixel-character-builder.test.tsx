@@ -4,39 +4,44 @@ import { describe, expect, it, vi } from 'vitest'
 import { PixelCharacterBuilder } from './pixel-character-builder'
 
 describe('PixelCharacterBuilder', () => {
-  it('renders category tabs and switches between categories', async () => {
+  it('filters D&D and Call of Cthulhu items by system', async () => {
     const user = userEvent.setup()
     render(<PixelCharacterBuilder />)
 
-    expect(screen.getByRole('button', { name: 'Cabelo' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Roupa' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Aleatório' })).toBeInTheDocument()
-
+    // Default system is D&D 5e / 5.5
     await user.click(screen.getByRole('button', { name: 'Roupa' }))
     expect(screen.getByText('Armadura de Couro')).toBeInTheDocument()
     expect(screen.getByText('Armadura de Placas')).toBeInTheDocument()
-    expect(screen.getByText('Brunea de Escamas')).toBeInTheDocument()
-    expect(screen.getByText('Veste Arcana')).toBeInTheDocument()
+    expect(screen.queryByText('Sobretudo de Detetive')).not.toBeInTheDocument()
+
+    // Switch to Call of Cthulhu 7e
+    await user.click(screen.getByRole('button', { name: 'Chamado de Cthulhu 7e' }))
     expect(screen.getByText('Sobretudo de Detetive')).toBeInTheDocument()
     expect(screen.getByText('Terno Miskatonic')).toBeInTheDocument()
+    expect(screen.queryByText('Armadura de Placas')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Chapéu' }))
-    expect(screen.getByText('Capuz de Patrulheiro')).toBeInTheDocument()
-    expect(screen.getByText('Coroa Real')).toBeInTheDocument()
     expect(screen.getByText('Chapéu Fedora')).toBeInTheDocument()
+    expect(screen.queryByText('Chapéu de Mago')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Arma' }))
-    expect(screen.getByText('Cajado Arcano')).toBeInTheDocument()
-    expect(screen.getByText('Espada Longa & Escudo')).toBeInTheDocument()
-    expect(screen.getByText('Machado Grande')).toBeInTheDocument()
-    expect(screen.getByText('Arco Longo')).toBeInTheDocument()
-    expect(screen.getByText('Adagas Duplas')).toBeInTheDocument()
-    expect(screen.getByText('Pistola (PHB 2024)')).toBeInTheDocument()
     expect(screen.getByText('Revólver .38')).toBeInTheDocument()
     expect(screen.getByText('Tomo & Lanterna')).toBeInTheDocument()
+    expect(screen.queryByText('Machado Grande')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Fundo' }))
     expect(screen.getByText('Biblioteca Miskatonic')).toBeInTheDocument()
+    expect(screen.queryByText('Taverna')).not.toBeInTheDocument()
+  })
+
+  it('locks system when system prop is provided', async () => {
+    const user = userEvent.setup()
+    render(<PixelCharacterBuilder system="coc" />)
+
+    expect(screen.queryByText('Sistema:')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Roupa' }))
+    expect(screen.getByText('Sobretudo de Detetive')).toBeInTheDocument()
+    expect(screen.queryByText('Armadura de Couro')).not.toBeInTheDocument()
   })
 
   it('saves preset to localStorage when clicking Salvar', async () => {
