@@ -45,16 +45,67 @@ const tiposDeCriatura = [
   'Morto-vivo',
 ];
 
+export const racas5e = [
+  'Aasimar',
+  'Anão',
+  'Draconato',
+  'Elfo',
+  'Gnomo',
+  'Golias',
+  'Halfling',
+  'Humano',
+  'Meio-Elfo',
+  'Meio-Orc',
+  'Orc',
+  'Tiefling',
+] as const;
+
+export const classes5e = [
+  'Bárbaro',
+  'Bardo',
+  'Bruxo',
+  'Clérigo',
+  'Druida',
+  'Feiticeiro',
+  'Guardião',
+  'Guerreiro',
+  'Ladino',
+  'Mago',
+  'Monge',
+  'Paladino',
+  'Gunner (Zaman)',
+] as const;
+
+export const antecedentes5e = [
+  'Acólito',
+  'Andarilho',
+  'Artesão',
+  'Artista',
+  'Charlatão',
+  'Criminoso',
+  'Eremita',
+  'Escriba',
+  'Fazendeiro',
+  'Guarda',
+  'Guia',
+  'Marinheiro',
+  'Mercador',
+  'Nobre',
+  'Sábio',
+  'Soldado',
+] as const;
+
 export const dnd5eTemplateSections: TemplateSection[] = [
   {
     key: 'identity',
     label: 'Identidade',
     fields: [
-      { key: 'race', label: 'Raça', type: 'text', required: true },
-      { key: 'class', label: 'Classe', type: 'text', required: true },
+      { key: 'race', label: 'Raça', type: 'select', required: true, options: [...racas5e] },
+      { key: 'class', label: 'Classe', type: 'select', required: true, options: [...classes5e] },
+      { key: 'subclass', label: 'Subclasse', type: 'text' },
       { key: 'level', label: 'Nível', type: 'number', required: true, min: 1, max: 20 },
       { key: 'multiclass', label: 'Multiclasse', type: 'text' },
-      { key: 'background', label: 'Antecedente', type: 'text' },
+      { key: 'background', label: 'Antecedente', type: 'select', options: [...antecedentes5e] },
       { key: 'alignment', label: 'Alinhamento', type: 'select', options: alignamentos },
       { key: 'experiencePoints', label: 'Pontos de Experiência', type: 'number', min: 0 },
     ],

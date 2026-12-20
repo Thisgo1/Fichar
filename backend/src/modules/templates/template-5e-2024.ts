@@ -1,6 +1,6 @@
 import { dnd5eTemplateSections, type TemplateSection } from './template-5e';
 
-const classes2024 = [
+export const classes2024 = [
   'Bárbaro',
   'Bardo',
   'Bruxo',
@@ -14,9 +14,9 @@ const classes2024 = [
   'Monge',
   'Paladino',
   'Gunner (Zaman)',
-];
+] as const;
 
-const especies2024 = [
+export const especies2024 = [
   'Aasimar',
   'Anão',
   'Draconato',
@@ -27,7 +27,7 @@ const especies2024 = [
   'Humano',
   'Orc',
   'Tiefling',
-];
+] as const;
 
 const antecedentes2024 = [
   'Acólito',
@@ -53,8 +53,8 @@ export const dnd55TemplateSections: TemplateSection[] = dnd5eTemplateSections.ma
     return {
       ...section,
       fields: [
-        { key: 'species', label: 'Espécie', type: 'select', required: true, options: especies2024 },
-        { key: 'class', label: 'Classe', type: 'select', required: true, options: classes2024 },
+        { key: 'species', label: 'Espécie', type: 'select', required: true, options: [...especies2024] },
+        { key: 'class', label: 'Classe', type: 'select', required: true, options: [...classes2024] },
         { key: 'subclass', label: 'Subclasse', type: 'text' },
         { key: 'level', label: 'Nível', type: 'number', required: true, min: 1, max: 20 },
         { key: 'multiclass', label: 'Multiclasse', type: 'text' },
