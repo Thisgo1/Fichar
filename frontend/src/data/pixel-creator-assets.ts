@@ -206,6 +206,9 @@ export const HAIR_OPTIONS: SpriteOption[] = [
   { id: 'hair_bob', label: 'Chanel / Bob', src: '/pixel-creator/hair_bob.png', system: 'all' },
   { id: 'hair_curly', label: 'Cacheado / Afro', src: '/pixel-creator/hair_curly.png', system: 'all' },
   { id: 'hair_ponytail', label: 'Rabo de Cavalo', src: '/pixel-creator/hair_ponytail.png', system: 'all' },
+  { id: 'hair_braids', label: 'Tranças', src: '/pixel-creator/hair_braids.png', system: 'all' },
+  { id: 'hair_mohawk', label: 'Moicano', src: '/pixel-creator/hair_mohawk.png', system: 'all' },
+  { id: 'hair_slick', label: 'Penteado 1920s', src: '/pixel-creator/hair_slick.png', system: 'all' },
 ]
 
 export const ARMOR_OPTIONS: SpriteOption[] = [
