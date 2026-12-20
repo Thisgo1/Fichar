@@ -1,5 +1,18 @@
-export type LayerCategory = 'background' | 'skin' | 'hair' | 'armor' | 'hat' | 'weapon'
+export type LayerCategory = 'species' | 'hair' | 'armor' | 'hat' | 'weapon' | 'skin' | 'background'
 export type RpgSystemFilter = 'all' | 'dnd' | 'coc'
+export type BodyShapeId = 'standard' | 'stout' | 'tall' | 'small'
+
+export interface BodyShapeOption {
+  id: BodyShapeId
+  label: string
+  scaleX: number
+  scaleY: number
+}
+
+export interface SpeciesOption extends SpriteOption {
+  defaultBodyShape: BodyShapeId
+  tintMode?: 'skin' | 'hair' | 'none'
+}
 
 export interface SpriteOption {
   id: string
@@ -19,6 +32,8 @@ export interface ColorSwatch {
 
 export interface CharacterBuild {
   background: string
+  species: string
+  bodyShape: BodyShapeId
   skinColor: string
   hair: string
   hairColor: string
@@ -29,6 +44,8 @@ export interface CharacterBuild {
 
 export const DEFAULT_CHARACTER_BUILD: CharacterBuild = {
   background: 'bg_tavern',
+  species: 'species_human',
+  bodyShape: 'standard',
   skinColor: '#f3d2b3',
   hair: 'hair_spiky',
   hairColor: '#5c3c24',
@@ -36,6 +53,106 @@ export const DEFAULT_CHARACTER_BUILD: CharacterBuild = {
   hat: 'hat_none',
   weapon: 'weapon_none',
 }
+
+export const BODY_SHAPE_OPTIONS: BodyShapeOption[] = [
+  { id: 'standard', label: 'Padrão', scaleX: 1, scaleY: 1 },
+  { id: 'stout', label: 'Robusto', scaleX: 1.12, scaleY: 0.96 },
+  { id: 'tall', label: 'Alto / Colossal', scaleX: 1.07, scaleY: 1.08 },
+  { id: 'small', label: 'Pequeno', scaleX: 0.86, scaleY: 0.84 },
+]
+
+export const SPECIES_OPTIONS: SpeciesOption[] = [
+  {
+    id: 'species_human',
+    label: 'Humano',
+    subtitle: 'Versátil · D&D 2024',
+    src: null,
+    system: 'all',
+    defaultBodyShape: 'standard',
+    tintMode: 'none',
+  },
+  {
+    id: 'species_elf',
+    label: 'Elfo',
+    subtitle: 'Orelhas Pontudas · D&D 2024',
+    src: '/pixel-creator/species_elf.png',
+    system: 'dnd',
+    defaultBodyShape: 'standard',
+    tintMode: 'skin',
+  },
+  {
+    id: 'species_dwarf',
+    label: 'Anão',
+    subtitle: 'Barba Trançada · D&D 2024',
+    src: '/pixel-creator/species_dwarf.png',
+    system: 'dnd',
+    defaultBodyShape: 'stout',
+    tintMode: 'hair',
+  },
+  {
+    id: 'species_halfling',
+    label: 'Pequenino',
+    subtitle: 'Estatura Pequena · D&D 2024',
+    src: null,
+    system: 'dnd',
+    defaultBodyShape: 'small',
+    tintMode: 'none',
+  },
+  {
+    id: 'species_gnome',
+    label: 'Gnomo',
+    subtitle: 'Pequeno · Orelhas Pontudas',
+    src: '/pixel-creator/species_elf.png',
+    system: 'dnd',
+    defaultBodyShape: 'small',
+    tintMode: 'skin',
+  },
+  {
+    id: 'species_orc',
+    label: 'Orc',
+    subtitle: 'Presas · Robusto · D&D 2024',
+    src: '/pixel-creator/species_orc.png',
+    system: 'dnd',
+    defaultBodyShape: 'stout',
+    tintMode: 'none',
+  },
+  {
+    id: 'species_goliath',
+    label: 'Golias',
+    subtitle: 'Gigante · Alto · D&D 2024',
+    src: null,
+    system: 'dnd',
+    defaultBodyShape: 'tall',
+    tintMode: 'none',
+  },
+  {
+    id: 'species_dragonborn',
+    label: 'Draconato',
+    subtitle: 'Chifres & Cauda · D&D 2024',
+    src: '/pixel-creator/species_dragonborn.png',
+    system: 'dnd',
+    defaultBodyShape: 'tall',
+    tintMode: 'skin',
+  },
+  {
+    id: 'species_tiefling',
+    label: 'Tiferino',
+    subtitle: 'Chifres & Cauda · D&D 2024',
+    src: '/pixel-creator/species_tiefling.png',
+    system: 'dnd',
+    defaultBodyShape: 'standard',
+    tintMode: 'none',
+  },
+  {
+    id: 'species_aasimar',
+    label: 'Aasimar',
+    subtitle: 'Auréola & Asas · D&D 2024',
+    src: '/pixel-creator/species_aasimar.png',
+    system: 'dnd',
+    defaultBodyShape: 'standard',
+    tintMode: 'none',
+  },
+]
 
 export function filterOptionsBySystem(
   options: SpriteOption[],
@@ -64,6 +181,8 @@ export const HAIR_OPTIONS: SpriteOption[] = [
   { id: 'hair_none', label: 'Careca', src: null, system: 'all' },
   { id: 'hair_spiky', label: 'Espetado', src: '/pixel-creator/hair_spiky.png', system: 'all' },
   { id: 'hair_long', label: 'Longo Ondulado', src: '/pixel-creator/hair_long.png', system: 'all' },
+  { id: 'hair_bob', label: 'Chanel / Bob', src: '/pixel-creator/hair_bob.png', system: 'all' },
+  { id: 'hair_curly', label: 'Cacheado / Afro', src: '/pixel-creator/hair_curly.png', system: 'all' },
 ]
 
 export const ARMOR_OPTIONS: SpriteOption[] = [

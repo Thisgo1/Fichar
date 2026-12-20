@@ -4,16 +4,20 @@ import { Button } from '@/components/ui/button'
 import {
   ARMOR_OPTIONS,
   BACKGROUND_OPTIONS,
+  BODY_SHAPE_OPTIONS,
   DEFAULT_CHARACTER_BUILD,
   filterOptionsBySystem,
   HAIR_OPTIONS,
   HAIR_SWATCHES,
   HAT_OPTIONS,
   SKIN_SWATCHES,
+  SPECIES_OPTIONS,
   WEAPON_OPTIONS,
+  type BodyShapeId,
   type CharacterBuild,
   type LayerCategory,
   type RpgSystemFilter,
+  type SpeciesOption,
   type SpriteOption,
 } from '@/data/pixel-creator-assets'
 
@@ -22,6 +26,7 @@ const EXPORT_SIZE = 512
 const STORAGE_KEY = 'fichar_pixel_creator_preset_v1'
 
 const CATEGORY_TABS: { id: LayerCategory; label: string }[] = [
+  { id: 'species', label: 'Espécie / Corpo' },
   { id: 'hair', label: 'Cabelo' },
   { id: 'armor', label: 'Roupa' },
   { id: 'hat', label: 'Chapéu' },
@@ -151,6 +156,10 @@ export function PixelCharacterBuilder({
   const [savedNotice, setSavedNotice] = useState(false)
 
   const bgOptions = useMemo(() => filterOptionsBySystem(BACKGROUND_OPTIONS, activeSystem), [activeSystem])
+  const speciesOptions = useMemo(
+    () => filterOptionsBySystem(SPECIES_OPTIONS, activeSystem) as SpeciesOption[],
+    [activeSystem],
+  )
   const hairOptions = useMemo(() => filterOptionsBySystem(HAIR_OPTIONS, activeSystem), [activeSystem])
   const armorOptions = useMemo(() => filterOptionsBySystem(ARMOR_OPTIONS, activeSystem), [activeSystem])
   const hatOptions = useMemo(() => filterOptionsBySystem(HAT_OPTIONS, activeSystem), [activeSystem])
@@ -160,12 +169,14 @@ export function PixelCharacterBuilder({
     setSelectedSystem(nextSystem)
     if (nextSystem === 'all') return
     const nextBgs = filterOptionsBySystem(BACKGROUND_OPTIONS, nextSystem)
+    const nextSpecies = filterOptionsBySystem(SPECIES_OPTIONS, nextSystem)
     const nextArmors = filterOptionsBySystem(ARMOR_OPTIONS, nextSystem)
     const nextHats = filterOptionsBySystem(HAT_OPTIONS, nextSystem)
     const nextWeapons = filterOptionsBySystem(WEAPON_OPTIONS, nextSystem)
     setBuild((prev) => ({
       ...prev,
       background: nextBgs.some((o) => o.id === prev.background) ? prev.background : (nextBgs[1]?.id ?? nextBgs[0].id),
+      species: nextSpecies.some((o) => o.id === prev.species) ? prev.species : nextSpecies[0].id,
       armor: nextArmors.some((o) => o.id === prev.armor) ? prev.armor : nextArmors[0].id,
       hat: nextHats.some((o) => o.id === prev.hat) ? prev.hat : nextHats[0].id,
       weapon: nextWeapons.some((o) => o.id === prev.weapon) ? prev.weapon : nextWeapons[0].id,
@@ -185,6 +196,8 @@ export function PixelCharacterBuilder({
       ctx.clearRect(0, 0, NATIVE_SIZE, NATIVE_SIZE)
 
       const bgOpt = BACKGROUND_OPTIONS.find((o) => o.id === build.background)
+      const speciesOpt = SPECIES_OPTIONS.find((o) => o.id === build.species)
+      const shapeOpt = BODY_SHAPE_OPTIONS.find((o) => o.id === build.bodyShape) ?? BODY_SHAPE_OPTIONS[0]
       const hairOpt = HAIR_OPTIONS.find((o) => o.id === build.hair)
       const armorOpt = ARMOR_OPTIONS.find((o) => o.id === build.armor)
       const hatOpt = HAT_OPTIONS.find((o) => o.id === build.hat)
@@ -242,7 +255,24 @@ export function PixelCharacterBuilder({
           charCtx.drawImage(weaponImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
         }
 
+        if (speciesOpt?.src) {
+          const speciesImg = await loadImage(speciesOpt.src)
+          if (cancelled) return
+          if (speciesOpt.tintMode === 'skin') {
+            charCtx.drawImage(tintImageToCanvas(speciesImg, build.skinColor, 'skin'), 0, 0)
+          } else if (speciesOpt.tintMode === 'hair') {
+            charCtx.drawImage(tintImageToCanvas(speciesImg, build.hairColor, 'multiply-bright'), 0, 0)
+          } else {
+            charCtx.drawImage(speciesImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
+          }
+        }
+
+        ctx.save()
+        ctx.translate(64, 113)
+        ctx.scale(shapeOpt.scaleX, shapeOpt.scaleY)
+        ctx.translate(-64, -113)
         ctx.drawImage(charCanvas, 0, 0)
+        ctx.restore()
       } catch {
         // Keep partial canvas if an asset fails to load
       }
@@ -255,8 +285,11 @@ export function PixelCharacterBuilder({
   }, [build])
 
   function handleRandomize() {
+    const pickedSpecies = pickRandom(speciesOptions)
     setBuild({
       background: pickRandom(bgOptions).id,
+      species: pickedSpecies.id,
+      bodyShape: pickedSpecies.defaultBodyShape,
       skinColor: pickRandom(SKIN_SWATCHES).hex,
       hair: pickRandom(hairOptions).id,
       hairColor: pickRandom(HAIR_SWATCHES).hex,
@@ -430,6 +463,51 @@ export function PixelCharacterBuilder({
             )
           })}
         </div>
+
+        {activeTab === 'species' && (
+          <div className="space-y-4">
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Forma do Corpo
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {BODY_SHAPE_OPTIONS.map((shape) => {
+                  const active = build.bodyShape === shape.id
+                  return (
+                    <button
+                      key={shape.id}
+                      type="button"
+                      onClick={() =>
+                        setBuild((prev) => ({ ...prev, bodyShape: shape.id as BodyShapeId }))
+                      }
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        active
+                          ? 'border-primary bg-primary/10 text-primary ring-2 ring-primary/30'
+                          : 'border-border/70 bg-background/60 hover:border-primary/40'
+                      }`}
+                    >
+                      {shape.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Espécie (D&amp;D 5.5 · Livro do Jogador 2024)
+              </p>
+              {renderSpriteGrid(speciesOptions, build.species, (id) => {
+                const sp = speciesOptions.find((o) => o.id === id)
+                setBuild((prev) => ({
+                  ...prev,
+                  species: id,
+                  bodyShape: sp?.defaultBodyShape ?? prev.bodyShape,
+                }))
+              })}
+            </div>
+          </div>
+        )}
 
         {activeTab === 'hair' && (
           <div className="space-y-4">
