@@ -3,7 +3,7 @@ import { authGuard } from '../../middleware/auth-guard';
 import { validateBody } from '../../middleware/validate-body';
 import { AppError } from '../../errors/app-error';
 import { isSheetKind } from './sheet-kind';
-import { createSheetSchema, updateSheetSchema } from './sheets.schemas';
+import { createSheetSchema, shareSheetSchema, updateSheetSchema } from './sheets.schemas';
 import * as sheetsService from './sheets.service';
 
 export const sheetsRouter = Router();
@@ -48,6 +48,32 @@ sheetsRouter.put('/sheets/:id', authGuard, validateBody(updateSheetSchema), asyn
 sheetsRouter.delete('/sheets/:id', authGuard, async (req, res, next) => {
   try {
     await sheetsService.deleteSheet(req.userId!, req.params.id as string);
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
+
+sheetsRouter.get('/sheets/:id/shares', authGuard, async (req, res, next) => {
+  try {
+    res.json(await sheetsService.listSheetShares(req.userId!, req.params.id as string));
+  } catch (err) {
+    next(err);
+  }
+});
+
+sheetsRouter.post('/sheets/:id/shares', authGuard, validateBody(shareSheetSchema), async (req, res, next) => {
+  try {
+    const share = await sheetsService.shareSheet(req.userId!, req.params.id as string, req.body);
+    res.status(201).json(share);
+  } catch (err) {
+    next(err);
+  }
+});
+
+sheetsRouter.delete('/sheets/:id/shares/:userId', authGuard, async (req, res, next) => {
+  try {
+    await sheetsService.removeSheetShare(req.userId!, req.params.id as string, req.params.userId as string);
     res.status(204).end();
   } catch (err) {
     next(err);

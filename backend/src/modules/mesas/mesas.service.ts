@@ -197,8 +197,11 @@ export async function joinMesa(mesaId: string, userId: string, input: JoinMesaIn
     throw new AppError(403, 'Código de convite inválido');
   }
 
-  const sheet = await prisma.sheet.findUnique({ where: { id: input.sheetId } });
-  if (!sheet || sheet.userId !== userId) {
+  const sheet = await prisma.sheet.findUnique({
+    where: { id: input.sheetId },
+    include: { shares: { where: { userId }, select: { id: true } } },
+  });
+  if (!sheet || (sheet.userId !== userId && sheet.shares.length === 0)) {
     throw new AppError(404, 'Ficha não encontrada');
   }
 

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Share2 } from 'lucide-react'
 import { deleteSheet, listSheets } from '../lib/sheets-api'
 import { SHEET_KIND_LABELS, type SheetDto, type SheetKind } from '../sheets/types'
+import { SheetShareDialog } from '@/components/sheet-share-dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -27,6 +29,7 @@ const TABS: Array<{ value: 'TODAS' | SheetKind; label: string }> = [
 export function SheetsPage() {
   const [sheets, setSheets] = useState<SheetDto[] | null>(null)
   const [kindFilter, setKindFilter] = useState<'TODAS' | SheetKind>('TODAS')
+  const [sharingSheet, setSharingSheet] = useState<{ id: string; name: string } | null>(null)
 
   useEffect(() => {
     listSheets().then(setSheets)
@@ -74,32 +77,59 @@ export function SheetsPage() {
         <p className="text-muted-foreground">Nenhuma ficha deste tipo ainda.</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visiveis.map((sheet) => (
-            <Card key={sheet.id}>
-              <CardHeader>
-                <span className="text-xs font-semibold uppercase text-muted-foreground">
-                  {SHEET_KIND_LABELS[sheet.kind]}
-                </span>
-                <CardTitle>{sheet.name}</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <p className="text-sm text-muted-foreground">{summary(sheet) || 'Sem detalhes'}</p>
-                <div className="flex gap-2">
-                  <Link to={`/sheets/${sheet.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                    Ver
-                  </Link>
-                  <Link to={`/sheets/${sheet.id}/edit`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                    Editar
-                  </Link>
-                  <Button variant="ghost" size="sm" onClick={() => handleDelete(sheet)}>
-                    Excluir
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+          {visiveis.map((sheet) => {
+            const isOwner = sheet.owner !== false
+            const canEdit = isOwner || Boolean(sheet.canEdit)
+            return (
+              <Card key={sheet.id}>
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold uppercase text-muted-foreground">
+                      {SHEET_KIND_LABELS[sheet.kind]}
+                    </span>
+                    {!isOwner && (
+                      <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                        {sheet.sharedByName ? `Compartilhada por ${sheet.sharedByName}` : 'Compartilhada'}
+                      </span>
+                    )}
+                  </div>
+                  <CardTitle>{sheet.name}</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <p className="text-sm text-muted-foreground">{summary(sheet) || 'Sem detalhes'}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Link to={`/sheets/${sheet.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                      Ver
+                    </Link>
+                    {canEdit && (
+                      <Link to={`/sheets/${sheet.id}/edit`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                        Editar
+                      </Link>
+                    )}
+                    {isOwner && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSharingSheet({ id: sheet.id, name: sheet.name })}
+                      >
+                        <Share2 className="mr-1 h-3.5 w-3.5" />
+                        Compartilhar
+                      </Button>
+                    )}
+                    {isOwner && (
+                      <Button variant="ghost" size="sm" onClick={() => handleDelete(sheet)}>
+                        Excluir
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
         </div>
       )}
+
+      <SheetShareDialog sheet={sharingSheet} onClose={() => setSharingSheet(null)} />
     </div>
   )
 }

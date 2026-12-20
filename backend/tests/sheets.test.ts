@@ -216,3 +216,84 @@ describe('DELETE /sheets/:id', () => {
     expect(get.status).toBe(404);
   });
 });
+
+describe('Compartilhamento de fichas (/sheets/:id/shares)', () => {
+  it('permite compartilhar ficha com outro usuário, listar, editar quando canEdit=true e revogar', async () => {
+    const ownerToken = await authHeader();
+    const playerEmail = `player-${Date.now()}@example.com`;
+    const playerReg = await request(app)
+      .post('/auth/register')
+      .send({ name: 'Jogador', email: playerEmail, password: 'password123' });
+    const playerToken = `Bearer ${playerReg.body.token}`;
+
+    const templateId = await getTemplateId(ownerToken);
+    const created = await request(app)
+      .post('/sheets')
+      .set('Authorization', ownerToken)
+      .send({ name: 'Herói Pronto', templateId, values: validValues });
+
+    const shareRes = await request(app)
+      .post(`/sheets/${created.body.id}/shares`)
+      .set('Authorization', ownerToken)
+      .send({ email: playerEmail, canEdit: true });
+    expect(shareRes.status).toBe(201);
+    expect(shareRes.body).toMatchObject({
+      userEmail: playerEmail,
+      canEdit: true,
+    });
+
+    const listPlayer = await request(app).get('/sheets').set('Authorization', playerToken);
+    expect(listPlayer.status).toBe(200);
+    expect(listPlayer.body).toHaveLength(1);
+    expect(listPlayer.body[0]).toMatchObject({
+      id: created.body.id,
+      owner: false,
+      canEdit: true,
+    });
+
+    const editRes = await request(app)
+      .put(`/sheets/${created.body.id}`)
+      .set('Authorization', playerToken)
+      .send({ name: 'Herói Editado' });
+    expect(editRes.status).toBe(200);
+    expect(editRes.body.name).toBe('Herói Editado');
+
+    const delShare = await request(app)
+      .delete(`/sheets/${created.body.id}/shares/${playerReg.body.user.id}`)
+      .set('Authorization', ownerToken);
+    expect(delShare.status).toBe(204);
+
+    const listAfter = await request(app).get('/sheets').set('Authorization', playerToken);
+    expect(listAfter.body).toHaveLength(0);
+  });
+
+  it('bloqueia edição quando compartilhada como somente leitura (canEdit=false)', async () => {
+    const ownerToken = await authHeader();
+    const playerEmail = `reader-${Date.now()}@example.com`;
+    const playerReg = await request(app)
+      .post('/auth/register')
+      .send({ name: 'Leitor', email: playerEmail, password: 'password123' });
+    const playerToken = `Bearer ${playerReg.body.token}`;
+
+    const templateId = await getTemplateId(ownerToken);
+    const created = await request(app)
+      .post('/sheets')
+      .set('Authorization', ownerToken)
+      .send({ name: 'Somente Leitura', templateId, values: validValues });
+
+    await request(app)
+      .post(`/sheets/${created.body.id}/shares`)
+      .set('Authorization', ownerToken)
+      .send({ email: playerEmail, canEdit: false });
+
+    const getRes = await request(app).get(`/sheets/${created.body.id}`).set('Authorization', playerToken);
+    expect(getRes.status).toBe(200);
+    expect(getRes.body.canEdit).toBe(false);
+
+    const editRes = await request(app)
+      .put(`/sheets/${created.body.id}`)
+      .set('Authorization', playerToken)
+      .send({ name: 'Tentativa' });
+    expect(editRes.status).toBe(404);
+  });
+});

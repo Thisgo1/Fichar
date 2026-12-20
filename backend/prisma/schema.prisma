@@ -15,7 +15,8 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   sheets       Sheet[]
-  ownedMesas   Mesa[]   @relation("MesaOwner")
+  sharedSheets SheetShare[]
+  ownedMesas   Mesa[]       @relation("MesaOwner")
   memberships  Membro[]
 }
 
@@ -45,6 +46,19 @@ model Sheet {
   updatedAt   DateTime      @updatedAt
   memberships Membro[]
   combatentes Combatente[]
+  shares      SheetShare[]
+}
+
+model SheetShare {
+  id        String   @id @default(cuid())
+  sheetId   String
+  sheet     Sheet    @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  canEdit   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([sheetId, userId])
 }
 
 model Mesa {

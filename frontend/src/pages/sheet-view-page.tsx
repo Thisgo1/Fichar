@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Share2 } from 'lucide-react'
 import { getSheet, listTemplates } from '../lib/sheets-api'
 import { ApiError } from '../lib/api'
 import { SHEET_KIND_LABELS, type SheetDto, type SheetTemplateDto } from '../sheets/types'
+import { SheetShareDialog } from '@/components/sheet-share-dialog'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 function displayValue(value: unknown): string {
@@ -17,6 +20,7 @@ export function SheetViewPage() {
   const [sheet, setSheet] = useState<SheetDto | null>(null)
   const [template, setTemplate] = useState<SheetTemplateDto | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [sharingOpen, setSharingOpen] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -49,13 +53,26 @@ export function SheetViewPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
       <div className="flex items-center justify-between">
         <div className="flex flex-col">
-          <span className="text-xs font-semibold uppercase text-muted-foreground">
-            {SHEET_KIND_LABELS[sheet.kind]}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold uppercase text-muted-foreground">
+              {SHEET_KIND_LABELS[sheet.kind]}
+            </span>
+            {sheet.owner === false && (
+              <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                {sheet.sharedByName ? `Compartilhada por ${sheet.sharedByName}` : 'Compartilhada'}
+              </span>
+            )}
+          </div>
           <h2 className="text-xl font-bold">{sheet.name}</h2>
         </div>
         <div className="flex items-center gap-4">
           {sheet.owner && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setSharingOpen(true)}>
+              <Share2 className="mr-1.5 h-3.5 w-3.5" />
+              Compartilhar
+            </Button>
+          )}
+          {(sheet.owner || sheet.canEdit) && (
             <Link to={`/sheets/${sheet.id}/edit`} className="text-sm text-primary underline">
               Editar ficha
             </Link>
@@ -94,6 +111,11 @@ export function SheetViewPage() {
           </CardContent>
         </Card>
       )}
+
+      <SheetShareDialog
+        sheet={sharingOpen ? { id: sheet.id, name: sheet.name } : null}
+        onClose={() => setSharingOpen(false)}
+      />
     </div>
   )
 }

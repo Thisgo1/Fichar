@@ -45,6 +45,18 @@ export interface SheetDto {
   parentId?: string | null
   values: Record<string, unknown>
   owner?: boolean
+  canEdit?: boolean
+  sharedByName?: string | null
   createdAt: string
   updatedAt: string
+}
+
+export interface SheetShareDto {
+  id: string
+  sheetId: string
+  userId: string
+  userName: string
+  userEmail: string
+  canEdit: boolean
+  createdAt: string
 }

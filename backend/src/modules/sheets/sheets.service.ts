@@ -6,7 +6,7 @@ import { dnd5eValuesSchema, dnd55ValuesSchema } from './sheet-values-5e';
 import { coc7eValuesSchema } from './sheet-values-coc7e';
 import { dnd5eEstatBlockSchema, dnd5eItemSchema, dnd5eMagiaSchema } from './sheet-values-5e-arsenal';
 import type { SheetKind } from './sheet-kind';
-import type { CreateSheetInput, UpdateSheetInput } from './sheets.schemas';
+import type { CreateSheetInput, ShareSheetInput, UpdateSheetInput } from './sheets.schemas';
 
 const validators: Record<string, z.ZodType> = {
   'D&D 5e:PERSONAGEM': dnd5eValuesSchema,
@@ -36,8 +36,20 @@ export interface SheetDto {
   parentId: string | null;
   values: Record<string, unknown>;
   owner: boolean;
+  canEdit: boolean;
+  sharedByName: string | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface SheetShareDto {
+  id: string;
+  sheetId: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  canEdit: boolean;
+  createdAt: Date;
 }
 
 function validateValues(system: string, kind: string, values: unknown): void {
@@ -56,6 +68,8 @@ function toSheetDto(
     'id' | 'kind' | 'name' | 'templateId' | 'parentId' | 'values' | 'createdAt' | 'updatedAt'
   >,
   owner = true,
+  canEdit = owner,
+  sharedByName: string | null = null,
 ): SheetDto {
   return {
     id: sheet.id,
@@ -65,6 +79,8 @@ function toSheetDto(
     parentId: sheet.parentId,
     values: JSON.parse(sheet.values) as Record<string, unknown>,
     owner,
+    canEdit,
+    sharedByName,
     createdAt: sheet.createdAt,
     updatedAt: sheet.updatedAt,
   };
@@ -123,10 +139,26 @@ export async function createSheet(userId: string, input: CreateSheetInput): Prom
 
 export async function listSheets(userId: string, kind?: SheetKind): Promise<SheetDto[]> {
   const sheets = await prisma.sheet.findMany({
-    where: { userId, ...(kind ? { kind } : {}) },
+    where: {
+      ...(kind ? { kind } : {}),
+      OR: [{ userId }, { shares: { some: { userId } } }],
+    },
+    include: {
+      user: { select: { name: true } },
+      shares: { where: { userId }, select: { canEdit: true } },
+    },
     orderBy: { createdAt: 'desc' },
   });
-  return sheets.map((sheet) => toSheetDto(sheet));
+  return sheets.map((sheet) => {
+    const isOwner = sheet.userId === userId;
+    const share = sheet.shares[0];
+    return toSheetDto(
+      sheet,
+      isOwner,
+      isOwner || Boolean(share?.canEdit),
+      isOwner ? null : sheet.user.name,
+    );
+  });
 }
 
 async function findOwnedSheet(userId: string, id: string): Promise<Sheet & { template: SheetTemplate }> {
@@ -153,17 +185,29 @@ async function sharesMesaWithSheet(sheetId: string, userId: string): Promise<boo
 }
 
 export async function getSheet(userId: string, id: string): Promise<SheetDto> {
-  const sheet = await prisma.sheet.findUnique({ where: { id } });
+  const sheet = await prisma.sheet.findUnique({
+    where: { id },
+    include: {
+      user: { select: { name: true } },
+      shares: { where: { userId }, select: { canEdit: true } },
+    },
+  });
   if (!sheet) {
     throw new AppError(404, 'Ficha não encontrada');
   }
 
   const isOwner = sheet.userId === userId;
-  if (!isOwner && !(await sharesMesaWithSheet(sheet.id, userId))) {
+  const share = sheet.shares[0];
+  if (!isOwner && !share && !(await sharesMesaWithSheet(sheet.id, userId))) {
     throw new AppError(404, 'Ficha não encontrada');
   }
 
-  return toSheetDto(sheet, isOwner);
+  return toSheetDto(
+    sheet,
+    isOwner,
+    isOwner || Boolean(share?.canEdit),
+    isOwner ? null : sheet.user.name,
+  );
 }
 
 export async function updateSheet(
@@ -171,7 +215,19 @@ export async function updateSheet(
   id: string,
   input: UpdateSheetInput,
 ): Promise<SheetDto> {
-  const sheet = await findOwnedSheet(userId, id);
+  const sheet = await prisma.sheet.findUnique({
+    where: { id },
+    include: {
+      template: true,
+      user: { select: { name: true } },
+      shares: { where: { userId }, select: { canEdit: true } },
+    },
+  });
+  const isOwner = sheet?.userId === userId;
+  const share = sheet?.shares[0];
+  if (!sheet || (!isOwner && !share?.canEdit)) {
+    throw new AppError(404, 'Ficha não encontrada');
+  }
 
   const data: { name?: string; values?: string; parentId?: string | null } = {};
   if (input.name !== undefined) {
@@ -185,14 +241,89 @@ export async function updateSheet(
     if (sheet.kind !== 'FAMILIAR') {
       throw new AppError(400, 'Apenas familiares têm ficha pai');
     }
-    data.parentId = await validateParent(userId, input.parentId);
+    data.parentId = await validateParent(sheet.userId, input.parentId);
   }
 
   const updated = await prisma.sheet.update({ where: { id }, data });
-  return toSheetDto(updated);
+  return toSheetDto(
+    updated,
+    isOwner,
+    true,
+    isOwner ? null : sheet.user.name,
+  );
 }
 
 export async function deleteSheet(userId: string, id: string): Promise<void> {
   await findOwnedSheet(userId, id);
   await prisma.sheet.delete({ where: { id } });
+}
+
+export async function listSheetShares(userId: string, sheetId: string): Promise<SheetShareDto[]> {
+  await findOwnedSheet(userId, sheetId);
+  const shares = await prisma.sheetShare.findMany({
+    where: { sheetId },
+    include: { user: { select: { id: true, name: true, email: true } } },
+    orderBy: { createdAt: 'asc' },
+  });
+  return shares.map((s) => ({
+    id: s.id,
+    sheetId: s.sheetId,
+    userId: s.userId,
+    userName: s.user.name,
+    userEmail: s.user.email,
+    canEdit: s.canEdit,
+    createdAt: s.createdAt,
+  }));
+}
+
+export async function shareSheet(
+  userId: string,
+  sheetId: string,
+  input: ShareSheetInput,
+): Promise<SheetShareDto> {
+  await findOwnedSheet(userId, sheetId);
+  const targetUser = await prisma.user.findUnique({
+    where: { email: input.email.trim().toLowerCase() },
+    select: { id: true, name: true, email: true },
+  });
+  if (!targetUser) {
+    throw new AppError(404, 'Usuário com este e-mail não encontrado');
+  }
+  if (targetUser.id === userId) {
+    throw new AppError(400, 'Você já é o dono desta ficha');
+  }
+
+  const share = await prisma.sheetShare.upsert({
+    where: { sheetId_userId: { sheetId, userId: targetUser.id } },
+    create: { sheetId, userId: targetUser.id, canEdit: input.canEdit },
+    update: { canEdit: input.canEdit },
+  });
+
+  return {
+    id: share.id,
+    sheetId: share.sheetId,
+    userId: targetUser.id,
+    userName: targetUser.name,
+    userEmail: targetUser.email,
+    canEdit: share.canEdit,
+    createdAt: share.createdAt,
+  };
+}
+
+export async function removeSheetShare(
+  userId: string,
+  sheetId: string,
+  targetUserId: string,
+): Promise<void> {
+  const sheet = await prisma.sheet.findUnique({ where: { id: sheetId } });
+  if (!sheet || (sheet.userId !== userId && targetUserId !== userId)) {
+    throw new AppError(404, 'Ficha não encontrada');
+  }
+
+  const deleted = await prisma.sheetShare.deleteMany({
+    where: { sheetId, userId: targetUserId },
+  });
+  if (deleted.count === 0) {
+    throw new AppError(404, 'Compartilhamento não encontrado');
+  }
 }
