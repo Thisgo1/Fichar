@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { Backpack, Dices, Footprints, Heart, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
+import { Backpack, BookOpen, Dices, Footprints, Heart, Info, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
 import { ITENS_PRESETS, MAGIAS_PRESETS, SUBCLASSES_2024 } from '@/data/compendio-5e'
+import { RACAS_5E_LISTA, RACAS_DETALHES, SUBCLASSES_DETALHES } from '@/data/subclasses-5e-detalhes'
+import { SubclassDetailsDialog } from '@/components/subclass-details-dialog'
 import { COC_PERICIAS_PRESETS } from '@/data/compendio-coc7e'
 import type { SheetTemplateDto, TemplateField } from './types'
 import { Button } from '@/components/ui/button'
@@ -728,6 +730,11 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
   const [newSpell, setNewSpell] = useState('')
   const [spellSearch, setSpellSearch] = useState('')
   const [newSkill, setNewSkill] = useState('')
+  const [subclassDialog, setSubclassDialog] = useState<{
+    classe: string
+    selected: string
+    onSelect?: (sub: string) => void
+  } | null>(null)
   const [rolledBreakdown, setRolledBreakdown] = useState<Array<{ abbr: string; total: number; dice: number[] }> | null>(
     null,
   )
@@ -742,7 +749,24 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
   })
 
   function setField(key: string, value: string): void {
-    setValues((prev) => ({ ...prev, [key]: value }))
+    setValues((prev) => {
+      const next = { ...prev, [key]: value }
+      if (key === 'class') {
+        const validSubs = SUBCLASSES_2024[value] ?? []
+        if (prev.subclass && !validSubs.includes(prev.subclass)) {
+          next.subclass = ''
+        }
+      }
+      if (key === 'level' && template.system !== 'Chamado de Cthulhu 7e') {
+        const prevLevel = Number(prev.level) || 1
+        const nextLevel = Number(value) || 1
+        const prevAutoProf = String(Math.ceil(prevLevel / 4) + 1)
+        if (!prev.proficiencyBonus || prev.proficiencyBonus === prevAutoProf) {
+          next.proficiencyBonus = String(Math.ceil(nextLevel / 4) + 1)
+        }
+      }
+      return next
+    })
   }
 
   function buildValues(): Record<string, unknown> {
@@ -1137,8 +1161,9 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                                   className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
                                   value={entry.classe}
                                   onChange={(e) => {
+                                    const nextClass = e.target.value
                                     const next = entries.map((item, i) =>
-                                      i === idx ? { ...item, classe: e.target.value } : item,
+                                      i === idx ? { ...item, classe: nextClass, subclasse: '' } : item,
                                     )
                                     setField('multiclass', serializeMulticlass(next))
                                   }}
@@ -1149,18 +1174,58 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                                     </option>
                                   ))}
                                 </select>
-                                <Input
-                                  aria-label={`Multiclasse ${idx + 1} subclasse`}
-                                  className="h-8 min-w-[120px] flex-1 text-xs"
-                                  placeholder="Subclasse (opcional)"
-                                  value={entry.subclasse}
-                                  onChange={(e) => {
-                                    const next = entries.map((item, i) =>
-                                      i === idx ? { ...item, subclasse: e.target.value } : item,
-                                    )
-                                    setField('multiclass', serializeMulticlass(next))
-                                  }}
-                                />
+                                {(() => {
+                                  const subOptions = SUBCLASSES_2024[entry.classe] ?? []
+                                  const isLegacySub = Boolean(entry.subclasse) && !subOptions.includes(entry.subclasse)
+                                  return (
+                                    <div className="flex min-w-[150px] flex-1 items-center gap-1">
+                                      <select
+                                        aria-label={`Multiclasse ${idx + 1} subclasse`}
+                                        className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                                        value={entry.subclasse}
+                                        onChange={(e) => {
+                                          const next = entries.map((item, i) =>
+                                            i === idx ? { ...item, subclasse: e.target.value } : item,
+                                          )
+                                          setField('multiclass', serializeMulticlass(next))
+                                        }}
+                                      >
+                                        <option value="">Subclasse (opcional)</option>
+                                        {subOptions.map((sub) => (
+                                          <option key={sub} value={sub}>
+                                            {sub}
+                                          </option>
+                                        ))}
+                                        {isLegacySub && (
+                                          <option value={entry.subclasse}>{entry.subclasse} (legado)</option>
+                                        )}
+                                      </select>
+                                      {entry.subclasse && (
+                                        <Button
+                                          type="button"
+                                          size="icon"
+                                          variant="ghost"
+                                          className="h-8 w-8 shrink-0"
+                                          aria-label={`Ver detalhes de ${entry.subclasse}`}
+                                          onClick={() =>
+                                            setSubclassDialog({
+                                              classe: entry.classe,
+                                              selected: entry.subclasse,
+                                              onSelect: (sub) => {
+                                                const next = entries.map((item, i) =>
+                                                  i === idx ? { ...item, subclasse: sub } : item,
+                                                )
+                                                setField('multiclass', serializeMulticlass(next))
+                                              },
+                                            })
+                                          }
+                                        >
+                                          <Info className="h-3.5 w-3.5 text-primary" />
+                                        </Button>
+                                      )}
+                                    </div>
+                                  )
+                                })()}
                                 <Input
                                   aria-label={`Multiclasse ${idx + 1} nível`}
                                   type="number"
@@ -1198,38 +1263,156 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                     )
                   }
 
-                  if (field.key === 'subclass') {
-                    const selectedClass = values.class ?? ''
-                    const options =
-                      SUBCLASSES_2024[selectedClass] ??
-                      Object.values(SUBCLASSES_2024).flat()
-                    const currentVal = values.subclass ?? ''
-                    const isCustom = Boolean(currentVal) && !options.includes(currentVal)
+                  if (field.key === 'race' || field.key === 'species') {
+                    const raceOptions = field.options && field.options.length > 0 ? field.options : [...RACAS_5E_LISTA]
+                    const currentVal = values[field.key] ?? ''
+                    const isLegacy = Boolean(currentVal) && !raceOptions.includes(currentVal)
+                    const raceInfo = RACAS_DETALHES[currentVal]
                     return (
                       <div key={field.key} className="flex flex-col gap-1.5">
-                        <Label htmlFor="field-subclass" className="text-xs font-medium text-muted-foreground">
+                        <Label htmlFor={`field-${field.key}`} className="text-xs font-medium text-muted-foreground">
                           {field.label}
+                          {field.required && <span className="text-destructive"> *</span>}
                         </Label>
                         <select
-                          id="field-subclass"
+                          id={`field-${field.key}`}
+                          required={field.required}
+                          disabled={disabled}
                           className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground"
-                          value={isCustom ? '__custom__' : currentVal}
-                          onChange={(e) => {
-                            if (e.target.value !== '__custom__') {
-                              setField('subclass', e.target.value)
-                            }
-                          }}
+                          value={currentVal}
+                          onChange={(e) => setField(field.key, e.target.value)}
+                        >
+                          <option value="">Selecione {field.label.toLowerCase()}...</option>
+                          {raceOptions.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                          {isLegacy && <option value={currentVal}>{currentVal} (legado)</option>}
+                        </select>
+                        {raceInfo && (
+                          <div className="rounded-lg border bg-background/50 px-2.5 py-2 text-[11px] text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
+                              <span>{raceInfo.tamanho}</span>
+                              <span>·</span>
+                              <span>{raceInfo.deslocamento}</span>
+                            </div>
+                            <p className="mt-0.5 leading-snug">{raceInfo.resumo}</p>
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {raceInfo.tracos.map((traco) => (
+                                <span key={traco} className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-secondary-foreground">
+                                  {traco}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  }
+
+                  if (field.key === 'subclass') {
+                    const selectedClass = values.class ?? ''
+                    const options = selectedClass ? (SUBCLASSES_2024[selectedClass] ?? []) : []
+                    const currentVal = values.subclass ?? ''
+                    const isLegacy = Boolean(currentVal) && !options.includes(currentVal)
+                    const details = currentVal ? SUBCLASSES_DETALHES[currentVal] : undefined
+                    return (
+                      <div key={field.key} className="flex flex-col gap-1.5 sm:col-span-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <Label htmlFor="field-subclass" className="text-xs font-medium text-muted-foreground">
+                            {field.label}
+                          </Label>
+                          {selectedClass && options.length > 0 && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 px-2 text-xs text-primary"
+                              onClick={() =>
+                                setSubclassDialog({
+                                  classe: selectedClass,
+                                  selected: currentVal,
+                                  onSelect: (sub) => setField('subclass', sub),
+                                })
+                              }
+                            >
+                              <BookOpen className="mr-1 h-3.5 w-3.5" />
+                              Comparar subclasses ({options.length})
+                            </Button>
+                          )}
+                        </div>
+                        <select
+                          id="field-subclass"
+                          disabled={disabled || !selectedClass}
+                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+                          value={currentVal}
+                          onChange={(e) => setField('subclass', e.target.value)}
                         >
                           <option value="">
-                            {selectedClass ? `Escolha subclasse de ${selectedClass}...` : '—'}
+                            {selectedClass
+                              ? `Escolha uma subclasse de ${selectedClass}...`
+                              : 'Escolha uma classe primeiro...'}
                           </option>
                           {options.map((sub) => (
                             <option key={sub} value={sub}>
                               {sub}
                             </option>
                           ))}
-                          {isCustom && <option value="__custom__">{currentVal} (personalizada)</option>}
+                          {isLegacy && <option value={currentVal}>{currentVal} (legado)</option>}
                         </select>
+                        {!selectedClass && (
+                          <p className="text-[11px] text-muted-foreground">
+                            Selecione a classe acima para visualizar e escolher a subclasse.
+                          </p>
+                        )}
+                        {details && (
+                          <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-bold text-foreground">{details.nome}</span>
+                                <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
+                                  {details.papel}
+                                </span>
+                                <span className="rounded border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                  Nv {details.nivelDesbloqueio}+
+                                </span>
+                              </div>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="link"
+                                className="h-auto p-0 text-xs"
+                                onClick={() =>
+                                  setSubclassDialog({
+                                    classe: selectedClass || details.classe,
+                                    selected: currentVal,
+                                    onSelect: (sub) => setField('subclass', sub),
+                                  })
+                                }
+                              >
+                                Ver detalhes completos
+                              </Button>
+                            </div>
+                            <p className="mt-1 text-muted-foreground">{details.resumo}</p>
+                            {charLevel < details.nivelDesbloqueio && (
+                              <p className="mt-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                                Desbloqueia no nível {details.nivelDesbloqueio} — você já pode deixar planejada na ficha.
+                              </p>
+                            )}
+                            {details.habilidades.length > 0 && (
+                              <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                {details.habilidades.map((hab) => (
+                                  <div key={`${hab.nivel}-${hab.nome}`} className="rounded-md border bg-background/70 px-2 py-1.5">
+                                    <span className="font-semibold text-primary">Nv {hab.nivel}</span>{' '}
+                                    <span className="font-medium text-foreground">{hab.nome}:</span>{' '}
+                                    <span className="text-muted-foreground">{hab.descricao}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )
                   }
@@ -1570,6 +1753,13 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
           Salvar ficha
         </Button>
       </div>
+      <SubclassDetailsDialog
+        open={Boolean(subclassDialog)}
+        onClose={() => setSubclassDialog(null)}
+        classe={subclassDialog?.classe ?? ''}
+        selectedSubclass={subclassDialog?.selected ?? ''}
+        onSelectSubclass={subclassDialog?.onSelect}
+      />
     </form>
   )
 }

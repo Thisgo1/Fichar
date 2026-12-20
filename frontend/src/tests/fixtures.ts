@@ -12,8 +12,9 @@ export const dnd5eTemplate: SheetTemplateDto = {
         key: 'identity',
         label: 'Identidade',
         fields: [
-          { key: 'race', label: 'Raça', type: 'text', required: true },
-          { key: 'class', label: 'Classe', type: 'text', required: true },
+          { key: 'race', label: 'Raça', type: 'select', required: true, options: ['Anão', 'Elfo', 'Humano'] },
+          { key: 'class', label: 'Classe', type: 'select', required: true, options: ['Guerreiro', 'Mago', 'Ladino'] },
+          { key: 'subclass', label: 'Subclasse', type: 'text' },
           { key: 'level', label: 'Nível', type: 'number', required: true, min: 1, max: 20 },
           { key: 'background', label: 'Antecedente', type: 'text' },
         ],

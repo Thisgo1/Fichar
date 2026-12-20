@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { SheetForm } from '../sheets/sheet-form'
@@ -35,8 +35,8 @@ describe('SheetForm', () => {
     render(<SheetForm template={dnd5eTemplate} onSubmit={onSubmit} />)
 
     await userEvent.type(screen.getByLabelText(/^Nome do personagem/), 'Thorin')
-    await userEvent.type(screen.getByLabelText(/^Raça/), 'Anão')
-    await userEvent.type(screen.getByLabelText(/^Classe/), 'Guerreiro')
+    await userEvent.selectOptions(screen.getByLabelText(/^Raça/), 'Anão')
+    await userEvent.selectOptions(screen.getByLabelText(/^Classe/), 'Guerreiro')
     await userEvent.type(screen.getByLabelText(/^Nível/), '3')
     await userEvent.type(screen.getByLabelText(/^Força/), '16')
     await userEvent.type(screen.getByLabelText(/^Destreza/), '12')
@@ -140,6 +140,53 @@ describe('SheetForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({
       name: 'X',
       values: { alignment: 'Caótico Bom' },
+    })
+  })
+
+  it('exige selecionar raça da lista, libera subclasses por classe e exibe detalhes', async () => {
+    const onSubmit = vi.fn()
+    render(<SheetForm template={dnd5eTemplate} onSubmit={onSubmit} />)
+
+    const raceSelect = screen.getByLabelText(/^Raça/)
+    expect(raceSelect.tagName).toBe('SELECT')
+
+    const subclassSelect = screen.getByLabelText(/^Subclasse/)
+    expect(subclassSelect).toBeDisabled()
+
+    await userEvent.type(screen.getByLabelText(/^Nome do personagem/), 'Kael')
+    await userEvent.selectOptions(raceSelect, 'Elfo')
+    expect(screen.getByText(/Ancestral Feérico/)).toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText(/^Classe/), 'Guerreiro')
+    expect(subclassSelect).not.toBeDisabled()
+
+    await userEvent.click(screen.getByRole('button', { name: /Comparar subclasses/i }))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toBeInTheDocument()
+    expect(within(dialog).getByText('Mestre da Batalha')).toBeInTheDocument()
+
+    const escolherBtns = screen.getAllByRole('button', { name: 'Escolher subclasse' })
+    await userEvent.click(escolherBtns[0])
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/^Subclasse/)).toHaveValue('Campeão')
+    expect(screen.getByText(/Crítico Aprimorado/)).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText(/^Nível/), '3')
+    await userEvent.type(screen.getByLabelText(/^Força/), '16')
+    await userEvent.type(screen.getByLabelText(/^Destreza/), '14')
+    await userEvent.click(screen.getByRole('button', { name: /salvar/i }))
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: 'Kael',
+      values: {
+        race: 'Elfo',
+        class: 'Guerreiro',
+        subclass: 'Campeão',
+        level: 3,
+        strength: 16,
+        dexterity: 14,
+      },
     })
   })
 })

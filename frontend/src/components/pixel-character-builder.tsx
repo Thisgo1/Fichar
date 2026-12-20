@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, Dices, Download, RotateCcw, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   ARMOR_OPTIONS,
   BACKGROUND_OPTIONS,
   DEFAULT_CHARACTER_BUILD,
+  filterOptionsBySystem,
   HAIR_OPTIONS,
   HAIR_SWATCHES,
   HAT_OPTIONS,
@@ -12,6 +13,7 @@ import {
   WEAPON_OPTIONS,
   type CharacterBuild,
   type LayerCategory,
+  type RpgSystemFilter,
   type SpriteOption,
 } from '@/data/pixel-creator-assets'
 
@@ -48,6 +50,7 @@ function tintImageToCanvas(
   img: HTMLImageElement,
   hex: string,
   mode: 'multiply-bright' | 'skin',
+  hairMask: 'none' | 'top' | 'full' = 'none',
 ): HTMLCanvasElement {
   const off = document.createElement('canvas')
   off.width = NATIVE_SIZE
@@ -61,31 +64,45 @@ function tintImageToCanvas(
   const imageData = ctx.getImageData(0, 0, NATIVE_SIZE, NATIVE_SIZE)
   const data = imageData.data
 
-  for (let i = 0; i < data.length; i += 4) {
-    const a = data[i + 3]
-    if (a === 0) continue
-    const r = data[i]
-    const g = data[i + 1]
-    const b = data[i + 2]
+  for (let y = 0; y < NATIVE_SIZE; y++) {
+    for (let x = 0; x < NATIVE_SIZE; x++) {
+      const i = (y * NATIVE_SIZE + x) * 4
+      const a = data[i + 3]
+      if (a === 0) continue
 
-    // Preserve dark pixel outlines
-    const lum = (r + g + b) / 3
-    if (lum < 75) continue
+      if (mode === 'multiply-bright') {
+        if (hairMask === 'top' && y < 38) {
+          data[i + 3] = 0
+          continue
+        }
+        if (hairMask === 'full' && y < 56) {
+          data[i + 3] = 0
+          continue
+        }
+      }
 
-    if (mode === 'skin') {
-      // Base skin is warm off-white (r > b), whereas tunic is cool gray (b >= r)
-      if (r - b >= 4 && lum > 150) {
-        const factor = lum / 235
+      const r = data[i]
+      const g = data[i + 1]
+      const b = data[i + 2]
+
+      // Preserve dark pixel outlines
+      const lum = (r + g + b) / 3
+      if (lum < 75) continue
+
+      if (mode === 'skin') {
+        // Base skin is warm off-white (r > b), whereas tunic is cool gray (b >= r)
+        if (r - b >= 4 && lum > 150) {
+          const factor = lum / 235
+          data[i] = Math.min(255, Math.round(tr * factor))
+          data[i + 1] = Math.min(255, Math.round(tg * factor))
+          data[i + 2] = Math.min(255, Math.round(tb * factor))
+        }
+      } else {
+        const factor = lum / 230
         data[i] = Math.min(255, Math.round(tr * factor))
         data[i + 1] = Math.min(255, Math.round(tg * factor))
         data[i + 2] = Math.min(255, Math.round(tb * factor))
       }
-    } else {
-      // Multiply grayscale/silver hair by target color while keeping highlights
-      const factor = lum / 230
-      data[i] = Math.min(255, Math.round(tr * factor))
-      data[i + 1] = Math.min(255, Math.round(tg * factor))
-      data[i + 2] = Math.min(255, Math.round(tb * factor))
     }
   }
 
@@ -100,11 +117,19 @@ function pickRandom<T>(items: T[]): T {
 interface PixelCharacterBuilderProps {
   value?: CharacterBuild
   onChange?: (build: CharacterBuild) => void
+  system?: RpgSystemFilter
 }
 
-export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilderProps = {}) {
+export function PixelCharacterBuilder({
+  value,
+  onChange,
+  system: lockedSystem,
+}: PixelCharacterBuilderProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [activeTab, setActiveTab] = useState<LayerCategory>('hair')
+  const [selectedSystem, setSelectedSystem] = useState<RpgSystemFilter>(lockedSystem ?? 'dnd')
+  const activeSystem = lockedSystem ?? selectedSystem
+
   const [internalBuild, setInternalBuild] = useState<CharacterBuild>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
@@ -114,14 +139,38 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
     }
     return DEFAULT_CHARACTER_BUILD
   })
+
   const build = value ?? internalBuild
   const setBuild = (updater: CharacterBuild | ((prev: CharacterBuild) => CharacterBuild)) => {
     const next = typeof updater === 'function' ? updater(build) : updater
     if (!value) setInternalBuild(next)
     onChange?.(next)
   }
+
   const [copied, setCopied] = useState(false)
   const [savedNotice, setSavedNotice] = useState(false)
+
+  const bgOptions = useMemo(() => filterOptionsBySystem(BACKGROUND_OPTIONS, activeSystem), [activeSystem])
+  const hairOptions = useMemo(() => filterOptionsBySystem(HAIR_OPTIONS, activeSystem), [activeSystem])
+  const armorOptions = useMemo(() => filterOptionsBySystem(ARMOR_OPTIONS, activeSystem), [activeSystem])
+  const hatOptions = useMemo(() => filterOptionsBySystem(HAT_OPTIONS, activeSystem), [activeSystem])
+  const weaponOptions = useMemo(() => filterOptionsBySystem(WEAPON_OPTIONS, activeSystem), [activeSystem])
+
+  function handleSystemChange(nextSystem: RpgSystemFilter) {
+    setSelectedSystem(nextSystem)
+    if (nextSystem === 'all') return
+    const nextBgs = filterOptionsBySystem(BACKGROUND_OPTIONS, nextSystem)
+    const nextArmors = filterOptionsBySystem(ARMOR_OPTIONS, nextSystem)
+    const nextHats = filterOptionsBySystem(HAT_OPTIONS, nextSystem)
+    const nextWeapons = filterOptionsBySystem(WEAPON_OPTIONS, nextSystem)
+    setBuild((prev) => ({
+      ...prev,
+      background: nextBgs.some((o) => o.id === prev.background) ? prev.background : (nextBgs[1]?.id ?? nextBgs[0].id),
+      armor: nextArmors.some((o) => o.id === prev.armor) ? prev.armor : nextArmors[0].id,
+      hat: nextHats.some((o) => o.id === prev.hat) ? prev.hat : nextHats[0].id,
+      weapon: nextWeapons.some((o) => o.id === prev.weapon) ? prev.weapon : nextWeapons[0].id,
+    }))
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -148,33 +197,52 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
           ctx.drawImage(bgImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
         }
 
+        // Composite character layers onto an offscreen canvas so we can cleanly clear the
+        // straight-down right arm when holding bent-arm weapons without erasing the background.
+        const charCanvas = document.createElement('canvas')
+        charCanvas.width = NATIVE_SIZE
+        charCanvas.height = NATIVE_SIZE
+        const charCtx = charCanvas.getContext('2d')
+        if (!charCtx) return
+        charCtx.imageSmoothingEnabled = false
+
         const baseImg = await loadImage('/pixel-creator/base_body.png')
         if (cancelled) return
-        ctx.drawImage(tintImageToCanvas(baseImg, build.skinColor, 'skin'), 0, 0)
+        charCtx.drawImage(tintImageToCanvas(baseImg, build.skinColor, 'skin'), 0, 0)
 
         if (armorOpt?.src) {
           const armorImg = await loadImage(armorOpt.src)
           if (cancelled) return
-          ctx.drawImage(armorImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
+          charCtx.drawImage(armorImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
+        }
+
+        if (weaponOpt?.hideRightArm) {
+          charCtx.clearRect(0, 56, 52, 38)
         }
 
         if (hairOpt?.src) {
           const hairImg = await loadImage(hairOpt.src)
           if (cancelled) return
-          ctx.drawImage(tintImageToCanvas(hairImg, build.hairColor, 'multiply-bright'), 0, 0)
+          charCtx.drawImage(
+            tintImageToCanvas(hairImg, build.hairColor, 'multiply-bright', hatOpt?.hairMask ?? 'none'),
+            0,
+            0,
+          )
         }
 
         if (hatOpt?.src) {
           const hatImg = await loadImage(hatOpt.src)
           if (cancelled) return
-          ctx.drawImage(hatImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
+          charCtx.drawImage(hatImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
         }
 
         if (weaponOpt?.src) {
           const weaponImg = await loadImage(weaponOpt.src)
           if (cancelled) return
-          ctx.drawImage(weaponImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
+          charCtx.drawImage(weaponImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
         }
+
+        ctx.drawImage(charCanvas, 0, 0)
       } catch {
         // Keep partial canvas if an asset fails to load
       }
@@ -188,18 +256,21 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
 
   function handleRandomize() {
     setBuild({
-      background: pickRandom(BACKGROUND_OPTIONS).id,
+      background: pickRandom(bgOptions).id,
       skinColor: pickRandom(SKIN_SWATCHES).hex,
-      hair: pickRandom(HAIR_OPTIONS).id,
+      hair: pickRandom(hairOptions).id,
       hairColor: pickRandom(HAIR_SWATCHES).hex,
-      armor: pickRandom(ARMOR_OPTIONS).id,
-      hat: pickRandom(HAT_OPTIONS).id,
-      weapon: pickRandom(WEAPON_OPTIONS).id,
+      armor: pickRandom(armorOptions).id,
+      hat: pickRandom(hatOptions).id,
+      weapon: pickRandom(weaponOptions).id,
     })
   }
 
   function handleReset() {
-    setBuild(DEFAULT_CHARACTER_BUILD)
+    setBuild({
+      ...DEFAULT_CHARACTER_BUILD,
+      background: bgOptions[1]?.id ?? bgOptions[0].id,
+    })
   }
 
   function handleSavePreset() {
@@ -236,7 +307,7 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
     selectedId: string,
     onSelect: (id: string) => void,
   ) => (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
       {options.map((opt) => {
         const active = opt.id === selectedId
         return (
@@ -244,13 +315,13 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
             key={opt.id}
             type="button"
             onClick={() => onSelect(opt.id)}
-            className={`group flex flex-col items-center gap-2 rounded-xl border p-3 text-center transition-all ${
+            className={`group flex flex-col items-center gap-1.5 rounded-xl border p-2.5 text-center transition-all sm:gap-2 sm:p-3 ${
               active
                 ? 'border-primary bg-primary/10 ring-2 ring-primary/30'
                 : 'border-border/70 bg-background/60 hover:border-primary/40 hover:bg-accent/50'
             }`}
           >
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border border-border/50 bg-[repeating-conic-gradient(#80808018_0%_25%,transparent_0%_50%)] bg-[length:12px_12px]">
+            <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border border-border/50 bg-[repeating-conic-gradient(#80808018_0%_25%,transparent_0%_50%)] bg-[length:12px_12px] sm:h-20 sm:w-20">
               {opt.src ? (
                 <img
                   src={opt.src}
@@ -262,7 +333,7 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
                 <span className="text-xs font-medium text-muted-foreground">Nenhum</span>
               )}
             </div>
-            <span className="text-xs font-medium">{opt.label}</span>
+            <span className="text-xs font-medium leading-tight">{opt.label}</span>
             {opt.subtitle && (
               <span className="text-[10px] leading-tight text-muted-foreground">{opt.subtitle}</span>
             )}
@@ -275,8 +346,8 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
   return (
     <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
       {/* Preview stage */}
-      <div className="glass flex flex-col items-center gap-3 rounded-2xl border p-4 sm:gap-4 sm:p-5 lg:sticky lg:top-20 lg:col-span-5 lg:self-start">
-        <div className="relative flex aspect-square w-full max-w-[220px] items-center justify-center overflow-hidden rounded-xl border-2 border-border/80 bg-[repeating-conic-gradient(#8080801a_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] shadow-inner sm:max-w-[340px]">
+      <div className="glass flex flex-col items-center gap-3 rounded-2xl border p-3.5 sm:gap-4 sm:p-5 lg:sticky lg:top-20 lg:col-span-5 lg:self-start">
+        <div className="relative flex aspect-square w-full max-w-[190px] items-center justify-center overflow-hidden rounded-xl border-2 border-border/80 bg-[repeating-conic-gradient(#8080801a_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] shadow-inner sm:max-w-[340px]">
           <canvas
             ref={canvasRef}
             width={NATIVE_SIZE}
@@ -313,7 +384,33 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
       </div>
 
       {/* Category & Item Picker */}
-      <div className="glass flex flex-col gap-4 rounded-2xl border p-4 sm:gap-5 sm:p-5 lg:col-span-7">
+      <div className="glass flex flex-col gap-4 rounded-2xl border p-3.5 sm:gap-5 sm:p-5 lg:col-span-7">
+        {!lockedSystem && (
+          <div className="flex flex-wrap items-center gap-1.5 border-b pb-3">
+            <span className="mr-1 text-xs font-semibold text-muted-foreground">Sistema:</span>
+            {(
+              [
+                { id: 'dnd', label: 'D&D 5e / 5.5' },
+                { id: 'coc', label: 'Chamado de Cthulhu 7e' },
+                { id: 'all', label: 'Todos' },
+              ] as const
+            ).map((sys) => (
+              <button
+                key={sys.id}
+                type="button"
+                onClick={() => handleSystemChange(sys.id)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  activeSystem === sys.id
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'bg-secondary/70 text-secondary-foreground hover:bg-secondary'
+                }`}
+              >
+                {sys.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="flex flex-wrap gap-1.5 border-b pb-3 sm:gap-2">
           {CATEGORY_TABS.map((tab) => {
             const active = tab.id === activeTab
@@ -322,7 +419,7 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
                   active
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'bg-secondary/60 text-secondary-foreground hover:bg-secondary'
@@ -357,24 +454,24 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
                 ))}
               </div>
             </div>
-            {renderSpriteGrid(HAIR_OPTIONS, build.hair, (id) =>
+            {renderSpriteGrid(hairOptions, build.hair, (id) =>
               setBuild((prev) => ({ ...prev, hair: id })),
             )}
           </div>
         )}
 
         {activeTab === 'armor' &&
-          renderSpriteGrid(ARMOR_OPTIONS, build.armor, (id) =>
+          renderSpriteGrid(armorOptions, build.armor, (id) =>
             setBuild((prev) => ({ ...prev, armor: id })),
           )}
 
         {activeTab === 'hat' &&
-          renderSpriteGrid(HAT_OPTIONS, build.hat, (id) =>
+          renderSpriteGrid(hatOptions, build.hat, (id) =>
             setBuild((prev) => ({ ...prev, hat: id })),
           )}
 
         {activeTab === 'weapon' &&
-          renderSpriteGrid(WEAPON_OPTIONS, build.weapon, (id) =>
+          renderSpriteGrid(weaponOptions, build.weapon, (id) =>
             setBuild((prev) => ({ ...prev, weapon: id })),
           )}
 
@@ -410,7 +507,7 @@ export function PixelCharacterBuilder({ value, onChange }: PixelCharacterBuilder
         )}
 
         {activeTab === 'background' &&
-          renderSpriteGrid(BACKGROUND_OPTIONS, build.background, (id) =>
+          renderSpriteGrid(bgOptions, build.background, (id) =>
             setBuild((prev) => ({ ...prev, background: id })),
           )}
       </div>

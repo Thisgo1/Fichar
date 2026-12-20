@@ -16,7 +16,7 @@ export function AppHeader() {
   const { pathname } = useLocation()
 
   return (
-    <header className="glass sticky top-0 z-30 border-b px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:px-6 sm:py-3">
+    <header className="sticky top-0 z-30 border-b bg-background/95 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-6 sm:py-3">
       <div className="mx-auto flex max-w-6xl flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex items-center justify-between gap-3 sm:justify-start sm:gap-6">
           <Link to="/" className="flex items-center gap-2.5 text-foreground hover:opacity-90">

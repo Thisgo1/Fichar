@@ -286,7 +286,11 @@ export function SheetFormPage() {
             </CardHeader>
             {showPixelBuilder && (
               <CardContent className="pt-0">
-                <PixelCharacterBuilder value={pixelAvatar} onChange={setPixelAvatar} />
+                <PixelCharacterBuilder
+                  value={pixelAvatar}
+                  onChange={setPixelAvatar}
+                  system={template.system.toLowerCase().includes('cthulhu') ? 'coc' : 'dnd'}
+                />
               </CardContent>
             )}
           </Card>

@@ -93,6 +93,18 @@ describe('POST /sheets', () => {
     expect(response.status).toBe(400);
   });
 
+  it('rejeita raça fora da lista oficial (400)', async () => {
+    const token = await authHeader();
+    const templateId = await getTemplateId(token);
+
+    const response = await request(app)
+      .post('/sheets')
+      .set('Authorization', token)
+      .send({ name: 'Inventada', templateId, values: { ...validValues, race: 'Raça Inventada' } });
+
+    expect(response.status).toBe(400);
+  });
+
   it('rejeita template inexistente (400)', async () => {
     const token = await authHeader();
 
