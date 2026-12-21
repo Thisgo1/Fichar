@@ -44,6 +44,7 @@ export interface CharacterBuild {
   species: string
   bodyShape: BodyShapeId
   skinColor: string
+  expression: string
   hair: string
   hairColor: string
   faceAccessory: string
@@ -59,6 +60,7 @@ export const DEFAULT_CHARACTER_BUILD: CharacterBuild = {
   species: 'species_human',
   bodyShape: 'standard',
   skinColor: '#f3d2b3',
+  expression: 'eyes_default',
   hair: 'hair_spiky',
   hairColor: '#5c3c24',
   faceAccessory: 'acc_none',
@@ -68,6 +70,38 @@ export const DEFAULT_CHARACTER_BUILD: CharacterBuild = {
   back: 'back_none',
   weapon: 'weapon_none',
 }
+
+export const EXPRESSION_OPTIONS: SpriteOption[] = [
+  { id: 'eyes_default', label: 'Sério (Padrão)', src: null, system: 'all' },
+  {
+    id: 'eyes_smile',
+    label: 'Sorridente',
+    subtitle: 'Amigável',
+    src: '/pixel-creator/eyes_smile.png',
+    system: 'all',
+  },
+  {
+    id: 'eyes_angry',
+    label: 'Determinado',
+    subtitle: 'Combate',
+    src: '/pixel-creator/eyes_angry.png',
+    system: 'all',
+  },
+  {
+    id: 'eyes_scared',
+    label: 'Assustado',
+    subtitle: 'Sanidade · CoC 7e',
+    src: '/pixel-creator/eyes_scared.png',
+    system: 'all',
+  },
+  {
+    id: 'eyes_arcane',
+    label: 'Olhos Arcanos',
+    subtitle: 'Magia · D&D',
+    src: '/pixel-creator/eyes_arcane.png',
+    system: 'dnd',
+  },
+]
 
 export const BODY_SHAPE_OPTIONS: BodyShapeOption[] = [
   { id: 'standard', label: 'Padrão', scaleX: 1, scaleY: 1 },
