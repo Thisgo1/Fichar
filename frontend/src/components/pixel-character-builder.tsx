@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Check, Copy, Dices, Download, RotateCcw, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { PixelAvatarCanvas } from '@/components/pixel-avatar-canvas'
 import {
   ARMOR_OPTIONS,
   BACK_OPTIONS,
   BACKGROUND_OPTIONS,
   BODY_SHAPE_OPTIONS,
   DEFAULT_CHARACTER_BUILD,
+  EXPRESSION_OPTIONS,
   FACE_ACCESSORY_OPTIONS,
   FACIAL_HAIR_OPTIONS,
   filterOptionsBySystem,
@@ -24,7 +26,6 @@ import {
   type SpriteOption,
 } from '@/data/pixel-creator-assets'
 
-const NATIVE_SIZE = 128
 const EXPORT_SIZE = 512
 const STORAGE_KEY = 'fichar_pixel_creator_preset_v1'
 
@@ -39,87 +40,6 @@ const CATEGORY_TABS: { id: LayerCategory; label: string }[] = [
   { id: 'skin', label: 'Pele' },
   { id: 'background', label: 'Fundo' },
 ]
-
-function hexToRgb(hex: string): [number, number, number] {
-  const clean = hex.replace('#', '')
-  const num = Number.parseInt(clean, 16)
-  return [(num >> 16) & 255, (num >> 8) & 255, num & 255]
-}
-
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => resolve(img)
-    img.onerror = reject
-    img.src = src
-  })
-}
-
-function tintImageToCanvas(
-  img: HTMLImageElement,
-  hex: string,
-  mode: 'multiply-bright' | 'skin',
-  hairMask: 'none' | 'top' | 'full' = 'none',
-): HTMLCanvasElement {
-  const off = document.createElement('canvas')
-  off.width = NATIVE_SIZE
-  off.height = NATIVE_SIZE
-  const ctx = off.getContext('2d')
-  if (!ctx) return off
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(img, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
-
-  const [tr, tg, tb] = hexToRgb(hex)
-  const imageData = ctx.getImageData(0, 0, NATIVE_SIZE, NATIVE_SIZE)
-  const data = imageData.data
-
-  for (let y = 0; y < NATIVE_SIZE; y++) {
-    for (let x = 0; x < NATIVE_SIZE; x++) {
-      const i = (y * NATIVE_SIZE + x) * 4
-      const a = data[i + 3]
-      if (a === 0) continue
-
-      if (mode === 'multiply-bright') {
-        if (hairMask === 'top' && y < 38) {
-          data[i + 3] = 0
-          continue
-        }
-        if (hairMask === 'full' && y < 56) {
-          data[i + 3] = 0
-          continue
-        }
-      }
-
-      const r = data[i]
-      const g = data[i + 1]
-      const b = data[i + 2]
-
-      // Preserve dark pixel outlines
-      const lum = (r + g + b) / 3
-      if (lum < 75) continue
-
-      if (mode === 'skin') {
-        // Base skin (and skin shadows) is warm off-white with low-to-medium saturation
-        // (r - b between 4 and 28), whereas tunic/steel has b >= r and wood/gold has r - b > 28.
-        if (r - b >= 4 && r - b <= 28 && lum > 118) {
-          const factor = lum / 235
-          data[i] = Math.min(255, Math.round(tr * factor))
-          data[i + 1] = Math.min(255, Math.round(tg * factor))
-          data[i + 2] = Math.min(255, Math.round(tb * factor))
-        }
-      } else {
-        const factor = lum / 230
-        data[i] = Math.min(255, Math.round(tr * factor))
-        data[i + 1] = Math.min(255, Math.round(tg * factor))
-        data[i + 2] = Math.min(255, Math.round(tb * factor))
-      }
-    }
-  }
-
-  ctx.putImageData(imageData, 0, 0)
-  return off
-}
 
 function pickRandom<T>(items: T[]): T {
   return items[Math.floor(Math.random() * items.length)]
@@ -166,6 +86,7 @@ export function PixelCharacterBuilder({
     () => filterOptionsBySystem(SPECIES_OPTIONS, activeSystem) as SpeciesOption[],
     [activeSystem],
   )
+  const exprOptions = useMemo(() => filterOptionsBySystem(EXPRESSION_OPTIONS, activeSystem), [activeSystem])
   const hairOptions = useMemo(() => filterOptionsBySystem(HAIR_OPTIONS, activeSystem), [activeSystem])
   const faceAccOptions = useMemo(
     () => filterOptionsBySystem(FACE_ACCESSORY_OPTIONS, activeSystem),
@@ -185,6 +106,7 @@ export function PixelCharacterBuilder({
     if (nextSystem === 'all') return
     const nextBgs = filterOptionsBySystem(BACKGROUND_OPTIONS, nextSystem)
     const nextSpecies = filterOptionsBySystem(SPECIES_OPTIONS, nextSystem)
+    const nextExprs = filterOptionsBySystem(EXPRESSION_OPTIONS, nextSystem)
     const nextFaceAcc = filterOptionsBySystem(FACE_ACCESSORY_OPTIONS, nextSystem)
     const nextArmors = filterOptionsBySystem(ARMOR_OPTIONS, nextSystem)
     const nextHats = filterOptionsBySystem(HAT_OPTIONS, nextSystem)
@@ -194,6 +116,7 @@ export function PixelCharacterBuilder({
       ...prev,
       background: nextBgs.some((o) => o.id === prev.background) ? prev.background : (nextBgs[1]?.id ?? nextBgs[0].id),
       species: nextSpecies.some((o) => o.id === prev.species) ? prev.species : nextSpecies[0].id,
+      expression: nextExprs.some((o) => o.id === prev.expression) ? prev.expression : nextExprs[0].id,
       faceAccessory: nextFaceAcc.some((o) => o.id === prev.faceAccessory) ? prev.faceAccessory : nextFaceAcc[0].id,
       armor: nextArmors.some((o) => o.id === prev.armor) ? prev.armor : nextArmors[0].id,
       hat: nextHats.some((o) => o.id === prev.hat) ? prev.hat : nextHats[0].id,
@@ -202,129 +125,6 @@ export function PixelCharacterBuilder({
     }))
   }
 
-  useEffect(() => {
-    let cancelled = false
-
-    async function render() {
-      const canvas = canvasRef.current
-      if (!canvas) return
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-
-      ctx.imageSmoothingEnabled = false
-      ctx.clearRect(0, 0, NATIVE_SIZE, NATIVE_SIZE)
-
-      const bgOpt = BACKGROUND_OPTIONS.find((o) => o.id === build.background)
-      const speciesOpt = SPECIES_OPTIONS.find((o) => o.id === build.species)
-      const shapeOpt = BODY_SHAPE_OPTIONS.find((o) => o.id === build.bodyShape) ?? BODY_SHAPE_OPTIONS[0]
-      const hairOpt = HAIR_OPTIONS.find((o) => o.id === build.hair)
-      const faceAccOpt = FACE_ACCESSORY_OPTIONS.find((o) => o.id === build.faceAccessory)
-      const facialHairOpt = FACIAL_HAIR_OPTIONS.find((o) => o.id === build.facialHair)
-      const armorOpt = ARMOR_OPTIONS.find((o) => o.id === build.armor)
-      const hatOpt = HAT_OPTIONS.find((o) => o.id === build.hat)
-      const backOpt = BACK_OPTIONS.find((o) => o.id === build.back)
-      const weaponOpt = WEAPON_OPTIONS.find((o) => o.id === build.weapon)
-
-      try {
-        if (bgOpt?.src) {
-          const bgImg = await loadImage(bgOpt.src)
-          if (cancelled) return
-          ctx.drawImage(bgImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
-        }
-
-        // Composite character layers onto an offscreen canvas so we can cleanly clear the
-        // straight-down right arm when holding bent-arm weapons without erasing the background.
-        const charCanvas = document.createElement('canvas')
-        charCanvas.width = NATIVE_SIZE
-        charCanvas.height = NATIVE_SIZE
-        const charCtx = charCanvas.getContext('2d')
-        if (!charCtx) return
-        charCtx.imageSmoothingEnabled = false
-
-        if (backOpt?.src) {
-          const backImg = await loadImage(backOpt.src)
-          if (cancelled) return
-          charCtx.drawImage(backImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
-        }
-
-        const baseImg = await loadImage('/pixel-creator/base_body.png')
-        if (cancelled) return
-        charCtx.drawImage(tintImageToCanvas(baseImg, build.skinColor, 'skin'), 0, 0)
-
-        if (armorOpt?.src) {
-          const armorImg = await loadImage(armorOpt.src)
-          if (cancelled) return
-          charCtx.drawImage(armorImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
-        }
-
-        if (weaponOpt?.hideRightArm) {
-          // Clear only the lower forearm & hanging hand (y >= 74) so shoulder/bicep stay attached
-          charCtx.clearRect(0, 74, 52, 22)
-        }
-
-        if (hairOpt?.src) {
-          const hairImg = await loadImage(hairOpt.src)
-          if (cancelled) return
-          charCtx.drawImage(
-            tintImageToCanvas(hairImg, build.hairColor, 'multiply-bright', hatOpt?.hairMask ?? 'none'),
-            0,
-            0,
-          )
-        }
-
-        if (hatOpt?.src) {
-          const hatImg = await loadImage(hatOpt.src)
-          if (cancelled) return
-          charCtx.drawImage(hatImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
-        }
-
-        if (facialHairOpt?.src) {
-          const facialImg = await loadImage(facialHairOpt.src)
-          if (cancelled) return
-          charCtx.drawImage(tintImageToCanvas(facialImg, build.hairColor, 'multiply-bright'), 0, 0)
-        }
-
-        if (faceAccOpt?.src) {
-          const faceAccImg = await loadImage(faceAccOpt.src)
-          if (cancelled) return
-          charCtx.drawImage(faceAccImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
-        }
-
-        if (weaponOpt?.src) {
-          const weaponImg = await loadImage(weaponOpt.src)
-          if (cancelled) return
-          charCtx.drawImage(tintImageToCanvas(weaponImg, build.skinColor, 'skin'), 0, 0)
-        }
-
-        if (speciesOpt?.src) {
-          const speciesImg = await loadImage(speciesOpt.src)
-          if (cancelled) return
-          if (speciesOpt.tintMode === 'skin') {
-            charCtx.drawImage(tintImageToCanvas(speciesImg, build.skinColor, 'skin'), 0, 0)
-          } else if (speciesOpt.tintMode === 'hair') {
-            charCtx.drawImage(tintImageToCanvas(speciesImg, build.hairColor, 'multiply-bright'), 0, 0)
-          } else {
-            charCtx.drawImage(speciesImg, 0, 0, NATIVE_SIZE, NATIVE_SIZE)
-          }
-        }
-
-        ctx.save()
-        ctx.translate(64, 113)
-        ctx.scale(shapeOpt.scaleX, shapeOpt.scaleY)
-        ctx.translate(-64, -113)
-        ctx.drawImage(charCanvas, 0, 0)
-        ctx.restore()
-      } catch {
-        // Keep partial canvas if an asset fails to load
-      }
-    }
-
-    render()
-    return () => {
-      cancelled = true
-    }
-  }, [build])
-
   function handleRandomize() {
     const pickedSpecies = pickRandom(speciesOptions)
     setBuild({
@@ -332,6 +132,7 @@ export function PixelCharacterBuilder({
       species: pickedSpecies.id,
       bodyShape: pickedSpecies.defaultBodyShape,
       skinColor: pickRandom(SKIN_SWATCHES).hex,
+      expression: pickRandom(exprOptions).id,
       hair: pickRandom(hairOptions).id,
       hairColor: pickRandom(HAIR_SWATCHES).hex,
       faceAccessory: pickRandom(faceAccOptions).id,
@@ -407,7 +208,7 @@ export function PixelCharacterBuilder({
                   style={{ imageRendering: 'pixelated' }}
                 />
               ) : (
-                <span className="text-xs font-medium text-muted-foreground">Nenhum</span>
+                <span className="text-xs font-medium text-muted-foreground">Padrão</span>
               )}
             </div>
             <span className="text-xs font-medium leading-tight">{opt.label}</span>
@@ -425,13 +226,7 @@ export function PixelCharacterBuilder({
       {/* Preview stage */}
       <div className="glass flex flex-col items-center gap-3 rounded-2xl border p-3.5 sm:gap-4 sm:p-5 lg:sticky lg:top-20 lg:col-span-5 lg:self-start">
         <div className="relative flex aspect-square w-full max-w-[190px] items-center justify-center overflow-hidden rounded-xl border-2 border-border/80 bg-[repeating-conic-gradient(#8080801a_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] shadow-inner sm:max-w-[340px]">
-          <canvas
-            ref={canvasRef}
-            width={NATIVE_SIZE}
-            height={NATIVE_SIZE}
-            className="h-full w-full"
-            style={{ imageRendering: 'pixelated' }}
-          />
+          <PixelAvatarCanvas build={build} canvasRef={canvasRef} />
         </div>
 
         <div className="flex w-full max-w-[280px] flex-wrap gap-2 sm:max-w-[340px]">
@@ -584,6 +379,14 @@ export function PixelCharacterBuilder({
 
         {activeTab === 'face' && (
           <div className="space-y-4">
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Expressão / Olhos
+              </p>
+              {renderSpriteGrid(exprOptions, build.expression, (id) =>
+                setBuild((prev) => ({ ...prev, expression: id })),
+              )}
+            </div>
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Acessórios Faciais

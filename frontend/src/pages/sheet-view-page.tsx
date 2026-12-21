@@ -4,6 +4,8 @@ import { Share2 } from 'lucide-react'
 import { getSheet, listTemplates } from '../lib/sheets-api'
 import { ApiError } from '../lib/api'
 import { SHEET_KIND_LABELS, type SheetDto, type SheetTemplateDto } from '../sheets/types'
+import { PixelAvatarCanvas } from '@/components/pixel-avatar-canvas'
+import type { CharacterBuild } from '@/data/pixel-creator-assets'
 import { SheetShareDialog } from '@/components/sheet-share-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -51,8 +53,19 @@ export function SheetViewPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          {sheet.values &&
+            typeof sheet.values.pixelAvatar === 'object' &&
+            sheet.values.pixelAvatar !== null && (
+              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border bg-background/60 shadow-sm">
+                <PixelAvatarCanvas
+                  build={sheet.values.pixelAvatar as Partial<CharacterBuild>}
+                  className="h-full w-full"
+                />
+              </div>
+            )}
+          <div className="flex flex-col">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold uppercase text-muted-foreground">
               {SHEET_KIND_LABELS[sheet.kind]}
@@ -64,6 +77,7 @@ export function SheetViewPage() {
             )}
           </div>
           <h2 className="text-xl font-bold">{sheet.name}</h2>
+        </div>
         </div>
         <div className="flex items-center gap-4">
           {sheet.owner && (

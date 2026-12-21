@@ -26,6 +26,9 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Penteado 1920s')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Rosto' }))
+    expect(screen.getByText('Sorridente')).toBeInTheDocument()
+    expect(screen.getByText('Assustado')).toBeInTheDocument()
+    expect(screen.getByText('Olhos Arcanos')).toBeInTheDocument()
     expect(screen.getByText('Óculos Redondos')).toBeInTheDocument()
     expect(screen.getByText('Cicatriz de Batalha')).toBeInTheDocument()
     expect(screen.getByText('Bigode Clássico')).toBeInTheDocument()
