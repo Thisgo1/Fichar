@@ -277,6 +277,20 @@ export const ARMOR_OPTIONS: SpriteOption[] = [
     system: 'dnd',
   },
   {
+    id: 'armor_druid',
+    label: 'Manto de Druida',
+    subtitle: 'Círculo da Terra · D&D 2024',
+    src: '/pixel-creator/armor_druid.png',
+    system: 'dnd',
+  },
+  {
+    id: 'armor_monk',
+    label: 'Quimono de Monge',
+    subtitle: 'Mão Espalmada · D&D 2024',
+    src: '/pixel-creator/armor_monk.png',
+    system: 'dnd',
+  },
+  {
     id: 'armor_trenchcoat',
     label: 'Sobretudo de Detetive',
     subtitle: 'Investigador 1920s · CoC 7e',
@@ -295,6 +309,13 @@ export const ARMOR_OPTIONS: SpriteOption[] = [
     label: 'Traje Investigadora 1920s',
     subtitle: 'Anos 1920 · CoC 7e',
     src: '/pixel-creator/armor_flapper.png',
+    system: 'coc',
+  },
+  {
+    id: 'armor_doctor',
+    label: 'Jaleco de Médico',
+    subtitle: 'Legista / Doutor · CoC 7e',
+    src: '/pixel-creator/armor_doctor.png',
     system: 'coc',
   },
 ]
@@ -454,6 +475,13 @@ export const FACE_ACCESSORY_OPTIONS: SpriteOption[] = [
     system: 'all',
   },
   {
+    id: 'acc_scar',
+    label: 'Cicatriz de Batalha',
+    subtitle: 'Marcas de Combate',
+    src: '/pixel-creator/acc_scar.png',
+    system: 'all',
+  },
+  {
     id: 'acc_monocle',
     label: 'Monóculo 1920s',
     subtitle: 'Investigador · CoC 7e',
@@ -501,6 +529,13 @@ export const BACK_OPTIONS: SpriteOption[] = [
     label: 'Capa Vermelha',
     subtitle: 'Manto de Herói · D&D',
     src: '/pixel-creator/back_cape_red.png',
+    system: 'dnd',
+  },
+  {
+    id: 'back_backpack',
+    label: 'Mochila de Aventureiro',
+    subtitle: 'Equipamento de Viagem · D&D',
+    src: '/pixel-creator/back_backpack.png',
     system: 'dnd',
   },
 ]

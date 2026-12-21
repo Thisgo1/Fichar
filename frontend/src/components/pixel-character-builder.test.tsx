@@ -27,6 +27,7 @@ describe('PixelCharacterBuilder', () => {
 
     await user.click(screen.getByRole('button', { name: 'Rosto' }))
     expect(screen.getByText('Óculos Redondos')).toBeInTheDocument()
+    expect(screen.getByText('Cicatriz de Batalha')).toBeInTheDocument()
     expect(screen.getByText('Bigode Clássico')).toBeInTheDocument()
     expect(screen.getByText('Barba Curta')).toBeInTheDocument()
     expect(screen.getByText('Barba de Mago')).toBeInTheDocument()
@@ -35,6 +36,7 @@ describe('PixelCharacterBuilder', () => {
 
     await user.click(screen.getByRole('button', { name: 'Capa' }))
     expect(screen.getByText('Capa Vermelha')).toBeInTheDocument()
+    expect(screen.getByText('Mochila de Aventureiro')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Roupa' }))
     expect(screen.getByText('Camisa de Botão & Calça')).toBeInTheDocument()
@@ -44,6 +46,8 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Armadura de Paladino')).toBeInTheDocument()
     expect(screen.getByText('Traje de Bárbaro')).toBeInTheDocument()
     expect(screen.getByText('Traje de Bardo')).toBeInTheDocument()
+    expect(screen.getByText('Manto de Druida')).toBeInTheDocument()
+    expect(screen.getByText('Quimono de Monge')).toBeInTheDocument()
     expect(screen.queryByText('Sobretudo de Detetive')).not.toBeInTheDocument()
 
     // Switch to Call of Cthulhu 7e
@@ -53,6 +57,7 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Sobretudo de Detetive')).toBeInTheDocument()
     expect(screen.getByText('Terno Miskatonic')).toBeInTheDocument()
     expect(screen.getByText('Traje Investigadora 1920s')).toBeInTheDocument()
+    expect(screen.getByText('Jaleco de Médico')).toBeInTheDocument()
     expect(screen.queryByText('Armadura de Placas')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Rosto' }))
