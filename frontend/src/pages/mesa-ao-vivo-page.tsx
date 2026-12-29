@@ -150,6 +150,7 @@ export function MesaAoVivoPage() {
   const [customMonToken, setCustomMonToken] = useState<string>('')
   const [monsterTokens, setMonsterTokens] = useState<Record<string, string>>({})
   const [mapaManagerOpen, setMapaManagerOpen] = useState<boolean>(false)
+  const [mobileSection, setMobileSection] = useState<'mapa' | 'iniciativa' | 'inspetor'>('mapa')
   const [editingMemberToken, setEditingMemberToken] = useState<{
     membroId: string
     nome: string
@@ -406,7 +407,7 @@ export function MesaAoVivoPage() {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 [&>*]:shrink-0">
           {isMestre && (
             <>
               <Button size="sm" variant="outline" onClick={() => runAction(() => rolarIniciativa(mesa.id))}>
@@ -490,10 +491,60 @@ export function MesaAoVivoPage() {
         </div>
       )}
 
+      {/* Alternador rápido de abas no Mobile / Tablet */}
+      <div
+        role="tablist"
+        aria-label="Seções da mesa ao vivo"
+        className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/60 bg-white/70 p-1 backdrop-blur-md xl:hidden dark:border-white/10 dark:bg-slate-900/70"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileSection === 'mapa'}
+          onClick={() => setMobileSection('mapa')}
+          className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${
+            mobileSection === 'mapa'
+              ? 'bg-primary text-primary-foreground shadow-xs'
+              : 'text-muted-foreground hover:bg-muted/60'
+          }`}
+        >
+          <MapIcon className="size-3.5" />
+          Mapa
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileSection === 'iniciativa'}
+          onClick={() => setMobileSection('iniciativa')}
+          className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${
+            mobileSection === 'iniciativa'
+              ? 'bg-primary text-primary-foreground shadow-xs'
+              : 'text-muted-foreground hover:bg-muted/60'
+          }`}
+        >
+          <Swords className="size-3.5" />
+          Iniciativa
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileSection === 'inspetor'}
+          onClick={() => setMobileSection('inspetor')}
+          className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${
+            mobileSection === 'inspetor'
+              ? 'bg-primary text-primary-foreground shadow-xs'
+              : 'text-muted-foreground hover:bg-muted/60'
+          }`}
+        >
+          <Crosshair className="size-3.5" />
+          Inspetor
+        </button>
+      </div>
+
       {/* 3-Column VTT Split: Left = Initiative & Combatants | Center = Tactical Map | Right = Inspector & Log */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[340px_minmax(0,1fr)_370px]">
         {/* LEFT COLUMN */}
-        <div className="flex flex-col gap-4">
+        <div className={`${mobileSection === 'iniciativa' ? 'flex' : 'hidden'} flex-col gap-4 xl:flex`}>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-3">
               <CardTitle className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wider text-muted-foreground">
@@ -915,7 +966,7 @@ export function MesaAoVivoPage() {
         </div>
 
         {/* CENTER COLUMN: TACTICAL MAP */}
-        <div className="flex flex-col gap-4">
+        <div className={`${mobileSection === 'mapa' ? 'flex' : 'hidden'} flex-col gap-4 xl:flex`}>
           <MesaMapaCanvas
             mesaId={mesa.id}
             mapa={mapaAtivo}
@@ -996,7 +1047,7 @@ export function MesaAoVivoPage() {
         </div>
 
         {/* RIGHT COLUMN: INSPECTOR + LOG */}
-        <div className="flex flex-col gap-4">
+        <div className={`${mobileSection === 'inspetor' ? 'flex' : 'hidden'} flex-col gap-4 xl:flex`}>
           {selected && (
             <Card>
               <CardHeader className="pb-3">

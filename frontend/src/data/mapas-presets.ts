@@ -214,6 +214,94 @@ const PARCHMENT_SVG = `
 </svg>
 `
 
+const SHIP_SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700">
+  <rect width="1200" height="700" fill="#0369a1"/>
+  <path d="M 0 120 Q 150 90 300 120 T 600 120 T 900 120 T 1200 120" fill="none" stroke="#38bdf8" stroke-width="4" opacity="0.35"/>
+  <path d="M 0 580 Q 150 550 300 580 T 600 580 T 900 580 T 1200 580" fill="none" stroke="#38bdf8" stroke-width="4" opacity="0.35"/>
+  <!-- Casco do navio -->
+  <path d="M 140 350 Q 240 165 520 165 H 920 L 1030 225 V 475 L 920 535 H 520 Q 240 535 140 350 Z" fill="#6b3e23" stroke="#2d180a" stroke-width="14"/>
+  <!-- Tábuas internas -->
+  <line x1="260" y1="260" x2="960" y2="260" stroke="#4a2815" stroke-width="3"/>
+  <line x1="220" y1="350" x2="980" y2="350" stroke="#4a2815" stroke-width="3"/>
+  <line x1="260" y1="440" x2="960" y2="440" stroke="#4a2815" stroke-width="3"/>
+  <!-- Castelo da popa -->
+  <rect x="850" y="195" width="160" height="310" rx="8" fill="#7c4a2b" stroke="#2d180a" stroke-width="6"/>
+  <!-- Mastros e leme -->
+  <circle cx="420" cy="350" r="24" fill="#3f2312" stroke="#f59e0b" stroke-width="4"/>
+  <circle cx="690" cy="350" r="28" fill="#3f2312" stroke="#f59e0b" stroke-width="4"/>
+  <circle cx="965" cy="350" r="18" fill="#271509" stroke="#d97706" stroke-width="4"/>
+  <!-- Canhões -->
+  <g fill="#1f2937" stroke="#090d16" stroke-width="3">
+    <rect x="470" y="148" width="26" height="42" rx="4"/>
+    <rect x="610" y="148" width="26" height="42" rx="4"/>
+    <rect x="750" y="148" width="26" height="42" rx="4"/>
+    <rect x="470" y="510" width="26" height="42" rx="4"/>
+    <rect x="610" y="510" width="26" height="42" rx="4"/>
+    <rect x="750" y="510" width="26" height="42" rx="4"/>
+  </g>
+</svg>
+`
+
+const ARENA_SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800">
+  <rect width="1000" height="800" fill="#292524"/>
+  <!-- Arquibancada -->
+  <ellipse cx="500" cy="400" rx="470" ry="370" fill="#57534e" stroke="#a8a29e" stroke-width="8"/>
+  <ellipse cx="500" cy="400" rx="410" ry="315" fill="#44403c" stroke="#78716c" stroke-width="6"/>
+  <!-- Areia da arena -->
+  <ellipse cx="500" cy="400" rx="345" ry="260" fill="#d6b376" stroke="#78350f" stroke-width="10"/>
+  <!-- Portões -->
+  <rect x="135" y="355" width="40" height="90" fill="#27272a" stroke="#f59e0b" stroke-width="4"/>
+  <rect x="825" y="355" width="40" height="90" fill="#27272a" stroke="#f59e0b" stroke-width="4"/>
+  <!-- Pilares de cobertura -->
+  <g fill="#78716c" stroke="#292524" stroke-width="5">
+    <circle cx="365" cy="285" r="22"/>
+    <circle cx="635" cy="285" r="22"/>
+    <circle cx="365" cy="515" r="22"/>
+    <circle cx="635" cy="515" r="22"/>
+  </g>
+</svg>
+`
+
+const VILLAGE_SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 800">
+  <rect width="1100" height="800" fill="#3f6212"/>
+  <!-- Estradas de pedra -->
+  <rect x="470" y="0" width="160" height="800" fill="#6b7280"/>
+  <rect x="0" y="325" width="1100" height="150" fill="#6b7280"/>
+  <circle cx="550" cy="400" r="175" fill="#9ca3af" stroke="#4b5563" stroke-width="8"/>
+  <!-- Fonte central -->
+  <circle cx="550" cy="400" r="56" fill="#0284c7" stroke="#e5e7eb" stroke-width="8"/>
+  <circle cx="550" cy="400" r="20" fill="#7dd3fc"/>
+  <!-- Casas e telhados -->
+  <rect x="75" y="75" width="290" height="180" rx="8" fill="#7c2d12" stroke="#292524" stroke-width="8"/>
+  <rect x="740" y="80" width="280" height="175" rx="8" fill="#713f12" stroke="#292524" stroke-width="8"/>
+  <rect x="85" y="545" width="260" height="185" rx="8" fill="#7f1d1d" stroke="#292524" stroke-width="8"/>
+  <!-- Tendas do mercado -->
+  <rect x="735" y="535" width="110" height="75" rx="6" fill="#dc2626" stroke="#fef08a" stroke-width="4"/>
+  <rect x="875" y="535" width="110" height="75" rx="6" fill="#2563eb" stroke="#fef08a" stroke-width="4"/>
+</svg>
+`
+
+const LAB_SVG = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 750">
+  <rect width="1000" height="750" fill="#0f172a"/>
+  <rect x="45" y="45" width="910" height="660" rx="10" fill="#1e293b" stroke="#475569" stroke-width="12"/>
+  <!-- Círculo de invocação -->
+  <circle cx="500" cy="375" r="130" fill="none" stroke="#a855f7" stroke-width="4"/>
+  <circle cx="500" cy="375" r="95" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="10 6"/>
+  <!-- Bancadas de alquimia -->
+  <rect x="95" y="95" width="240" height="65" rx="6" fill="#5c3419" stroke="#0f172a" stroke-width="5"/>
+  <circle cx="150" cy="127" r="14" fill="#10b981"/>
+  <circle cx="195" cy="127" r="11" fill="#ec4899"/>
+  <rect x="665" y="95" width="240" height="65" rx="6" fill="#5c3419" stroke="#0f172a" stroke-width="5"/>
+  <!-- Caldeirão -->
+  <circle cx="820" cy="560" r="40" fill="#334155" stroke="#090d16" stroke-width="6"/>
+  <circle cx="820" cy="560" r="24" fill="#22c55e" opacity="0.85"/>
+</svg>
+`
+
 export const MAPAS_PRESETS: MapaPreset[] = [
   {
     id: 'preset_tavern',
@@ -262,6 +350,38 @@ export const MAPAS_PRESETS: MapaPreset[] = [
     defaultCols: 20,
     defaultRows: 15,
     imageUrl: svgToDataUri(PARCHMENT_SVG),
+  },
+  {
+    id: 'preset_ship',
+    nome: 'Navio Pirata',
+    subtitulo: 'Convés com canhões, mastros e mar aberto',
+    defaultCols: 24,
+    defaultRows: 14,
+    imageUrl: svgToDataUri(SHIP_SVG),
+  },
+  {
+    id: 'preset_arena',
+    nome: 'Arena de Coliseu',
+    subtitulo: 'Areia de combate, arquibancadas e pilares',
+    defaultCols: 20,
+    defaultRows: 16,
+    imageUrl: svgToDataUri(ARENA_SVG),
+  },
+  {
+    id: 'preset_village',
+    nome: 'Praça da Vila',
+    subtitulo: 'Fonte central, casas e tendas de mercado',
+    defaultCols: 22,
+    defaultRows: 16,
+    imageUrl: svgToDataUri(VILLAGE_SVG),
+  },
+  {
+    id: 'preset_lab',
+    nome: 'Laboratório Ocultista',
+    subtitulo: 'Bancadas de alquimia, caldeirão e círculo arcano',
+    defaultCols: 20,
+    defaultRows: 15,
+    imageUrl: svgToDataUri(LAB_SVG),
   },
 ]
 

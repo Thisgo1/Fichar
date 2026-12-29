@@ -57,7 +57,7 @@ export function AppHeader() {
         </div>
 
         <nav
-          className="grid w-full grid-cols-5 gap-1 sm:flex sm:w-auto sm:flex-1 sm:items-center sm:gap-1"
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 border-t bg-background/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:static sm:z-auto sm:flex sm:w-auto sm:flex-1 sm:items-center sm:gap-1 sm:border-0 sm:bg-transparent sm:p-0"
           aria-label="Navegação principal"
         >
           {NAV_ITEMS.map((item) => {

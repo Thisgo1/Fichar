@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   Check,
+  Dices,
   Eye,
   EyeOff,
   ImagePlus,
@@ -14,6 +15,11 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import { Input } from './ui/input'
 import type { MapaPecaInfo } from './mesa-mapa-canvas'
 import { MAPAS_PRESETS } from '@/data/mapas-presets'
+import {
+  generateProceduralDungeonSvg,
+  svgToWebpDataUrl,
+  type ProceduralDungeonTheme,
+} from '@/lib/dungeon-generator'
 import { compressMapImageFile } from '@/lib/image-compress'
 import type { MesaMapaDetalheDto, MesaMapaResumoDto } from '@/mesas/types'
 
@@ -229,6 +235,7 @@ export function MesaMapaManagerDialog({
   const [novoNome, setNovoNome] = useState('Nova Cena')
   const [novoPresetId, setNovoPresetId] = useState(MAPAS_PRESETS[0].id)
   const [uploading, setUploading] = useState(false)
+  const [procTheme, setProcTheme] = useState<ProceduralDungeonTheme>('masmorra')
   const [localError, setLocalError] = useState<string | null>(null)
 
   if (!open) return null
@@ -399,34 +406,81 @@ export function MesaMapaManagerDialog({
                   <h4 className="font-bold uppercase tracking-wider text-muted-foreground">
                     Fundo do Mapa Ativo · {mapaAtivo.nome}
                   </h4>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-xs hover:opacity-90">
-                    <ImagePlus className="size-3.5" />
-                    {uploading ? 'Enviando imagem...' : 'Fazer Upload de Mapa'}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      aria-label="Upload de imagem do mapa"
-                      className="sr-only"
-                      disabled={uploading}
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0]
-                        e.target.value = ''
-                        if (!file) return
-                        setLocalError(null)
-                        setUploading(true)
-                        try {
-                          const dataUrl = await compressMapImageFile(file)
-                          await onUploadImagem(mapaAtivo.id, dataUrl)
-                        } catch (err) {
-                          setLocalError(
-                            err instanceof Error ? err.message : 'Erro ao processar imagem do mapa',
-                          )
-                        } finally {
-                          setUploading(false)
-                        }
-                      }}
-                    />
-                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1 rounded-md border bg-muted/40 p-1">
+                      <select
+                        aria-label="Tema do gerador procedural"
+                        className="h-6 rounded bg-background px-1.5 text-[11px]"
+                        value={procTheme}
+                        onChange={(e) => setProcTheme(e.target.value as ProceduralDungeonTheme)}
+                      >
+                        <option value="masmorra">Masmorra</option>
+                        <option value="caverna">Caverna</option>
+                        <option value="cripta">Cripta</option>
+                      </select>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        className="h-6 px-2 text-[11px]"
+                        disabled={uploading}
+                        onClick={async () => {
+                          setLocalError(null)
+                          setUploading(true)
+                          try {
+                            const svg = generateProceduralDungeonSvg(
+                              mapaAtivo.larguraCols,
+                              mapaAtivo.alturaRows,
+                              procTheme,
+                            )
+                            const dataUrl = await svgToWebpDataUrl(
+                              svg,
+                              mapaAtivo.larguraCols * 48,
+                              mapaAtivo.alturaRows * 48,
+                            )
+                            await onUploadImagem(mapaAtivo.id, dataUrl)
+                          } catch (err) {
+                            setLocalError(
+                              err instanceof Error ? err.message : 'Erro ao gerar mapa procedural',
+                            )
+                          } finally {
+                            setUploading(false)
+                          }
+                        }}
+                      >
+                        <Dices className="size-3" />
+                        Gerar Aleatório
+                      </Button>
+                    </div>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-xs hover:opacity-90">
+                      <ImagePlus className="size-3.5" />
+                      {uploading ? 'Enviando imagem...' : 'Fazer Upload de Mapa'}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        aria-label="Upload de imagem do mapa"
+                        className="sr-only"
+                        disabled={uploading}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0]
+                          e.target.value = ''
+                          if (!file) return
+                          setLocalError(null)
+                          setUploading(true)
+                          try {
+                            const dataUrl = await compressMapImageFile(file)
+                            await onUploadImagem(mapaAtivo.id, dataUrl)
+                          } catch (err) {
+                            setLocalError(
+                              err instanceof Error ? err.message : 'Erro ao processar imagem do mapa',
+                            )
+                          } finally {
+                            setUploading(false)
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
