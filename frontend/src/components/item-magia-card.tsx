@@ -22,6 +22,8 @@ export interface ItemMagiaCardProps {
   description?: string | null
   /** Chave da ilustração do catálogo RPG (inferida automaticamente se omitida) */
   illustration?: RpgIllustrationKey | string | null
+  /** Caminho opcional de ícone em pixel art para sobrepor a ilustração padrão */
+  pixelIcon?: string | null
   /** Tipo de ficha para ajudar na inferência visual ('ITEM' | 'MAGIA') */
   kind?: 'ITEM' | 'MAGIA'
   /** Subtítulo curto abaixo do nome (ex.: "Arma · Raro" ou "3º Círculo · Evocação") */
@@ -47,6 +49,7 @@ export function ItemMagiaCard({
   badgeLabel,
   description,
   illustration,
+  pixelIcon: customPixelIcon,
   kind = 'ITEM',
   subtitle,
   level,
@@ -67,7 +70,7 @@ export function ItemMagiaCard({
     description,
   })
   const art = RPG_ILLUSTRATIONS[iconKey]
-  const pixelIcon = RPG_PIXEL_ICONS[iconKey]
+  const pixelIcon = customPixelIcon ?? RPG_PIXEL_ICONS[iconKey]
 
   const resolvedBadge = inferFallbackBadge({
     name,
