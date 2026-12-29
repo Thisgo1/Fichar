@@ -1,31 +1,45 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  AlertTriangle,
+  Archive,
   CloudFog,
+  DoorClosed,
+  DoorOpen,
   Eraser,
+  Eye,
   EyeOff,
+  FileText,
   Flame,
   Grid3X3,
   Hand,
+  Heart,
   LocateFixed,
   Map as MapIcon,
   Minus,
+  Moon,
   Paintbrush,
   PawPrint,
   Plus,
   Radio,
   Ruler,
   Settings2,
+  Shield,
   Skull,
+  Sparkles,
+  Sun,
   Trash2,
   User,
 } from 'lucide-react'
 import { PixelAvatarCanvas } from './pixel-avatar-canvas'
 import { Button } from './ui/button'
+import { CONDICOES_5E } from '@/data/compendio-5e'
 import { DEFAULT_CHARACTER_BUILD, type CharacterBuild } from '@/data/pixel-creator-assets'
 import { findMapaPreset, MAPAS_PRESETS } from '@/data/mapas-presets'
 import { fetchMapaCustomImageUrl } from '@/lib/mesa-ao-vivo-api'
 import type {
   MapaAreaDto,
+  MapaObjetoDto,
+  MapaObjetoTipo,
   MapaPosicaoDto,
   MesaMapaDetalheDto,
   MesaMapaResumoDto,
@@ -38,6 +52,9 @@ export interface MapaPecaInfo {
   tipo: 'MEMBRO' | 'FAMILIAR' | 'MONSTRO'
   hpAtual: number
   hpMax: number
+  hpTemp?: number
+  ca?: number | null
+  condicoes?: string[]
   ownerUserId?: string
   pixelAvatar: Partial<CharacterBuild> | null
 }
@@ -71,6 +88,15 @@ interface MesaMapaCanvasProps {
     alvoRow: number
   }) => void
   onDeleteArea?: (areaId: string) => void
+  onToggleEscuro?: (escuroAtivo: boolean) => void
+  onCreateObjeto?: (input: { tipo: MapaObjetoTipo; col: number; row: number }) => void
+  onUpdateObjeto?: (
+    objetoId: string,
+    input: { col?: number; row?: number; visivel?: boolean; aberto?: boolean },
+  ) => void
+  onDeleteObjeto?: (objetoId: string) => void
+  onQuickHp?: (entityKey: string, tipo: 'dano' | 'cura', valor: number) => void
+  onToggleCondicao?: (entityKey: string, condicao: string) => void
 }
 
 const CELL_PX = 48
@@ -244,6 +270,64 @@ function renderAreaSvg(
   )
 }
 
+const OBJETO_LABELS: Record<MapaObjetoTipo, string> = {
+  porta: 'Porta',
+  bau: 'Baú',
+  armadilha: 'Armadilha',
+  tocha: 'Tocha (Luz)',
+  nota: 'Pista / Nota',
+  portal: 'Portal',
+}
+
+const CONDICAO_STYLE_MAP: Record<string, { bg: string; ring: string; abbr: string }> = {
+  Concentrando: { bg: 'bg-cyan-500', ring: 'ring-cyan-400', abbr: 'CON' },
+  Envenenado: { bg: 'bg-lime-500', ring: 'ring-lime-400', abbr: 'ENV' },
+  Atordoado: { bg: 'bg-amber-400', ring: 'ring-amber-300', abbr: 'ATO' },
+  Paralisado: { bg: 'bg-yellow-500', ring: 'ring-yellow-400', abbr: 'PAR' },
+  Amedrontado: { bg: 'bg-purple-500', ring: 'ring-purple-400', abbr: 'AME' },
+  Enfeitiçado: { bg: 'bg-pink-500', ring: 'ring-pink-400', abbr: 'ENF' },
+  Invisível: { bg: 'bg-sky-300', ring: 'ring-sky-200', abbr: 'INV' },
+  Caído: { bg: 'bg-stone-500', ring: 'ring-stone-400', abbr: 'CAÍ' },
+  Agarrado: { bg: 'bg-orange-500', ring: 'ring-orange-400', abbr: 'AGA' },
+  Impedido: { bg: 'bg-orange-600', ring: 'ring-orange-500', abbr: 'IMP' },
+  Cego: { bg: 'bg-slate-600', ring: 'ring-slate-400', abbr: 'CEG' },
+  Surdo: { bg: 'bg-zinc-500', ring: 'ring-zinc-400', abbr: 'SUR' },
+  Incapacitado: { bg: 'bg-rose-600', ring: 'ring-rose-500', abbr: 'INC' },
+  Inconsciente: { bg: 'bg-rose-800', ring: 'ring-rose-600', abbr: 'DES' },
+  Petrificado: { bg: 'bg-neutral-500', ring: 'ring-neutral-400', abbr: 'PET' },
+}
+
+function getCondicaoStyle(condicao: string): { bg: string; ring: string; abbr: string } {
+  return (
+    CONDICAO_STYLE_MAP[condicao] ?? {
+      bg: 'bg-amber-500',
+      ring: 'ring-amber-400',
+      abbr: condicao.slice(0, 3).toUpperCase(),
+    }
+  )
+}
+
+function renderObjetoIcon(obj: MapaObjetoDto) {
+  switch (obj.tipo) {
+    case 'porta':
+      return obj.aberto ? (
+        <DoorOpen className="size-4 text-amber-300" />
+      ) : (
+        <DoorClosed className="size-4 text-amber-400" />
+      )
+    case 'bau':
+      return <Archive className="size-4 text-yellow-400" />
+    case 'armadilha':
+      return <AlertTriangle className="size-4 text-rose-400" />
+    case 'tocha':
+      return <Flame className="size-4 text-orange-400" />
+    case 'nota':
+      return <FileText className="size-4 text-sky-300" />
+    case 'portal':
+      return <Sparkles className="size-4 text-violet-400" />
+  }
+}
+
 export function MesaMapaCanvas({
   mesaId,
   mapa,
@@ -263,14 +347,24 @@ export function MesaMapaCanvas({
   onPing,
   onCreateArea,
   onDeleteArea,
+  onToggleEscuro,
+  onCreateObjeto,
+  onUpdateObjeto,
+  onDeleteObjeto,
+  onQuickHp,
+  onToggleCondicao,
 }: MesaMapaCanvasProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const boardRef = useRef<HTMLDivElement | null>(null)
 
   const [zoom, setZoom] = useState<number>(0.85)
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
-  const [tool, setTool] = useState<'mover' | 'regua' | 'ping' | 'area' | 'fog_revelar' | 'fog_ocultar'>('mover')
+  const [tool, setTool] = useState<
+    'mover' | 'regua' | 'ping' | 'area' | 'fog_revelar' | 'fog_ocultar' | 'objeto'
+  >('mover')
   const [areaShape, setAreaShape] = useState<AreaShape>('circulo')
+  const [objetoTipo, setObjetoTipo] = useState<MapaObjetoTipo>('porta')
+  const [selectedObjetoId, setSelectedObjetoId] = useState<string | null>(null)
   const [nowTs, setNowTs] = useState<number>(() => Date.now())
   const [loadedCustomBg, setLoadedCustomBg] = useState<{
     key: string
@@ -420,6 +514,17 @@ export function MesaMapaCanvas({
     for (const pos of mapa.posicoes) {
       const info = pecasCatalogo.get(pos.combatenteId)
       if (info && info.entityKey === selectedEntityKey && canUserMove(info, pos)) {
+        return { pos, info }
+      }
+    }
+    return null
+  })()
+
+  const selectedTokenInfo = (() => {
+    if (!selectedEntityKey) return null
+    for (const pos of mapa.posicoes) {
+      const info = pecasCatalogo.get(pos.combatenteId)
+      if (info && info.entityKey === selectedEntityKey) {
         return { pos, info }
       }
     }
@@ -607,6 +712,50 @@ export function MesaMapaCanvas({
             </div>
           )}
 
+          {isMestre && onToggleEscuro && (
+            <Button
+              type="button"
+              size="sm"
+              variant={mapa.escuroAtivo ? 'secondary' : 'outline'}
+              className="h-7 px-2 text-xs"
+              title="Ativar/desativar escuridão dinâmica (tochas e visão dos aliados)"
+              onClick={() => onToggleEscuro(!mapa.escuroAtivo)}
+            >
+              {mapa.escuroAtivo ? <Moon className="size-3.5" /> : <Sun className="size-3.5" />}
+              Escuro
+            </Button>
+          )}
+
+          {isMestre && onCreateObjeto && (
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={tool === 'objeto' ? 'default' : 'outline'}
+                className="h-7 px-2 text-xs"
+                title="Posicionar objeto de cenário no mapa (porta, baú, armadilha, tocha...)"
+                onClick={() => setTool('objeto')}
+              >
+                <DoorClosed className="size-3" />
+                Objeto
+              </Button>
+              {tool === 'objeto' && (
+                <select
+                  aria-label="Tipo de objeto de cenário"
+                  className="h-7 rounded border bg-background px-1.5 text-xs"
+                  value={objetoTipo}
+                  onChange={(e) => setObjetoTipo(e.target.value as MapaObjetoTipo)}
+                >
+                  {(Object.keys(OBJETO_LABELS) as MapaObjetoTipo[]).map((t) => (
+                    <option key={t} value={t}>
+                      {OBJETO_LABELS[t]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+
           <div className="mx-0.5 flex items-center rounded-md border bg-background/70">
             <button
               type="button"
@@ -679,7 +828,12 @@ export function MesaMapaCanvas({
         ref={viewportRef}
         data-testid="mapa-viewport"
         className={`relative flex h-[540px] w-full select-none items-center justify-center overflow-hidden bg-slate-950/90 ${
-          tool === 'regua' || tool === 'ping' || tool === 'area' || tool === 'fog_revelar' || tool === 'fog_ocultar'
+          tool === 'regua' ||
+          tool === 'ping' ||
+          tool === 'area' ||
+          tool === 'fog_revelar' ||
+          tool === 'fog_ocultar' ||
+          tool === 'objeto'
             ? 'cursor-crosshair'
             : panning
               ? 'cursor-grabbing'
@@ -693,6 +847,14 @@ export function MesaMapaCanvas({
           }
         }}
         onPointerDown={(e) => {
+          if (selectedObjetoId) setSelectedObjetoId(null)
+
+          if (tool === 'objeto' && isMestre && onCreateObjeto) {
+            const cell = pointerToCell(e.clientX, e.clientY, 1)
+            if (cell) onCreateObjeto({ tipo: objetoTipo, col: cell.col, row: cell.row })
+            return
+          }
+
           if (tool === 'ping' && onPing) {
             const cell = pointerToCell(e.clientX, e.clientY, 1)
             if (cell) onPing(cell.col, cell.row)
@@ -839,6 +1001,108 @@ export function MesaMapaCanvas({
           </div>
         )}
 
+        {/* HUD de Status do Token selecionado (estilo Owlbear Rodeo) */}
+        {selectedTokenInfo && (
+          <div
+            data-testid="mapa-token-status-hud"
+            onPointerDown={(e) => e.stopPropagation()}
+            className="absolute top-2.5 left-2.5 z-45 flex max-w-[280px] flex-col gap-1.5 rounded-lg border border-white/15 bg-slate-950/90 p-2 text-xs text-slate-100 shadow-xl backdrop-blur-md"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate font-bold">{selectedTokenInfo.info.nome}</span>
+              <div className="flex shrink-0 items-center gap-1">
+                {(selectedTokenInfo.info.tipo !== 'MONSTRO' || isMestre) &&
+                  selectedTokenInfo.info.ca !== null &&
+                  selectedTokenInfo.info.ca !== undefined && (
+                    <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
+                      <Shield className="size-2.5" />
+                      {selectedTokenInfo.info.ca}
+                    </span>
+                  )}
+                <span className="inline-flex items-center gap-0.5 rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300 tabular-nums">
+                  <Heart className="size-2.5" />
+                  {selectedTokenInfo.info.tipo === 'MONSTRO' && !isMestre
+                    ? saudeTexto(selectedTokenInfo.info.hpAtual, selectedTokenInfo.info.hpMax)
+                    : `${selectedTokenInfo.info.hpAtual}/${selectedTokenInfo.info.hpMax}`}
+                </span>
+                {(selectedTokenInfo.info.hpTemp ?? 0) > 0 &&
+                  (selectedTokenInfo.info.tipo !== 'MONSTRO' || isMestre) && (
+                    <span className="rounded bg-cyan-500/20 px-1 py-0.5 text-[10px] font-semibold text-cyan-200 tabular-nums">
+                      +{selectedTokenInfo.info.hpTemp}
+                    </span>
+                  )}
+              </div>
+            </div>
+
+            {(selectedTokenInfo.info.condicoes ?? []).length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {(selectedTokenInfo.info.condicoes ?? []).map((cond) => {
+                  const st = getCondicaoStyle(cond)
+                  return isMestre && onToggleCondicao ? (
+                    <button
+                      key={cond}
+                      type="button"
+                      title={`Remover ${cond}`}
+                      onClick={() => onToggleCondicao(selectedTokenInfo.info.entityKey, cond)}
+                      className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-slate-950 ${st.bg}`}
+                    >
+                      {cond} ×
+                    </button>
+                  ) : (
+                    <span
+                      key={cond}
+                      className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-slate-950 ${st.bg}`}
+                    >
+                      {cond}
+                    </span>
+                  )
+                })}
+              </div>
+            )}
+
+            {isMestre && (onQuickHp || onToggleCondicao) && (
+              <div className="flex flex-wrap items-center gap-1 border-t border-white/10 pt-1.5">
+                {onQuickHp && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onQuickHp(selectedTokenInfo.info.entityKey, 'dano', 5)}
+                      className="rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-rose-200 hover:bg-rose-500/30"
+                    >
+                      −5 PV
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onQuickHp(selectedTokenInfo.info.entityKey, 'cura', 5)}
+                      className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-500/30"
+                    >
+                      +5 PV
+                    </button>
+                  </>
+                )}
+                {onToggleCondicao && (
+                  <select
+                    aria-label="Status rápido do token"
+                    className="ml-auto rounded border border-white/15 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-100"
+                    value=""
+                    onChange={(e) => {
+                      if (!e.target.value) return
+                      onToggleCondicao(selectedTokenInfo.info.entityKey, e.target.value)
+                    }}
+                  >
+                    <option value="">+ Status</option>
+                    {CONDICOES_5E.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Tabuleiro escalável */}
         <div
           ref={boardRef}
@@ -967,6 +1231,8 @@ export function MesaMapaCanvas({
             const isFamiliar = info.tipo === 'FAMILIAR'
             const isDown = info.hpAtual <= 0
             const pct = Math.max(0, Math.min(100, Math.round((info.hpAtual / Math.max(1, info.hpMax)) * 100)))
+            const condicoes = info.condicoes ?? []
+            const primaryCondStyle = condicoes.length > 0 ? getCondicaoStyle(condicoes[0]) : null
 
             const effectiveAvatar =
               info.pixelAvatar ?? (info.tipo === 'MEMBRO' ? DEFAULT_CHARACTER_BUILD : null)
@@ -1077,8 +1343,8 @@ export function MesaMapaCanvas({
                     {/* Pedestal tático no chão do grid */}
                     <div
                       className={`pointer-events-none absolute bottom-1.5 h-[28%] w-[78%] rounded-full border-2 transition-all ${pedestalStyle} ${
-                        !pos.visivel ? 'border-dashed' : ''
-                      }`}
+                        primaryCondStyle ? `ring-2 ${primaryCondStyle.ring}` : ''
+                      } ${!pos.visivel ? 'border-dashed' : ''}`}
                     />
                     {/* Sprite em pixel art do personagem criado no site (fundo transparente) */}
                     <PixelAvatarCanvas
@@ -1133,6 +1399,50 @@ export function MesaMapaCanvas({
                   </div>
                 )}
 
+                {/* Badges de Status estilo Owlbear Rodeo (Condições + CA + HP Temp) */}
+                {condicoes.length > 0 && (
+                  <div
+                    data-testid={`mapa-peca-status-${pos.combatenteId}`}
+                    className="pointer-events-none absolute -top-2 left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5"
+                    title={condicoes.join(', ')}
+                  >
+                    {condicoes.slice(0, 3).map((cond) => {
+                      const st = getCondicaoStyle(cond)
+                      return (
+                        <span
+                          key={cond}
+                          className={`rounded-full px-1 py-0 text-[8px] font-extrabold text-slate-950 shadow ring-1 ring-black/60 ${st.bg}`}
+                        >
+                          {st.abbr}
+                        </span>
+                      )
+                    })}
+                    {condicoes.length > 3 && (
+                      <span className="rounded-full bg-slate-900 px-1 text-[8px] font-bold text-white ring-1 ring-white/30">
+                        +{condicoes.length - 3}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {(info.tipo !== 'MONSTRO' || isMestre) && info.ca !== null && info.ca !== undefined && (
+                  <span
+                    title={`CA ${info.ca}`}
+                    className="pointer-events-none absolute -top-1 -left-1 z-25 flex size-4 items-center justify-center rounded-full border border-sky-300/60 bg-slate-950/90 text-[8px] font-bold text-sky-200 shadow"
+                  >
+                    {info.ca}
+                  </span>
+                )}
+
+                {(info.hpTemp ?? 0) > 0 && (info.tipo !== 'MONSTRO' || isMestre) && (
+                  <span
+                    title={`+${info.hpTemp} HP Temporário`}
+                    className="pointer-events-none absolute -top-1 -right-1 z-25 rounded-full border border-cyan-300/60 bg-cyan-950/90 px-1 text-[8px] font-bold text-cyan-200 shadow"
+                  >
+                    +{info.hpTemp}
+                  </span>
+                )}
+
                 {/* Barra de PV compacta */}
                 <div className="pointer-events-none absolute right-1 bottom-0.5 left-1 h-1.5 overflow-hidden rounded-full bg-slate-950/85 ring-1 ring-black/50">
                   <div
@@ -1148,6 +1458,136 @@ export function MesaMapaCanvas({
               </div>
             )
           })}
+
+          {/* Objetos de Cenário (Portas, Baús, Armadilhas, Tochas, Pistas, Portais) */}
+          {(mapa.objetos ?? []).map((obj) => {
+            const isSelObj = selectedObjetoId === obj.id
+            return (
+              <div
+                key={obj.id}
+                data-testid={`mapa-objeto-${obj.id}`}
+                title={`${obj.nome}${obj.nota ? ` — ${obj.nota}` : ''}${!obj.visivel ? ' (Oculto)' : ''}`}
+                onPointerDown={(e) => {
+                  e.stopPropagation()
+                  if (isMestre) {
+                    setSelectedObjetoId((prev) => (prev === obj.id ? null : obj.id))
+                  }
+                }}
+                className={`absolute z-18 flex items-center justify-center rounded-md border bg-slate-950/80 shadow transition-transform ${
+                  isMestre ? 'cursor-pointer hover:scale-105' : 'pointer-events-none'
+                } ${isSelObj ? 'border-amber-400 ring-2 ring-amber-400' : 'border-white/25'} ${
+                  !obj.visivel ? 'border-dashed opacity-55' : ''
+                }`}
+                style={{
+                  left: `${obj.col * CELL_PX + 6}px`,
+                  top: `${obj.row * CELL_PX + 6}px`,
+                  width: `${CELL_PX - 12}px`,
+                  height: `${CELL_PX - 12}px`,
+                }}
+              >
+                {renderObjetoIcon(obj)}
+                {!obj.visivel && isMestre && (
+                  <EyeOff className="absolute -top-1 -right-1 size-3 rounded-full bg-slate-950 p-0.5 text-amber-300" />
+                )}
+
+                {isSelObj && isMestre && (
+                  <div
+                    className="absolute -top-9 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-md border border-border bg-slate-950/95 px-1.5 py-1 shadow-xl"
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    {(obj.tipo === 'porta' || obj.tipo === 'bau') && onUpdateObjeto && (
+                      <button
+                        type="button"
+                        className="rounded px-1.5 py-0.5 text-[10px] font-semibold text-amber-300 hover:bg-slate-800"
+                        onClick={() => onUpdateObjeto(obj.id, { aberto: !obj.aberto })}
+                      >
+                        {obj.aberto ? 'Fechar' : 'Abrir'}
+                      </button>
+                    )}
+                    {onUpdateObjeto && (
+                      <button
+                        type="button"
+                        aria-label={obj.visivel ? `Ocultar ${obj.nome}` : `Revelar ${obj.nome}`}
+                        className="rounded p-1 text-slate-200 hover:bg-slate-800"
+                        onClick={() => onUpdateObjeto(obj.id, { visivel: !obj.visivel })}
+                      >
+                        {obj.visivel ? <Eye className="size-3" /> : <EyeOff className="size-3 text-amber-300" />}
+                      </button>
+                    )}
+                    {onDeleteObjeto && (
+                      <button
+                        type="button"
+                        aria-label={`Remover ${obj.nome}`}
+                        className="rounded p-1 text-rose-400 hover:bg-slate-800"
+                        onClick={() => {
+                          setSelectedObjetoId(null)
+                          onDeleteObjeto(obj.id)
+                        }}
+                      >
+                        <Trash2 className="size-3" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+
+          {/* Camada de Escuridão Dinâmica (Iluminação de Aliados & Tochas) */}
+          {mapa.escuroAtivo && (
+            <svg
+              data-testid="mapa-light-layer"
+              className="pointer-events-none absolute inset-0 z-32"
+              width={boardWidth}
+              height={boardHeight}
+            >
+              <defs>
+                <radialGradient id="lightFeather">
+                  <stop offset="55%" stopColor="black" />
+                  <stop offset="100%" stopColor="white" />
+                </radialGradient>
+                <mask id={`darkMask-${mapa.id}`}>
+                  <rect width={boardWidth} height={boardHeight} fill="white" />
+                  {mapa.posicoes.map((pos) => {
+                    const info = pecasCatalogo.get(pos.combatenteId)
+                    if (!info || info.tipo === 'MONSTRO') return null
+                    const cx = (pos.col + pos.tamanho / 2) * CELL_PX
+                    const cy = (pos.row + pos.tamanho / 2) * CELL_PX
+                    return (
+                      <circle
+                        key={`vision-${pos.combatenteId}`}
+                        cx={cx}
+                        cy={cy}
+                        r={4.2 * CELL_PX}
+                        fill="url(#lightFeather)"
+                      />
+                    )
+                  })}
+                  {(mapa.objetos ?? []).map((obj) => {
+                    if (!obj.raioLuz || obj.raioLuz <= 0) return null
+                    const cx = (obj.col + 0.5) * CELL_PX
+                    const cy = (obj.row + 0.5) * CELL_PX
+                    return (
+                      <circle
+                        key={`lamp-${obj.id}`}
+                        cx={cx}
+                        cy={cy}
+                        r={(obj.raioLuz + 0.5) * CELL_PX}
+                        fill="url(#lightFeather)"
+                      />
+                    )
+                  })}
+                </mask>
+              </defs>
+              <rect
+                width={boardWidth}
+                height={boardHeight}
+                fill="#020617"
+                fillOpacity={isMestre ? 0.5 : 0.92}
+                mask={`url(#darkMask-${mapa.id})`}
+              />
+            </svg>
+          )}
 
           {/* Camada da Névoa de Guerra (Fog of War) */}
           {mapa.fogAtivo && mapa.fogOcultas.length > 0 && (
@@ -1217,7 +1657,9 @@ export function MesaMapaCanvas({
                     ? 'Arraste sobre a névoa para revelar o mapa aos jogadores'
                     : tool === 'fog_ocultar'
                       ? 'Arraste sobre o mapa para cobrir com névoa'
-                      : 'Arraste sua peça para mover · Arraste o fundo para navegar · Scroll para zoom'}
+                      : tool === 'objeto'
+                        ? `Clique no grid para posicionar: ${OBJETO_LABELS[objetoTipo]}`
+                        : 'Arraste sua peça para mover · Arraste o fundo para navegar · Scroll para zoom'}
           </span>
           {selectedPecaPos && tool === 'mover' && (
             <span className="rounded bg-slate-900/80 px-2 py-0.5 text-sky-300">

@@ -10,6 +10,7 @@ import type {
   CreateMagiaInput,
   CreateMapaAreaInput,
   CreateMapaInput,
+  CreateMapaObjetoInput,
   CreateMapaPingInput,
   CreateRecursoInput,
   DanoCuraInput,
@@ -19,6 +20,7 @@ import type {
   PatchItemInput,
   PatchMagiaInput,
   PatchMapaInput,
+  PatchMapaObjetoInput,
   PatchMonstroInput,
   PatchRecursoInput,
   ToggleCondicaoInput,
@@ -170,6 +172,18 @@ export interface MapaAreaDto {
   autorNome: string;
 }
 
+export interface MapaObjetoDto {
+  id: string;
+  tipo: 'porta' | 'bau' | 'armadilha' | 'tocha' | 'nota' | 'portal';
+  col: number;
+  row: number;
+  nome: string;
+  visivel: boolean;
+  aberto: boolean;
+  nota?: string | null;
+  raioLuz: number;
+}
+
 export interface MesaMapaDetalheDto {
   id: string;
   nome: string;
@@ -185,6 +199,8 @@ export interface MesaMapaDetalheDto {
   fogOcultas: string[];
   ultimoPing: MapaPingDto | null;
   marcadoresArea: MapaAreaDto[];
+  objetos: MapaObjetoDto[];
+  escuroAtivo: boolean;
   updatedAt: Date;
   posicoes: MapaPosicaoDto[];
 }
@@ -781,6 +797,8 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
       fogOcultas: true,
       ultimoPing: true,
       marcadoresArea: true,
+      objetos: true,
+      escuroAtivo: true,
       updatedAt: true,
     },
     orderBy: { createdAt: 'asc' },
@@ -838,6 +856,15 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
         visivel: p.visivel,
       }));
 
+    const todosObjetos = parseObjetosMapa(ativoRow.objetos);
+    const objetosVisiveis = isOwner
+      ? todosObjetos
+      : todosObjetos.filter((obj) => {
+          if (!obj.visivel) return false;
+          if (fogSet && fogSet.has(`${obj.col},${obj.row}`)) return false;
+          return true;
+        });
+
     mapaAtivoDto = {
       id: ativoRow.id,
       nome: ativoRow.nome,
@@ -853,6 +880,8 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
       fogOcultas,
       ultimoPing: parseUltimoPing(ativoRow.ultimoPing),
       marcadoresArea: parseMarcadoresArea(ativoRow.marcadoresArea),
+      objetos: objetosVisiveis,
+      escuroAtivo: ativoRow.escuroAtivo,
       updatedAt: ativoRow.updatedAt,
       posicoes: posicoesDto,
     };
@@ -1950,6 +1979,7 @@ export async function updateMapa(
       ...(input.escalaMetros !== undefined ? { escalaMetros: input.escalaMetros } : {}),
       ...(input.gridVisivel !== undefined ? { gridVisivel: input.gridVisivel } : {}),
       ...(input.gridOpacidade !== undefined ? { gridOpacidade: input.gridOpacidade } : {}),
+      ...(input.escuroAtivo !== undefined ? { escuroAtivo: input.escuroAtivo } : {}),
     },
   });
 
@@ -2457,6 +2487,144 @@ export async function deleteMapaArea(
   await prisma.mesaMapa.update({
     where: { id: mapa.id },
     data: { marcadoresArea: JSON.stringify(proximas) },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+function parseObjetosMapa(raw?: string | null): MapaObjetoDto[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as MapaObjetoDto[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+const DEFAULT_OBJETO_NOMES: Record<MapaObjetoDto['tipo'], string> = {
+  porta: 'Porta',
+  bau: 'Baú',
+  armadilha: 'Armadilha',
+  tocha: 'Tocha',
+  nota: 'Pista',
+  portal: 'Portal',
+};
+
+const DEFAULT_OBJETO_LUZ: Record<MapaObjetoDto['tipo'], number> = {
+  porta: 0,
+  bau: 0,
+  armadilha: 0,
+  tocha: 4,
+  nota: 0,
+  portal: 3,
+};
+
+export async function createMapaObjeto(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+  input: CreateMapaObjetoInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+  if (input.col >= mapa.larguraCols || input.row >= mapa.alturaRows) {
+    throw new AppError(400, 'Objeto fora dos limites do mapa');
+  }
+
+  const atuais = parseObjetosMapa(mapa.objetos);
+  const novo: MapaObjetoDto = {
+    id: `obj_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    tipo: input.tipo,
+    col: input.col,
+    row: input.row,
+    nome: input.nome ?? DEFAULT_OBJETO_NOMES[input.tipo],
+    visivel: input.visivel,
+    aberto: input.aberto,
+    ...(input.nota ? { nota: input.nota } : {}),
+    raioLuz: input.raioLuz ?? DEFAULT_OBJETO_LUZ[input.tipo],
+  };
+
+  await prisma.mesaMapa.update({
+    where: { id: mapa.id },
+    data: { objetos: JSON.stringify([...atuais, novo]) },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function updateMapaObjeto(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+  objetoId: string,
+  input: PatchMapaObjetoInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+
+  const atuais = parseObjetosMapa(mapa.objetos);
+  const existe = atuais.find((o) => o.id === objetoId);
+  if (!existe) {
+    throw new AppError(404, 'Objeto não encontrado no mapa');
+  }
+
+  const nextCol = input.col ?? existe.col;
+  const nextRow = input.row ?? existe.row;
+  if (nextCol >= mapa.larguraCols || nextRow >= mapa.alturaRows) {
+    throw new AppError(400, 'Objeto fora dos limites do mapa');
+  }
+
+  const atualizados = atuais.map((o) =>
+    o.id === objetoId
+      ? {
+          ...o,
+          col: nextCol,
+          row: nextRow,
+          ...(input.nome !== undefined ? { nome: input.nome } : {}),
+          ...(input.visivel !== undefined ? { visivel: input.visivel } : {}),
+          ...(input.aberto !== undefined ? { aberto: input.aberto } : {}),
+          ...(input.nota !== undefined ? { nota: input.nota } : {}),
+          ...(input.raioLuz !== undefined ? { raioLuz: input.raioLuz } : {}),
+        }
+      : o,
+  );
+
+  await prisma.mesaMapa.update({
+    where: { id: mapa.id },
+    data: { objetos: JSON.stringify(atualizados) },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function deleteMapaObjeto(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+  objetoId: string,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+
+  const atuais = parseObjetosMapa(mapa.objetos);
+  const proximos = atuais.filter((o) => o.id !== objetoId);
+
+  await prisma.mesaMapa.update({
+    where: { id: mapa.id },
+    data: { objetos: JSON.stringify(proximos) },
   });
 
   emitMesaUpdate(mesaId);

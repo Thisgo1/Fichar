@@ -186,6 +186,20 @@ export interface MapaAreaDto {
   autorNome: string
 }
 
+export type MapaObjetoTipo = 'porta' | 'bau' | 'armadilha' | 'tocha' | 'nota' | 'portal'
+
+export interface MapaObjetoDto {
+  id: string
+  tipo: MapaObjetoTipo
+  col: number
+  row: number
+  nome: string
+  visivel: boolean
+  aberto: boolean
+  nota?: string | null
+  raioLuz: number
+}
+
 export interface MesaMapaDetalheDto {
   id: string
   nome: string
@@ -201,6 +215,8 @@ export interface MesaMapaDetalheDto {
   fogOcultas: string[]
   ultimoPing: MapaPingDto | null
   marcadoresArea: MapaAreaDto[]
+  objetos?: MapaObjetoDto[]
+  escuroAtivo?: boolean
   updatedAt: string
   posicoes: MapaPosicaoDto[]
 }

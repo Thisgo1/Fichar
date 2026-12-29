@@ -12,6 +12,7 @@ import {
   createItemSchema,
   createMagiaSchema,
   createMapaAreaSchema,
+  createMapaObjetoSchema,
   createMapaPingSchema,
   createMapaSchema,
   createRecursoSchema,
@@ -21,6 +22,7 @@ import {
   editIniciativaSchema,
   patchItemSchema,
   patchMagiaSchema,
+  patchMapaObjetoSchema,
   patchMapaSchema,
   patchMonstroSchema,
   patchRecursoSchema,
@@ -610,6 +612,66 @@ mesaAoVivoRouter.delete(
           req.userId!,
           req.params.mapaId as string,
           req.params.areaId as string,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.post(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/objetos',
+  authGuard,
+  validateBody(createMapaObjetoSchema),
+  async (req, res, next) => {
+    try {
+      res.status(201).json(
+        await service.createMapaObjeto(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+          req.body,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.patch(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/objetos/:objetoId',
+  authGuard,
+  validateBody(patchMapaObjetoSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.updateMapaObjeto(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+          req.params.objetoId as string,
+          req.body,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.delete(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/objetos/:objetoId',
+  authGuard,
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.deleteMapaObjeto(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+          req.params.objetoId as string,
         ),
       );
     } catch (err) {

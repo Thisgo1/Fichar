@@ -1,7 +1,7 @@
 import { apiFetch, API_URL } from './api'
 import { getToken } from '../auth/token-storage'
 import type { CharacterBuild } from '../data/pixel-creator-assets'
-import type { MesaAoVivoDto } from '../mesas/types'
+import type { MapaObjetoTipo, MesaAoVivoDto } from '../mesas/types'
 
 export function getMesaAoVivo(mesaId: string): Promise<MesaAoVivoDto> {
   return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo`)
@@ -252,6 +252,7 @@ export function updateMapa(
     escalaMetros?: number
     gridVisivel?: boolean
     gridOpacidade?: number
+    escuroAtivo?: boolean
   },
 ): Promise<MesaAoVivoDto> {
   return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}`, {
@@ -367,6 +368,56 @@ export function deleteMapaArea(
   areaId: string,
 ): Promise<MesaAoVivoDto> {
   return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/areas/${areaId}`, {
+    method: 'DELETE',
+  })
+}
+
+export function createMapaObjeto(
+  mesaId: string,
+  mapaId: string,
+  input: {
+    tipo: MapaObjetoTipo
+    col: number
+    row: number
+    nome?: string
+    visivel?: boolean
+    aberto?: boolean
+    nota?: string
+    raioLuz?: number
+  },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/objetos`, {
+    method: 'POST',
+    body: input,
+  })
+}
+
+export function updateMapaObjeto(
+  mesaId: string,
+  mapaId: string,
+  objetoId: string,
+  input: {
+    col?: number
+    row?: number
+    nome?: string
+    visivel?: boolean
+    aberto?: boolean
+    nota?: string | null
+    raioLuz?: number
+  },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/objetos/${objetoId}`, {
+    method: 'PATCH',
+    body: input,
+  })
+}
+
+export function deleteMapaObjeto(
+  mesaId: string,
+  mapaId: string,
+  objetoId: string,
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/objetos/${objetoId}`, {
     method: 'DELETE',
   })
 }

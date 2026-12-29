@@ -120,6 +120,7 @@ export const patchMapaSchema = z.object({
   escalaMetros: z.number().min(0.5).max(100).optional(),
   gridVisivel: z.boolean().optional(),
   gridOpacidade: z.number().min(0).max(1).optional(),
+  escuroAtivo: z.boolean().optional(),
 });
 
 export const uploadMapaImagemSchema = z.object({
@@ -185,6 +186,27 @@ export const createMapaAreaSchema = z.object({
   label: z.string().trim().max(40).optional(),
 });
 
+export const createMapaObjetoSchema = z.object({
+  tipo: z.enum(['porta', 'bau', 'armadilha', 'tocha', 'nota', 'portal']),
+  col: z.number().int().min(0).max(59),
+  row: z.number().int().min(0).max(59),
+  nome: z.string().trim().min(1).max(60).optional(),
+  visivel: z.boolean().default(true),
+  aberto: z.boolean().default(false),
+  nota: z.string().trim().max(200).optional(),
+  raioLuz: z.number().int().min(0).max(15).optional(),
+});
+
+export const patchMapaObjetoSchema = z.object({
+  col: z.number().int().min(0).max(59).optional(),
+  row: z.number().int().min(0).max(59).optional(),
+  nome: z.string().trim().min(1).max(60).optional(),
+  visivel: z.boolean().optional(),
+  aberto: z.boolean().optional(),
+  nota: z.string().trim().max(200).optional().nullable(),
+  raioLuz: z.number().int().min(0).max(15).optional(),
+});
+
 export type DanoCuraInput = z.infer<typeof danoCuraSchema>;
 export type ToggleCondicaoInput = z.infer<typeof toggleCondicaoSchema>;
 export type DeathSaveInput = z.infer<typeof deathSaveSchema>;
@@ -207,3 +229,5 @@ export type UpdateMembroPixelAvatarInput = z.infer<typeof updateMembroPixelAvata
 export type UpdateMapaFogInput = z.infer<typeof updateMapaFogSchema>;
 export type CreateMapaPingInput = z.infer<typeof createMapaPingSchema>;
 export type CreateMapaAreaInput = z.infer<typeof createMapaAreaSchema>;
+export type CreateMapaObjetoInput = z.infer<typeof createMapaObjetoSchema>;
+export type PatchMapaObjetoInput = z.infer<typeof patchMapaObjetoSchema>;

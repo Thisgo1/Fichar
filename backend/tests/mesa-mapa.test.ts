@@ -405,4 +405,65 @@ describe('Mapas Táticos na Mesa Ao Vivo', () => {
     expect(rDelArea.status).toBe(200);
     expect(rDelArea.body.mapaAtivo.marcadoresArea).toHaveLength(0);
   });
+
+  it('gerencia Objetos de Cenário (com ocultação) e Iluminação Dinâmica (Fase 3)', async () => {
+    const { mestre, jog1, mesaId } = await setupMesaComDoisJogadores();
+
+    const rMapa = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/mapas`)
+      .set('Authorization', mestre.header)
+      .send({ nome: 'Caverna Escura', presetId: 'preset_crypt', larguraCols: 12, alturaRows: 12 });
+    const mapaId = rMapa.body.mapaAtivo.id as string;
+
+    // Mestre ativa ambiente escuro
+    const rEscuro = await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}`)
+      .set('Authorization', mestre.header)
+      .send({ escuroAtivo: true });
+    expect(rEscuro.status).toBe(200);
+    expect(rEscuro.body.mapaAtivo.escuroAtivo).toBe(true);
+
+    // Jogador não pode criar objeto de cenário
+    const rForbObj = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/objetos`)
+      .set('Authorization', jog1.header)
+      .send({ tipo: 'tocha', col: 2, row: 2 });
+    expect(rForbObj.status).toBe(403);
+
+    // Mestre cria uma Tocha visível e uma Armadilha oculta
+    const rTocha = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/objetos`)
+      .set('Authorization', mestre.header)
+      .send({ tipo: 'tocha', col: 3, row: 3, visivel: true });
+    expect(rTocha.status).toBe(201);
+    const tochaId = rTocha.body.mapaAtivo.objetos[0].id as string;
+    expect(rTocha.body.mapaAtivo.objetos[0].raioLuz).toBe(4);
+
+    const rArm = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/objetos`)
+      .set('Authorization', mestre.header)
+      .send({ tipo: 'armadilha', col: 6, row: 6, visivel: false });
+    expect(rArm.status).toBe(201);
+    const armId = rArm.body.mapaAtivo.objetos[1].id as string;
+
+    // Jogador vê apenas a Tocha, não a Armadilha oculta
+    const rViewJog = await request(app)
+      .get(`/mesas/${mesaId}/ao-vivo`)
+      .set('Authorization', jog1.header);
+    expect(rViewJog.body.mapaAtivo.objetos).toHaveLength(1);
+    expect(rViewJog.body.mapaAtivo.objetos[0].id).toBe(tochaId);
+
+    // Mestre revela a armadilha e depois remove a tocha
+    await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/objetos/${armId}`)
+      .set('Authorization', mestre.header)
+      .send({ visivel: true });
+
+    const rDel = await request(app)
+      .delete(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/objetos/${tochaId}`)
+      .set('Authorization', mestre.header);
+    expect(rDel.status).toBe(200);
+    expect(rDel.body.mapaAtivo.objetos).toHaveLength(1);
+    expect(rDel.body.mapaAtivo.objetos[0].id).toBe(armId);
+  });
 });
