@@ -9,6 +9,7 @@ export type LayerCategory =
   | 'skin'
   | 'background'
 export type RpgSystemFilter = 'all' | 'dnd' | 'coc'
+export type AvatarStyleId = 'chibi' | 'kenney'
 export type BodyShapeId = 'standard' | 'slender' | 'stout' | 'muscular' | 'tall' | 'small' | 'tiny'
 
 export interface BodyShapeOption {
@@ -40,6 +41,7 @@ export interface ColorSwatch {
 }
 
 export interface CharacterBuild {
+  style?: AvatarStyleId
   background: string
   species: string
   bodyShape: BodyShapeId
@@ -53,9 +55,15 @@ export interface CharacterBuild {
   hat: string
   back: string
   weapon: string
+  kenneyFace?: string
+  kenneyHair?: string
+  kenneyShirt?: string
+  kenneyPants?: string
+  kenneyShoes?: string
 }
 
 export const DEFAULT_CHARACTER_BUILD: CharacterBuild = {
+  style: 'chibi',
   background: 'bg_tavern',
   species: 'species_human',
   bodyShape: 'standard',
@@ -69,6 +77,11 @@ export const DEFAULT_CHARACTER_BUILD: CharacterBuild = {
   hat: 'hat_none',
   back: 'back_none',
   weapon: 'weapon_none',
+  kenneyFace: 'kenney_face_1',
+  kenneyHair: 'kenney_hair_1',
+  kenneyShirt: 'kenney_shirt_blue',
+  kenneyPants: 'kenney_pants_navy',
+  kenneyShoes: 'kenney_shoes_black',
 }
 
 export const EXPRESSION_OPTIONS: SpriteOption[] = [
@@ -919,4 +932,42 @@ export const HAIR_SWATCHES: ColorSwatch[] = [
   { id: 'arcane', label: 'Roxo Arcano', hex: '#8a5cf6' },
   { id: 'azure', label: 'Azul Celeste', hex: '#4ea8de' },
   { id: 'rose', label: 'Rosa Sakura', hex: '#f48fb1' },
+]
+
+export const KENNEY_FACE_OPTIONS: SpriteOption[] = [
+  { id: 'kenney_face_1', label: 'Alegre', src: '/pixel-creator/kenney/kenney_face_1.png', system: 'all' },
+  { id: 'kenney_face_2', label: 'Sorridente', src: '/pixel-creator/kenney/kenney_face_2.png', system: 'all' },
+  { id: 'kenney_face_3', label: 'Sério', src: '/pixel-creator/kenney/kenney_face_3.png', system: 'all' },
+  { id: 'kenney_face_4', label: 'Curioso', src: '/pixel-creator/kenney/kenney_face_4.png', system: 'all' },
+]
+
+export const KENNEY_HAIR_OPTIONS: SpriteOption[] = [
+  { id: 'kenney_hair_none', label: 'Careca', src: null, system: 'all' },
+  { id: 'kenney_hair_1', label: 'Topete Clássico', src: '/pixel-creator/kenney/kenney_hair_1.png', system: 'all' },
+  { id: 'kenney_hair_2', label: 'Curto Bagunçado', src: '/pixel-creator/kenney/kenney_hair_2.png', system: 'all' },
+  { id: 'kenney_hair_3', label: 'Espetado', src: '/pixel-creator/kenney/kenney_hair_3.png', system: 'all' },
+  { id: 'kenney_hair_4', label: 'Social Lateral', src: '/pixel-creator/kenney/kenney_hair_4.png', system: 'all' },
+  { id: 'kenney_hair_5', label: 'Rabo Lateral', src: '/pixel-creator/kenney/kenney_hair_5.png', system: 'all' },
+  { id: 'kenney_hair_6', label: 'Longo Solto', src: '/pixel-creator/kenney/kenney_hair_6.png', system: 'all' },
+]
+
+export const KENNEY_SHIRT_OPTIONS: SpriteOption[] = [
+  { id: 'kenney_shirt_blue', label: 'Camisa Azul', src: '/pixel-creator/kenney/kenney_shirt_blue.png', system: 'all' },
+  { id: 'kenney_shirt_red', label: 'Moletom Vermelho', src: '/pixel-creator/kenney/kenney_shirt_red.png', system: 'all' },
+  { id: 'kenney_shirt_green', label: 'Camiseta Verde', src: '/pixel-creator/kenney/kenney_shirt_green.png', system: 'all' },
+  { id: 'kenney_shirt_navy', label: 'Casaco Marinho', src: '/pixel-creator/kenney/kenney_shirt_navy.png', system: 'all' },
+  { id: 'kenney_shirt_yellow', label: 'Regata Amarela', src: '/pixel-creator/kenney/kenney_shirt_yellow.png', system: 'all' },
+]
+
+export const KENNEY_PANTS_OPTIONS: SpriteOption[] = [
+  { id: 'kenney_pants_navy', label: 'Calça Marinho', src: '/pixel-creator/kenney/kenney_pants_navy.png', system: 'all' },
+  { id: 'kenney_pants_blue', label: 'Jeans Azul', src: '/pixel-creator/kenney/kenney_pants_blue.png', system: 'all' },
+  { id: 'kenney_pants_brown', label: 'Calça Marrom', src: '/pixel-creator/kenney/kenney_pants_brown.png', system: 'all' },
+  { id: 'kenney_pants_tan', label: 'Bermuda Bege', src: '/pixel-creator/kenney/kenney_pants_tan.png', system: 'all' },
+]
+
+export const KENNEY_SHOES_OPTIONS: SpriteOption[] = [
+  { id: 'kenney_shoes_black', label: 'Sapato Preto', src: '/pixel-creator/kenney/kenney_shoes_black.png', system: 'all' },
+  { id: 'kenney_shoes_brown', label: 'Bota Marrom', src: '/pixel-creator/kenney/kenney_shoes_brown.png', system: 'all' },
+  { id: 'kenney_shoes_red', label: 'Tênis Vermelho', src: '/pixel-creator/kenney/kenney_shoes_red.png', system: 'all' },
 ]

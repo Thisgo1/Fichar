@@ -10,6 +10,11 @@ import {
   FACIAL_HAIR_OPTIONS,
   HAIR_OPTIONS,
   HAT_OPTIONS,
+  KENNEY_FACE_OPTIONS,
+  KENNEY_HAIR_OPTIONS,
+  KENNEY_PANTS_OPTIONS,
+  KENNEY_SHIRT_OPTIONS,
+  KENNEY_SHOES_OPTIONS,
   SPECIES_OPTIONS,
   WEAPON_OPTIONS,
   type CharacterBuild,
@@ -150,6 +155,55 @@ export function PixelAvatarCanvas({
         if (!charCtx) return
         charCtx.imageSmoothingEnabled = false
 
+        if (build.style === 'kenney') {
+          const kBody = await loadImage('/pixel-creator/kenney/kenney_body.png')
+          if (cancelled) return
+          charCtx.drawImage(tintImageToCanvas(kBody, build.skinColor, 'skin'), 0, 0)
+
+          const kShoe = KENNEY_SHOES_OPTIONS.find((o) => o.id === build.kenneyShoes)
+          if (kShoe?.src) {
+            const img = await loadImage(kShoe.src)
+            if (cancelled) return
+            charCtx.drawImage(img, 0, 0, NATIVE_PIXEL_SIZE, NATIVE_PIXEL_SIZE)
+          }
+
+          const kPants = KENNEY_PANTS_OPTIONS.find((o) => o.id === build.kenneyPants)
+          if (kPants?.src) {
+            const img = await loadImage(kPants.src)
+            if (cancelled) return
+            charCtx.drawImage(img, 0, 0, NATIVE_PIXEL_SIZE, NATIVE_PIXEL_SIZE)
+          }
+
+          const kShirt = KENNEY_SHIRT_OPTIONS.find((o) => o.id === build.kenneyShirt)
+          if (kShirt?.src) {
+            const img = await loadImage(kShirt.src)
+            if (cancelled) return
+            charCtx.drawImage(img, 0, 0, NATIVE_PIXEL_SIZE, NATIVE_PIXEL_SIZE)
+          }
+
+          const kFace = KENNEY_FACE_OPTIONS.find((o) => o.id === build.kenneyFace)
+          if (kFace?.src) {
+            const img = await loadImage(kFace.src)
+            if (cancelled) return
+            charCtx.drawImage(img, 0, 0, NATIVE_PIXEL_SIZE, NATIVE_PIXEL_SIZE)
+          }
+
+          const kHair = KENNEY_HAIR_OPTIONS.find((o) => o.id === build.kenneyHair)
+          if (kHair?.src) {
+            const img = await loadImage(kHair.src)
+            if (cancelled) return
+            charCtx.drawImage(tintImageToCanvas(img, build.hairColor, 'multiply-bright'), 0, 0)
+          }
+
+          ctx.save()
+          ctx.translate(64, 113)
+          ctx.scale(shapeOpt.scaleX, shapeOpt.scaleY)
+          ctx.translate(-64, -113)
+          ctx.drawImage(charCanvas, 0, 0)
+          ctx.restore()
+          return
+        }
+
         if (backOpt?.src) {
           const backImg = await loadImage(backOpt.src)
           if (cancelled) return
@@ -248,8 +302,14 @@ export function PixelAvatarCanvas({
     build.hair,
     build.hairColor,
     build.hat,
+    build.kenneyFace,
+    build.kenneyHair,
+    build.kenneyPants,
+    build.kenneyShirt,
+    build.kenneyShoes,
     build.skinColor,
     build.species,
+    build.style,
     build.weapon,
     canvasRef,
     showBackground,

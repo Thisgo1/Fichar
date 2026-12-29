@@ -134,4 +134,22 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Salvo!')).toBeInTheDocument()
     setItemSpy.mockRestore()
   })
+
+  it('switches to Cartoon Kenney (CC0) style and shows its custom tabs', async () => {
+    const user = userEvent.setup()
+    render(<PixelCharacterBuilder />)
+
+    await user.click(screen.getByRole('button', { name: 'Cartoon Kenney (CC0)' }))
+    expect(screen.getByText('Topete Clássico')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Camisa' }))
+    expect(screen.getByText('Camisa Azul')).toBeInTheDocument()
+    expect(screen.getByText('Moletom Vermelho')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Calça' }))
+    expect(screen.getByText('Jeans Azul')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Sapato' }))
+    expect(screen.getByText('Sapato Preto')).toBeInTheDocument()
+  })
 })
