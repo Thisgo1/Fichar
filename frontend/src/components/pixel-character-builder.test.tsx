@@ -10,9 +10,12 @@ describe('PixelCharacterBuilder', () => {
 
     // Default system is D&D 5e / 5.5 — Species & Body Shapes
     await user.click(screen.getByRole('button', { name: 'Espécie / Corpo' }))
+    expect(screen.getByText('Esguio')).toBeInTheDocument()
     expect(screen.getByText('Robusto')).toBeInTheDocument()
+    expect(screen.getByText('Atlético / Largo')).toBeInTheDocument()
     expect(screen.getByText('Alto / Colossal')).toBeInTheDocument()
     expect(screen.getByText('Pequeno')).toBeInTheDocument()
+    expect(screen.getByText('Miúdo / Fada')).toBeInTheDocument()
     expect(screen.getByText('Tiferino')).toBeInTheDocument()
     expect(screen.getByText('Draconato')).toBeInTheDocument()
     expect(screen.getByText('Aasimar')).toBeInTheDocument()
@@ -47,6 +50,7 @@ describe('PixelCharacterBuilder', () => {
     await user.click(screen.getByRole('button', { name: 'Roupa' }))
     expect(screen.getByText('Camisa de Botão & Calça')).toBeInTheDocument()
     expect(screen.getByText('Traje de Fazendeiro')).toBeInTheDocument()
+    expect(screen.getByText('Camisa Simples & Calça')).toBeInTheDocument()
     expect(screen.getByText('Armadura de Couro')).toBeInTheDocument()
     expect(screen.getByText('Armadura de Placas')).toBeInTheDocument()
     expect(screen.getByText('Armadura de Paladino')).toBeInTheDocument()
@@ -54,16 +58,20 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Traje de Bardo')).toBeInTheDocument()
     expect(screen.getByText('Manto de Druida')).toBeInTheDocument()
     expect(screen.getByText('Quimono de Monge')).toBeInTheDocument()
+    expect(screen.getByText('Túnica de Patrulheiro')).toBeInTheDocument()
+    expect(screen.getByText('Manto de Bruxo')).toBeInTheDocument()
     expect(screen.queryByText('Sobretudo de Detetive')).not.toBeInTheDocument()
 
     // Switch to Call of Cthulhu 7e
     await user.click(screen.getByRole('button', { name: 'Chamado de Cthulhu 7e' }))
     expect(screen.getByText('Camisa de Botão & Calça')).toBeInTheDocument()
     expect(screen.getByText('Traje de Fazendeiro')).toBeInTheDocument()
+    expect(screen.getByText('Camisa Simples & Calça')).toBeInTheDocument()
     expect(screen.getByText('Sobretudo de Detetive')).toBeInTheDocument()
     expect(screen.getByText('Terno Miskatonic')).toBeInTheDocument()
     expect(screen.getByText('Traje Investigadora 1920s')).toBeInTheDocument()
     expect(screen.getByText('Jaleco de Médico')).toBeInTheDocument()
+    expect(screen.getByText('Uniforme Policial 1920s')).toBeInTheDocument()
     expect(screen.queryByText('Armadura de Placas')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Rosto' }))
