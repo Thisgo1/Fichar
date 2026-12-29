@@ -1,4 +1,4 @@
-import { getToken } from '../auth/token-storage'
+import { getToken, setToken } from '../auth/token-storage'
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
@@ -39,6 +39,11 @@ export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promi
       .then((body: { error?: string }) => body.error ?? 'Erro inesperado')
       .catch(() => 'Erro inesperado')
     throw new ApiError(response.status, message)
+  }
+
+  const refreshedToken = response.headers.get('X-Auth-Token')
+  if (refreshedToken) {
+    setToken(refreshedToken)
   }
 
   if (response.status === 204) {

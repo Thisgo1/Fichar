@@ -18,6 +18,7 @@ export function createApp(): express.Express {
   app.use(
     cors({
       origin: env.corsOrigins.length > 0 ? env.corsOrigins : !env.isProduction,
+      exposedHeaders: ['X-Auth-Token'],
     }),
   );
   const defaultJsonParser = express.json();
