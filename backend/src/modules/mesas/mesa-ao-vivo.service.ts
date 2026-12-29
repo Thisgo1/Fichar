@@ -201,6 +201,9 @@ export interface MesaMapaDetalheDto {
   marcadoresArea: MapaAreaDto[];
   objetos: MapaObjetoDto[];
   escuroAtivo: boolean;
+  imagemOffsetX: number;
+  imagemOffsetY: number;
+  imagemEscala: number;
   updatedAt: Date;
   posicoes: MapaPosicaoDto[];
 }
@@ -799,6 +802,9 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
       marcadoresArea: true,
       objetos: true,
       escuroAtivo: true,
+      imagemOffsetX: true,
+      imagemOffsetY: true,
+      imagemEscala: true,
       updatedAt: true,
     },
     orderBy: { createdAt: 'asc' },
@@ -882,6 +888,9 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
       marcadoresArea: parseMarcadoresArea(ativoRow.marcadoresArea),
       objetos: objetosVisiveis,
       escuroAtivo: ativoRow.escuroAtivo,
+      imagemOffsetX: ativoRow.imagemOffsetX,
+      imagemOffsetY: ativoRow.imagemOffsetY,
+      imagemEscala: ativoRow.imagemEscala,
       updatedAt: ativoRow.updatedAt,
       posicoes: posicoesDto,
     };
@@ -1980,6 +1989,9 @@ export async function updateMapa(
       ...(input.gridVisivel !== undefined ? { gridVisivel: input.gridVisivel } : {}),
       ...(input.gridOpacidade !== undefined ? { gridOpacidade: input.gridOpacidade } : {}),
       ...(input.escuroAtivo !== undefined ? { escuroAtivo: input.escuroAtivo } : {}),
+      ...(input.imagemOffsetX !== undefined ? { imagemOffsetX: input.imagemOffsetX } : {}),
+      ...(input.imagemOffsetY !== undefined ? { imagemOffsetY: input.imagemOffsetY } : {}),
+      ...(input.imagemEscala !== undefined ? { imagemEscala: input.imagemEscala } : {}),
     },
   });
 

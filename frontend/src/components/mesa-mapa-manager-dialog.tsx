@@ -42,6 +42,9 @@ interface MesaMapaManagerDialogProps {
       escalaMetros?: number
       gridVisivel?: boolean
       gridOpacidade?: number
+      imagemOffsetX?: number
+      imagemOffsetY?: number
+      imagemEscala?: number
     },
   ) => Promise<void>
   onUploadImagem: (mapaId: string, dataUrl: string) => Promise<void>
@@ -65,6 +68,9 @@ function MapaAtivoGridForm({
   const [editRows, setEditRows] = useState(mapaAtivo.alturaRows)
   const [editEscala, setEditEscala] = useState(mapaAtivo.escalaMetros)
   const [editOpacidade, setEditOpacidade] = useState(mapaAtivo.gridOpacidade)
+  const [editOffsetX, setEditOffsetX] = useState(mapaAtivo.imagemOffsetX ?? 0)
+  const [editOffsetY, setEditOffsetY] = useState(mapaAtivo.imagemOffsetY ?? 0)
+  const [editImgEscala, setEditImgEscala] = useState(Math.round((mapaAtivo.imagemEscala ?? 1) * 100))
 
   return (
     <form
@@ -77,6 +83,9 @@ function MapaAtivoGridForm({
           alturaRows: Math.max(5, Math.min(60, editRows)),
           escalaMetros: Math.max(0.5, Math.min(100, editEscala)),
           gridOpacidade: Math.max(0, Math.min(1, editOpacidade)),
+          imagemOffsetX: Math.max(-1000, Math.min(1000, editOffsetX)),
+          imagemOffsetY: Math.max(-1000, Math.min(1000, editOffsetY)),
+          imagemEscala: Math.max(0.5, Math.min(2.5, editImgEscala / 100)),
         })
       }}
     >
@@ -149,10 +158,55 @@ function MapaAtivoGridForm({
             value={editOpacidade}
             onChange={(e) => setEditOpacidade(Number(e.target.value))}
           />
-          <Button type="submit" size="sm" className="h-7 px-2 text-xs">
-            Salvar
-          </Button>
         </div>
+      </div>
+      <div className="space-y-1">
+        <label className="text-[11px] text-muted-foreground" htmlFor="edit-mapa-offsetx">
+          Desloc. X (px)
+        </label>
+        <Input
+          id="edit-mapa-offsetx"
+          type="number"
+          min={-1000}
+          max={1000}
+          className="h-7 text-xs"
+          value={editOffsetX}
+          onChange={(e) => setEditOffsetX(Number(e.target.value))}
+        />
+      </div>
+      <div className="space-y-1">
+        <label className="text-[11px] text-muted-foreground" htmlFor="edit-mapa-offsety">
+          Desloc. Y (px)
+        </label>
+        <Input
+          id="edit-mapa-offsety"
+          type="number"
+          min={-1000}
+          max={1000}
+          className="h-7 text-xs"
+          value={editOffsetY}
+          onChange={(e) => setEditOffsetY(Number(e.target.value))}
+        />
+      </div>
+      <div className="space-y-1">
+        <label className="text-[11px] text-muted-foreground" htmlFor="edit-mapa-imgescala">
+          Escala img (%)
+        </label>
+        <Input
+          id="edit-mapa-imgescala"
+          type="number"
+          min={50}
+          max={250}
+          step={5}
+          className="h-7 text-xs"
+          value={editImgEscala}
+          onChange={(e) => setEditImgEscala(Number(e.target.value))}
+        />
+      </div>
+      <div className="col-span-2 flex items-end justify-end">
+        <Button type="submit" size="sm" className="h-7 px-3 text-xs">
+          Salvar Configurações
+        </Button>
       </div>
     </form>
   )

@@ -756,4 +756,86 @@ describe('MesaAoVivoPage', () => {
       condicao: 'Atordoado',
     })
   })
+
+  it('numera monstros repetidos, aplica alinhamento da imagem e responde a atalhos de teclado (Fase 4)', async () => {
+    const user = userEvent.setup()
+    const mesaFase4 = baseMesa({
+      currentUserId: 'mestre-1',
+      monstros: [
+        {
+          id: 'mon-1',
+          tipo: 'MONSTRO',
+          membroId: null,
+          sheetId: null,
+          nome: 'Goblin',
+          iniciativa: 12,
+          hpMax: 7,
+          hpAtual: 7,
+          hpTemp: 0,
+          ca: 15,
+          dex: 14,
+          condicoes: [],
+          posicionado: true,
+          ordem: 1,
+        },
+        {
+          id: 'mon-2',
+          tipo: 'MONSTRO',
+          membroId: null,
+          sheetId: null,
+          nome: 'Goblin #2',
+          iniciativa: 10,
+          hpMax: 7,
+          hpAtual: 7,
+          hpTemp: 0,
+          ca: 15,
+          dex: 14,
+          condicoes: [],
+          posicionado: true,
+          ordem: 2,
+        },
+      ],
+      mapaAtivo: {
+        id: 'mapa-1',
+        nome: 'Emboscada',
+        presetId: 'preset_forest',
+        hasCustomImage: false,
+        larguraCols: 12,
+        alturaRows: 12,
+        escalaMetros: 1.5,
+        gridVisivel: true,
+        gridOpacidade: 0.35,
+        ativo: true,
+        fogAtivo: false,
+        fogOcultas: [],
+        ultimoPing: null,
+        marcadoresArea: [],
+        escuroAtivo: false,
+        objetos: [],
+        imagemOffsetX: 12,
+        imagemOffsetY: -8,
+        imagemEscala: 1.2,
+        updatedAt: '2026-12-29T12:00:00.000Z',
+        posicoes: [
+          { combatenteId: 'mon-1', col: 3, row: 3, tamanho: 1, visivel: true },
+          { combatenteId: 'mon-2', col: 5, row: 3, tamanho: 1, visivel: true },
+        ],
+      },
+    })
+
+    getMock.mockResolvedValueOnce(mesaFase4)
+
+    renderPage()
+    expect(await screen.findByTestId('mapa-peca-num-mon-1')).toHaveTextContent('#1')
+    expect(screen.getByTestId('mapa-peca-num-mon-2')).toHaveTextContent('#2')
+
+    const board = screen.getByTestId('mapa-board')
+    expect(board.style.backgroundSize).toBe('120% 120%')
+
+    // Atalho 'r' ativa ferramenta Régua e 'Escape' volta para Mover
+    await user.keyboard('r')
+    expect(screen.getByText('Arraste entre dois pontos para medir distância')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.getByText(/Arraste sua peça para mover/)).toBeInTheDocument()
+  })
 })

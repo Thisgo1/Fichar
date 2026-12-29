@@ -217,6 +217,9 @@ export interface MesaMapaDetalheDto {
   marcadoresArea: MapaAreaDto[]
   objetos?: MapaObjetoDto[]
   escuroAtivo?: boolean
+  imagemOffsetX?: number
+  imagemOffsetY?: number
+  imagemEscala?: number
   updatedAt: string
   posicoes: MapaPosicaoDto[]
 }
