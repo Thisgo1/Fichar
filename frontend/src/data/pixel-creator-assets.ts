@@ -253,6 +253,8 @@ export const HAIR_OPTIONS: SpriteOption[] = [
   { id: 'hair_braids', label: 'Tranças', src: '/pixel-creator/hair_braids.png', system: 'all' },
   { id: 'hair_mohawk', label: 'Moicano', src: '/pixel-creator/hair_mohawk.png', system: 'all' },
   { id: 'hair_slick', label: 'Penteado 1920s', src: '/pixel-creator/hair_slick.png', system: 'all' },
+  { id: 'hair_undercut', label: 'Undercut', src: '/pixel-creator/hair_undercut.png', system: 'all' },
+  { id: 'hair_bangs', label: 'Longo com Franja', src: '/pixel-creator/hair_bangs.png', system: 'all' },
 ]
 
 export const ARMOR_OPTIONS: SpriteOption[] = [
@@ -434,6 +436,22 @@ export const HAT_OPTIONS: SpriteOption[] = [
     system: 'coc',
     hairMask: 'top',
   },
+  {
+    id: 'hat_witch',
+    label: 'Chapéu de Bruxa',
+    subtitle: 'Ocultismo · D&D',
+    src: '/pixel-creator/hat_witch.png',
+    system: 'dnd',
+    hairMask: 'top',
+  },
+  {
+    id: 'hat_beret',
+    label: 'Boina 1920s',
+    subtitle: 'Jornalista / Detetive · CoC 7e',
+    src: '/pixel-creator/hat_beret.png',
+    system: 'coc',
+    hairMask: 'top',
+  },
 ]
 
 export const WEAPON_OPTIONS: SpriteOption[] = [
@@ -517,6 +535,48 @@ export const WEAPON_OPTIONS: SpriteOption[] = [
     label: 'Alabarda',
     subtitle: '1d10 Cortante · Alcance',
     src: '/pixel-creator/weapon_halberd.png',
+    system: 'dnd',
+  },
+  {
+    id: 'weapon_0x72_katana',
+    label: 'Katana (CC0)',
+    subtitle: '1d8 Cortante · Acuidade',
+    src: '/pixel-creator/weapon_0x72_katana.png',
+    system: 'dnd',
+  },
+  {
+    id: 'weapon_0x72_spear',
+    label: 'Lança Longa (CC0)',
+    subtitle: '1d6 Perfurante · Alcance',
+    src: '/pixel-creator/weapon_0x72_spear.png',
+    system: 'dnd',
+  },
+  {
+    id: 'weapon_0x72_mace',
+    label: 'Maça Cravejada (CC0)',
+    subtitle: '1d6 Contundente · Clérigo',
+    src: '/pixel-creator/weapon_0x72_mace.png',
+    system: 'dnd',
+  },
+  {
+    id: 'weapon_0x72_double_axe',
+    label: 'Machado Duplo (CC0)',
+    subtitle: '1d12 Cortante · Pesada',
+    src: '/pixel-creator/weapon_0x72_double_axe.png',
+    system: 'dnd',
+  },
+  {
+    id: 'weapon_0x72_golden_sword',
+    label: 'Espada Solar (CC0)',
+    subtitle: '1d8 Cortante · Relíquia',
+    src: '/pixel-creator/weapon_0x72_golden_sword.png',
+    system: 'dnd',
+  },
+  {
+    id: 'weapon_0x72_staff_green',
+    label: 'Cajado Esmeralda (CC0)',
+    subtitle: 'Foco Druídico · 1d6',
+    src: '/pixel-creator/weapon_0x72_staff_green.png',
     system: 'dnd',
   },
   {

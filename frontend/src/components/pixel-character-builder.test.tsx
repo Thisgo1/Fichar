@@ -27,6 +27,8 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Tranças')).toBeInTheDocument()
     expect(screen.getByText('Moicano')).toBeInTheDocument()
     expect(screen.getByText('Penteado 1920s')).toBeInTheDocument()
+    expect(screen.getByText('Undercut')).toBeInTheDocument()
+    expect(screen.getByText('Longo com Franja')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Rosto' }))
     expect(screen.getByText('Sorridente')).toBeInTheDocument()
@@ -66,6 +68,9 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Besta Pesada')).toBeInTheDocument()
     expect(screen.getByText('Mosquete')).toBeInTheDocument()
     expect(screen.getByText('Alabarda')).toBeInTheDocument()
+    expect(screen.getByText('Katana (CC0)')).toBeInTheDocument()
+    expect(screen.getByText('Lança Longa (CC0)')).toBeInTheDocument()
+    expect(screen.getByText('Espada Solar (CC0)')).toBeInTheDocument()
 
     // Switch to Call of Cthulhu 7e
     await user.click(screen.getByRole('button', { name: 'Chamado de Cthulhu 7e' }))
@@ -85,7 +90,9 @@ describe('PixelCharacterBuilder', () => {
 
     await user.click(screen.getByRole('button', { name: 'Chapéu' }))
     expect(screen.getByText('Chapéu Fedora')).toBeInTheDocument()
+    expect(screen.getByText('Boina 1920s')).toBeInTheDocument()
     expect(screen.queryByText('Chapéu de Mago')).not.toBeInTheDocument()
+    expect(screen.queryByText('Chapéu de Bruxa')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Arma' }))
     expect(screen.getByText('Revólver .38')).toBeInTheDocument()
