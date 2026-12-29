@@ -9,7 +9,7 @@ export type LayerCategory =
   | 'skin'
   | 'background'
 export type RpgSystemFilter = 'all' | 'dnd' | 'coc'
-export type BodyShapeId = 'standard' | 'stout' | 'tall' | 'small'
+export type BodyShapeId = 'standard' | 'slender' | 'stout' | 'muscular' | 'tall' | 'small' | 'tiny'
 
 export interface BodyShapeOption {
   id: BodyShapeId
@@ -105,9 +105,12 @@ export const EXPRESSION_OPTIONS: SpriteOption[] = [
 
 export const BODY_SHAPE_OPTIONS: BodyShapeOption[] = [
   { id: 'standard', label: 'Padrão', scaleX: 1, scaleY: 1 },
+  { id: 'slender', label: 'Esguio', scaleX: 0.92, scaleY: 1.06 },
   { id: 'stout', label: 'Robusto', scaleX: 1.12, scaleY: 0.96 },
+  { id: 'muscular', label: 'Atlético / Largo', scaleX: 1.18, scaleY: 1.04 },
   { id: 'tall', label: 'Alto / Colossal', scaleX: 1.07, scaleY: 1.08 },
   { id: 'small', label: 'Pequeno', scaleX: 0.86, scaleY: 0.84 },
+  { id: 'tiny', label: 'Miúdo / Fada', scaleX: 0.76, scaleY: 0.74 },
 ]
 
 export const SPECIES_OPTIONS: SpeciesOption[] = [
@@ -269,6 +272,13 @@ export const ARMOR_OPTIONS: SpriteOption[] = [
     system: 'all',
   },
   {
+    id: 'armor_casual',
+    label: 'Camisa Simples & Calça',
+    subtitle: 'Casual / Civil',
+    src: '/pixel-creator/armor_casual.png',
+    system: 'all',
+  },
+  {
     id: 'armor_leather',
     label: 'Armadura de Couro',
     subtitle: 'CA 11 + Des · Leve',
@@ -332,6 +342,20 @@ export const ARMOR_OPTIONS: SpriteOption[] = [
     system: 'dnd',
   },
   {
+    id: 'armor_ranger',
+    label: 'Túnica de Patrulheiro',
+    subtitle: 'Explorador · D&D 2024',
+    src: '/pixel-creator/armor_ranger.png',
+    system: 'dnd',
+  },
+  {
+    id: 'armor_warlock',
+    label: 'Manto de Bruxo',
+    subtitle: 'Pacto Sombrio · D&D 2024',
+    src: '/pixel-creator/armor_warlock.png',
+    system: 'dnd',
+  },
+  {
     id: 'armor_trenchcoat',
     label: 'Sobretudo de Detetive',
     subtitle: 'Investigador 1920s · CoC 7e',
@@ -357,6 +381,13 @@ export const ARMOR_OPTIONS: SpriteOption[] = [
     label: 'Jaleco de Médico',
     subtitle: 'Legista / Doutor · CoC 7e',
     src: '/pixel-creator/armor_doctor.png',
+    system: 'coc',
+  },
+  {
+    id: 'armor_police',
+    label: 'Uniforme Policial 1920s',
+    subtitle: 'Guarda de Arkham · CoC 7e',
+    src: '/pixel-creator/armor_police.png',
     system: 'coc',
   },
 ]
