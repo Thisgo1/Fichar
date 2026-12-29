@@ -513,6 +513,13 @@ export const WEAPON_OPTIONS: SpriteOption[] = [
     system: 'dnd',
   },
   {
+    id: 'weapon_halberd',
+    label: 'Alabarda',
+    subtitle: '1d10 Cortante · Alcance',
+    src: '/pixel-creator/weapon_halberd.png',
+    system: 'dnd',
+  },
+  {
     id: 'weapon_revolver',
     label: 'Revólver .38',
     subtitle: '1d10 Balístico · CoC 7e',
@@ -540,6 +547,13 @@ export const WEAPON_OPTIONS: SpriteOption[] = [
     label: 'Câmera Vintage',
     subtitle: 'Investigação · CoC 7e',
     src: '/pixel-creator/weapon_camera.png',
+    system: 'coc',
+  },
+  {
+    id: 'weapon_magnifying_glass',
+    label: 'Lupa de Investigador',
+    subtitle: 'Perícia · CoC 7e',
+    src: '/pixel-creator/weapon_magnifying_glass.png',
     system: 'coc',
   },
 ]
@@ -650,10 +664,21 @@ export const BACK_OPTIONS: SpriteOption[] = [
 export interface MonsterPixelPreset {
   id: string
   label: string
-  build: Partial<CharacterBuild>
+  build?: Partial<CharacterBuild>
+  imageSrc?: string
 }
 
 export const MONSTER_PIXEL_PRESETS: MonsterPixelPreset[] = [
+  {
+    id: 'skeleton_warrior',
+    label: 'Esqueleto Guerreiro',
+    imageSrc: '/pixel-creator/token_skeleton.png',
+  },
+  {
+    id: 'eldritch_deep_one',
+    label: 'Horror Abissal · CoC 7e',
+    imageSrc: '/pixel-creator/token_eldritch.png',
+  },
   {
     id: 'orc_raider',
     label: 'Orc Saqueador',
