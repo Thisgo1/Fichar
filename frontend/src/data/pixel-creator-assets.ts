@@ -231,6 +231,13 @@ export const BACKGROUND_OPTIONS: SpriteOption[] = [
     src: '/pixel-creator/bg_arkham.png',
     system: 'coc',
   },
+  {
+    id: 'bg_mansion',
+    label: 'Mansão Vitoriana',
+    subtitle: 'Hall Noturno · CoC 7e',
+    src: '/pixel-creator/bg_mansion.png',
+    system: 'coc',
+  },
 ]
 
 export const HAIR_OPTIONS: SpriteOption[] = [
@@ -522,6 +529,13 @@ export const FACE_ACCESSORY_OPTIONS: SpriteOption[] = [
     src: '/pixel-creator/acc_monocle.png',
     system: 'coc',
   },
+  {
+    id: 'acc_mask',
+    label: 'Máscara de Ladino',
+    subtitle: 'Furtividade / Disfarce',
+    src: '/pixel-creator/acc_mask.png',
+    system: 'all',
+  },
 ]
 
 export const FACIAL_HAIR_OPTIONS: SpriteOption[] = [
@@ -571,6 +585,90 @@ export const BACK_OPTIONS: SpriteOption[] = [
     subtitle: 'Equipamento de Viagem · D&D',
     src: '/pixel-creator/back_backpack.png',
     system: 'dnd',
+  },
+  {
+    id: 'back_elven_cloak',
+    label: 'Manto Élfico',
+    subtitle: 'Patrulheiro · D&D',
+    src: '/pixel-creator/back_elven_cloak.png',
+    system: 'dnd',
+  },
+  {
+    id: 'back_quiver',
+    label: 'Aljava de Flechas',
+    subtitle: 'Arqueiro · D&D',
+    src: '/pixel-creator/back_quiver.png',
+    system: 'dnd',
+  },
+]
+
+export interface MonsterPixelPreset {
+  id: string
+  label: string
+  build: Partial<CharacterBuild>
+}
+
+export const MONSTER_PIXEL_PRESETS: MonsterPixelPreset[] = [
+  {
+    id: 'orc_raider',
+    label: 'Orc Saqueador',
+    build: {
+      background: 'bg_dungeon',
+      species: 'species_orc',
+      bodyShape: 'stout',
+      skinColor: '#8db87c',
+      expression: 'eyes_angry',
+      hair: 'hair_mohawk',
+      hairColor: '#2f323d',
+      faceAccessory: 'acc_scar',
+      armor: 'armor_barbarian',
+      weapon: 'weapon_greataxe',
+    },
+  },
+  {
+    id: 'cultist',
+    label: 'Cultista Encapuzado',
+    build: {
+      background: 'bg_arkham',
+      species: 'species_human',
+      skinColor: '#dde4f0',
+      expression: 'eyes_arcane',
+      hair: 'hair_none',
+      hat: 'hat_hood',
+      armor: 'armor_mage',
+      weapon: 'weapon_tome',
+    },
+  },
+  {
+    id: 'rogue_bandit',
+    label: 'Bandido Mascarado',
+    build: {
+      background: 'bg_forest',
+      species: 'species_human',
+      skinColor: '#e8b88a',
+      expression: 'eyes_angry',
+      hair: 'hair_spiky',
+      hairColor: '#2f323d',
+      faceAccessory: 'acc_mask',
+      armor: 'armor_leather',
+      back: 'back_quiver',
+      weapon: 'weapon_daggers',
+    },
+  },
+  {
+    id: 'dark_knight',
+    label: 'Cavaleiro Sombrio',
+    build: {
+      background: 'bg_castle',
+      species: 'species_tiefling',
+      bodyShape: 'tall',
+      skinColor: '#c88c5c',
+      expression: 'eyes_angry',
+      hat: 'hat_helmet',
+      armor: 'armor_knight',
+      back: 'back_cape_red',
+      weapon: 'weapon_sword',
+    },
   },
 ]
 

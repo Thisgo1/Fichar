@@ -60,6 +60,7 @@ export interface CombatenteDto {
   condicoes: string[]
   posicionado: boolean
   ordem: number
+  pixelAvatar?: Partial<CharacterBuild> | null
 }
 
 export interface MesaRecursoDto {

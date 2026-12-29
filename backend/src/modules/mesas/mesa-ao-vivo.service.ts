@@ -36,6 +36,7 @@ export interface CombatenteDto {
   condicoes: string[];
   posicionado: boolean;
   ordem: number;
+  pixelAvatar: Record<string, unknown> | null;
 }
 
 export interface MesaRecursoDto {
@@ -160,7 +161,19 @@ function parseCondicoes(raw: string): string[] {
   }
 }
 
-function toCombatenteDto(c: Combatente): CombatenteDto {
+function extractPixelAvatar(rawValues?: string | null): Record<string, unknown> | null {
+  if (!rawValues) return null;
+  try {
+    const parsed = JSON.parse(rawValues) as Record<string, unknown>;
+    return parsed.pixelAvatar && typeof parsed.pixelAvatar === 'object' && !Array.isArray(parsed.pixelAvatar)
+      ? (parsed.pixelAvatar as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function toCombatenteDto(c: Combatente & { sheet?: { values: string } | null }): CombatenteDto {
   return {
     id: c.id,
     tipo: c.tipo as CombatenteDto['tipo'],
@@ -176,6 +189,7 @@ function toCombatenteDto(c: Combatente): CombatenteDto {
     condicoes: parseCondicoes(c.condicoes),
     posicionado: c.posicionado,
     ordem: c.ordem,
+    pixelAvatar: extractPixelAvatar(c.sheet?.values),
   };
 }
 
@@ -344,6 +358,7 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
 
   const combatentes = await prisma.combatente.findMany({
     where: { mesaId },
+    include: { sheet: { select: { values: true } } },
     orderBy: [{ ordem: 'asc' }, { createdAt: 'asc' }],
   });
 
