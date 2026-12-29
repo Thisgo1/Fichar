@@ -499,6 +499,20 @@ export const WEAPON_OPTIONS: SpriteOption[] = [
     hideRightArm: true,
   },
   {
+    id: 'weapon_crossbow',
+    label: 'Besta Pesada',
+    subtitle: '1d10 Perfurante · Recarga',
+    src: '/pixel-creator/weapon_crossbow.png',
+    system: 'dnd',
+  },
+  {
+    id: 'weapon_musket',
+    label: 'Mosquete',
+    subtitle: "1d12 Perfurante · Zaman's",
+    src: '/pixel-creator/weapon_musket.png',
+    system: 'dnd',
+  },
+  {
     id: 'weapon_revolver',
     label: 'Revólver .38',
     subtitle: '1d10 Balístico · CoC 7e',

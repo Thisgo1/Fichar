@@ -62,8 +62,13 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Manto de Bruxo')).toBeInTheDocument()
     expect(screen.queryByText('Sobretudo de Detetive')).not.toBeInTheDocument()
 
+    await user.click(screen.getByRole('button', { name: 'Arma' }))
+    expect(screen.getByText('Besta Pesada')).toBeInTheDocument()
+    expect(screen.getByText('Mosquete')).toBeInTheDocument()
+
     // Switch to Call of Cthulhu 7e
     await user.click(screen.getByRole('button', { name: 'Chamado de Cthulhu 7e' }))
+    await user.click(screen.getByRole('button', { name: 'Roupa' }))
     expect(screen.getByText('Camisa de Botão & Calça')).toBeInTheDocument()
     expect(screen.getByText('Traje de Fazendeiro')).toBeInTheDocument()
     expect(screen.getByText('Camisa Simples & Calça')).toBeInTheDocument()
@@ -87,6 +92,8 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Espingarda Cal. 12')).toBeInTheDocument()
     expect(screen.getByText('Câmera Vintage')).toBeInTheDocument()
     expect(screen.queryByText('Machado Grande')).not.toBeInTheDocument()
+    expect(screen.queryByText('Besta Pesada')).not.toBeInTheDocument()
+    expect(screen.queryByText('Mosquete')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Fundo' }))
     expect(screen.getByText('Biblioteca Miskatonic')).toBeInTheDocument()
