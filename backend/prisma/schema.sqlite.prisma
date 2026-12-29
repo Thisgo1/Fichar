@@ -8,16 +8,20 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String
-  passwordHash String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  sheets       Sheet[]
-  sharedSheets SheetShare[]
-  ownedMesas   Mesa[]       @relation("MesaOwner")
-  memberships  Membro[]
+  id                      String                   @id @default(cuid())
+  email                   String                   @unique
+  name                    String
+  passwordHash            String
+  emailVerified           Boolean                  @default(false)
+  tokenVersion            Int                      @default(0)
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  sheets                  Sheet[]
+  sharedSheets            SheetShare[]
+  ownedMesas              Mesa[]                   @relation("MesaOwner")
+  memberships             Membro[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
 }
 
 model SheetTemplate {
@@ -194,6 +198,10 @@ model MesaMapa {
   gridVisivel   Boolean           @default(true)
   gridOpacidade Float             @default(0.35)
   ativo         Boolean           @default(false)
+  fogAtivo      Boolean           @default(false)
+  fogOcultas    String            @default("[]")
+  ultimoPing    String?
+  marcadoresArea String           @default("[]")
   posicoes      MesaMapaPosicao[]
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
@@ -212,4 +220,24 @@ model MesaMapaPosicao {
   updatedAt    DateTime   @updatedAt
 
   @@unique([mapaId, combatenteId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 }

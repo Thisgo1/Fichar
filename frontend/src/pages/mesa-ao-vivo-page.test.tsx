@@ -11,12 +11,15 @@ import {
   aplicarDescanso,
   atacar,
   createMapa,
+  createMapaArea,
+  createMapaPing,
   createRecurso,
   editarIniciativa,
   getMesaAoVivo,
   iniciarIniciativaManual,
   rolarIniciativa,
   subscribeMesaAoVivo,
+  updateMapaFog,
   updateMembroMagia,
   updateRecurso,
   upsertMapaPosicao,
@@ -55,6 +58,10 @@ vi.mock('../lib/mesa-ao-vivo-api', () => ({
   upsertMapaPosicao: vi.fn(),
   removeMapaPosicao: vi.fn(),
   updateMembroPixelAvatar: vi.fn(),
+  updateMapaFog: vi.fn(),
+  createMapaPing: vi.fn(),
+  createMapaArea: vi.fn(),
+  deleteMapaArea: vi.fn(),
   fetchMapaCustomImageUrl: vi.fn(),
   subscribeMesaAoVivo: vi.fn(() => () => {}),
 }))
@@ -75,6 +82,9 @@ const addMagiaMock = vi.mocked(addMembroMagia)
 const updateMagiaMock = vi.mocked(updateMembroMagia)
 const createMapaMock = vi.mocked(createMapa)
 const upsertPosicaoMock = vi.mocked(upsertMapaPosicao)
+const updateFogMock = vi.mocked(updateMapaFog)
+const createPingMock = vi.mocked(createMapaPing)
+const createAreaMock = vi.mocked(createMapaArea)
 
 function baseMesa(overrides: Partial<MesaAoVivoDto> = {}): MesaAoVivoDto {
   return {
@@ -156,6 +166,9 @@ describe('MesaAoVivoPage', () => {
     updateMagiaMock.mockReset()
     createMapaMock.mockReset()
     upsertPosicaoMock.mockReset()
+    updateFogMock.mockReset()
+    createPingMock.mockReset()
+    createAreaMock.mockReset()
     subMock.mockReturnValue(() => {})
   })
 
@@ -476,6 +489,10 @@ describe('MesaAoVivoPage', () => {
         gridVisivel: true,
         gridOpacidade: 0.35,
         ativo: true,
+        fogAtivo: false,
+        fogOcultas: [],
+        ultimoPing: null,
+        marcadoresArea: [],
         updatedAt: '2026-12-29T12:00:00.000Z',
         posicoes: [{ combatenteId: 'comb-1', col: 3, row: 4, tamanho: 1, visivel: true }],
       },
@@ -543,6 +560,10 @@ describe('MesaAoVivoPage', () => {
         gridVisivel: true,
         gridOpacidade: 0.35,
         ativo: true,
+        fogAtivo: false,
+        fogOcultas: [],
+        ultimoPing: null,
+        marcadoresArea: [],
         updatedAt: '2026-12-29T12:00:00.000Z',
         posicoes: [
           { combatenteId: 'comb-1', col: 2, row: 2, tamanho: 1, visivel: true },
@@ -567,5 +588,60 @@ describe('MesaAoVivoPage', () => {
     await waitFor(() => {
       expect(upsertPosicaoMock).toHaveBeenCalledWith('mesa-1', 'mapa-1', 'comb-1', { col: 2, row: 3 })
     })
+  })
+
+  it('exibe controles da Fase 2 (Névoa, Ping e Área de Magia) e renderiza camada de névoa/ping', async () => {
+    const user = userEvent.setup()
+    const mesaFase2 = baseMesa({
+      currentUserId: 'mestre-1',
+      mapaAtivo: {
+        id: 'mapa-1',
+        nome: 'Masmorra Escura',
+        presetId: 'preset_dungeon',
+        hasCustomImage: false,
+        larguraCols: 10,
+        alturaRows: 10,
+        escalaMetros: 1.5,
+        gridVisivel: true,
+        gridOpacidade: 0.35,
+        ativo: true,
+        fogAtivo: true,
+        fogOcultas: ['0,0', '1,0'],
+        ultimoPing: {
+          col: 2,
+          row: 3,
+          autorNome: 'Mestre',
+          cor: '#f59e0b',
+          timestamp: Date.now(),
+        },
+        marcadoresArea: [
+          {
+            id: 'area-1',
+            tipo: 'circulo',
+            origemCol: 4,
+            origemRow: 4,
+            alvoCol: 6,
+            alvoRow: 4,
+            cor: '#f97316',
+            autorId: 'mestre-1',
+            autorNome: 'Mestre',
+          },
+        ],
+        updatedAt: '2026-12-29T12:00:00.000Z',
+        posicoes: [{ combatenteId: 'comb-1', col: 4, row: 4, tamanho: 1, visivel: true }],
+      },
+    })
+
+    getMock.mockResolvedValueOnce(mesaFase2)
+    updateFogMock.mockResolvedValueOnce(mesaFase2)
+
+    renderPage()
+    expect(await screen.findByTestId('mapa-fog-layer')).toBeInTheDocument()
+    expect(screen.getByTestId('mapa-ping-indicator')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ping' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Área' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cobrir tudo' }))
+    expect(updateFogMock).toHaveBeenCalledWith('mesa-1', 'mapa-1', { modo: 'cobrir_tudo' })
   })
 })

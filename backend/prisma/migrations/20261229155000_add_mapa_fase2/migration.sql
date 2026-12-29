@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "MesaMapa" ADD COLUMN "fogAtivo" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "MesaMapa" ADD COLUMN "fogOcultas" TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE "MesaMapa" ADD COLUMN "marcadoresArea" TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE "MesaMapa" ADD COLUMN "ultimoPing" TEXT;

@@ -44,9 +44,12 @@ import {
   atacar,
   ativarMapa,
   createMapa,
+  createMapaArea,
+  createMapaPing,
   createRecurso,
   cycleDeathSave,
   deleteMapa,
+  deleteMapaArea,
   deleteMembroItem,
   deleteMembroMagia,
   deleteRecurso,
@@ -62,6 +65,7 @@ import {
   toggleCondicao,
   toggleMonstroPosicionado,
   updateMapa,
+  updateMapaFog,
   updateMembroItem,
   updateMembroMagia,
   updateMembroPixelAvatar,
@@ -79,6 +83,8 @@ import {
   RECURSOS_PRESETS,
 } from '@/data/compendio-5e'
 import { DiceRoller3D } from '@/components/dice-roller-3d'
+import { ItemMagiaCard } from '@/components/item-magia-card'
+import { MAGIAS_DETALHES } from '@/data/compendio-5e-detalhes'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -902,6 +908,22 @@ export function MesaAoVivoPage() {
                 }),
               )
             }
+            onUpdateFog={(input) => {
+              if (!mapaAtivo) return
+              void runAction(() => updateMapaFog(mesa.id, mapaAtivo.id, input))
+            }}
+            onPing={(col, row) => {
+              if (!mapaAtivo) return
+              void runAction(() => createMapaPing(mesa.id, mapaAtivo.id, { col, row }))
+            }}
+            onCreateArea={(input) => {
+              if (!mapaAtivo) return
+              void runAction(() => createMapaArea(mesa.id, mapaAtivo.id, input))
+            }}
+            onDeleteArea={(areaId) => {
+              if (!mapaAtivo) return
+              void runAction(() => deleteMapaArea(mesa.id, mapaAtivo.id, areaId))
+            }}
           />
         </div>
 
@@ -1298,62 +1320,97 @@ export function MesaAoVivoPage() {
                     {(selected.membro.inventario ?? []).length === 0 ? (
                       <p className="text-muted-foreground">Nenhum item no inventário ainda.</p>
                     ) : (
-                      <div className="flex flex-col gap-1.5">
-                        {(selected.membro.inventario ?? []).map((it) => (
-                          <div
-                            key={it.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-2.5 py-1.5"
-                          >
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-semibold">{it.nome}</span>
-                              <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px]">{it.tipo}</span>
-                              {it.equipado && (
-                                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                  <Shield className="size-2.5" />
-                                  Equipado
-                                </span>
-                              )}
-                              {it.sintonizado && (
-                                <span className="inline-flex items-center gap-0.5 rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800 dark:bg-purple-950/60 dark:text-purple-300">
-                                  <Sparkles className="size-2.5" />
-                                  Sintonizado
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                className="rounded border px-1.5 py-0.5"
-                                onClick={() => runAction(() => updateMembroItem(mesa.id, it.id, { delta: -1 }))}
-                              >
-                                −
-                              </button>
-                              <span className="w-6 text-center font-semibold tabular-nums">{it.quantidade}</span>
-                              <button
-                                type="button"
-                                className="rounded border px-1.5 py-0.5"
-                                onClick={() => runAction(() => updateMembroItem(mesa.id, it.id, { delta: 1 }))}
-                              >
-                                +
-                              </button>
-                              <button
-                                type="button"
-                                className="rounded border px-1.5 py-0.5"
-                                onClick={() => runAction(() => updateMembroItem(mesa.id, it.id, { equipado: !it.equipado }))}
-                              >
-                                {it.equipado ? 'Desequipar' : 'Equipar'}
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`Remover ${it.nome}`}
-                                className="px-1 text-destructive"
-                                onClick={() => runAction(() => deleteMembroItem(mesa.id, it.id))}
-                              >
-                                <Trash2 className="size-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {(selected.membro.inventario ?? []).map((it) => {
+                          const preset = ITENS_PRESETS.find(
+                            (p) => p.nome.toLowerCase() === it.nome.toLowerCase(),
+                          )
+                          return (
+                            <ItemMagiaCard
+                              key={it.id}
+                              compact
+                              kind="ITEM"
+                              name={it.nome}
+                              rarity={preset?.raridade ?? null}
+                              subtitle={[it.tipo, preset?.raridade].filter(Boolean).join(' · ')}
+                              description={it.notas ?? preset?.detalhes ?? 'Item na mochila do aventureiro.'}
+                              onRollDamage={(outcome) => {
+                                setAcaoValor(outcome.total)
+                                setAcaoMotivo(it.nome)
+                                setAviso(
+                                  `${selected.membro.nome} rolou ${outcome.total} (${outcome.formula}) com ${it.nome}!`,
+                                )
+                              }}
+                              badges={
+                                <>
+                                  <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-semibold">
+                                    ×{it.quantidade}
+                                  </span>
+                                  {it.equipado && (
+                                    <span className="inline-flex items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                      <Shield className="size-2.5" />
+                                      Equipado
+                                    </span>
+                                  )}
+                                  {it.sintonizado && (
+                                    <span className="inline-flex items-center gap-0.5 rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800 dark:bg-purple-950/60 dark:text-purple-300">
+                                      <Sparkles className="size-2.5" />
+                                      Sintonizado
+                                    </span>
+                                  )}
+                                </>
+                              }
+                              footer={
+                                <div className="flex w-full items-center justify-between gap-1 text-xs">
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      className="rounded border px-1.5 py-0.5"
+                                      onClick={() =>
+                                        runAction(() => updateMembroItem(mesa.id, it.id, { delta: -1 }))
+                                      }
+                                    >
+                                      −
+                                    </button>
+                                    <span className="w-6 text-center font-semibold tabular-nums">
+                                      {it.quantidade}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="rounded border px-1.5 py-0.5"
+                                      onClick={() =>
+                                        runAction(() => updateMembroItem(mesa.id, it.id, { delta: 1 }))
+                                      }
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      className="rounded border px-1.5 py-0.5"
+                                      onClick={() =>
+                                        runAction(() =>
+                                          updateMembroItem(mesa.id, it.id, { equipado: !it.equipado }),
+                                        )
+                                      }
+                                    >
+                                      {it.equipado ? 'Desequipar' : 'Equipar'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`Remover ${it.nome}`}
+                                      className="px-1 text-destructive"
+                                      onClick={() => runAction(() => deleteMembroItem(mesa.id, it.id))}
+                                    >
+                                      <Trash2 className="size-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              }
+                            />
+                          )
+                        })}
                       </div>
                     )}
 
@@ -1463,53 +1520,76 @@ export function MesaAoVivoPage() {
                     {(selected.membro.grimorio ?? []).length === 0 ? (
                       <p className="text-muted-foreground">Nenhuma magia no grimório ainda.</p>
                     ) : (
-                      <div className="flex flex-col gap-1.5">
-                        {(selected.membro.grimorio ?? []).map((mg) => (
-                          <div
-                            key={mg.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-2.5 py-1.5"
-                          >
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-semibold">{mg.nome}</span>
-                              <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px]">
-                                {mg.nivel === 0 ? 'Truque' : `${mg.nivel}º`} · {mg.escola}
-                              </span>
-                              {mg.preparada && (
-                                <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 dark:bg-sky-950/60 dark:text-sky-200">
-                                  Preparada
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => runAction(() => updateMembroMagia(mesa.id, mg.id, { lancar: true }))}
-                              >
-                                <Sparkles className="size-3" />
-                                Lançar
-                              </Button>
-                              <button
-                                type="button"
-                                className="rounded border px-1.5 py-0.5"
-                                onClick={() =>
-                                  runAction(() => updateMembroMagia(mesa.id, mg.id, { preparada: !mg.preparada }))
-                                }
-                              >
-                                {mg.preparada ? 'Despreparar' : 'Preparar'}
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`Remover ${mg.nome}`}
-                                className="px-1 text-destructive"
-                                onClick={() => runAction(() => deleteMembroMagia(mesa.id, mg.id))}
-                              >
-                                <Trash2 className="size-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {(selected.membro.grimorio ?? []).map((mg) => {
+                          const det = MAGIAS_DETALHES[mg.nome]
+                          return (
+                            <ItemMagiaCard
+                              key={mg.id}
+                              compact
+                              kind="MAGIA"
+                              name={mg.nome}
+                              level={mg.nivel}
+                              damage={det?.danoOuCura ?? null}
+                              subtitle={`${mg.nivel === 0 ? 'Truque' : `${mg.nivel}º`} · ${mg.escola}`}
+                              description={
+                                mg.descricao ??
+                                det?.descricao ??
+                                (mg.alcance ? `Alcance: ${mg.alcance}` : 'Magia preparada no grimório.')
+                              }
+                              onRollDamage={(outcome) => {
+                                setAcaoValor(outcome.total)
+                                setAcaoMotivo(mg.nome)
+                                setAviso(
+                                  `${selected.membro.nome} rolou ${outcome.total} (${outcome.formula}) em ${mg.nome}!`,
+                                )
+                              }}
+                              badges={
+                                mg.preparada ? (
+                                  <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 dark:bg-sky-950/60 dark:text-sky-200">
+                                    Preparada
+                                  </span>
+                                ) : undefined
+                              }
+                              footer={
+                                <div className="flex w-full items-center justify-between gap-1 text-xs">
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                      runAction(() => updateMembroMagia(mesa.id, mg.id, { lancar: true }))
+                                    }
+                                  >
+                                    <Sparkles className="size-3" />
+                                    Lançar
+                                  </Button>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      className="rounded border px-1.5 py-0.5"
+                                      onClick={() =>
+                                        runAction(() =>
+                                          updateMembroMagia(mesa.id, mg.id, { preparada: !mg.preparada }),
+                                        )
+                                      }
+                                    >
+                                      {mg.preparada ? 'Despreparar' : 'Preparar'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`Remover ${mg.nome}`}
+                                      className="px-1 text-destructive"
+                                      onClick={() => runAction(() => deleteMembroMagia(mesa.id, mg.id))}
+                                    >
+                                      <Trash2 className="size-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              }
+                            />
+                          )
+                        })}
                       </div>
                     )}
 

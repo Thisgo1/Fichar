@@ -8,7 +8,9 @@ import type {
   AtacarInput,
   CreateItemInput,
   CreateMagiaInput,
+  CreateMapaAreaInput,
   CreateMapaInput,
+  CreateMapaPingInput,
   CreateRecursoInput,
   DanoCuraInput,
   DeathSaveInput,
@@ -20,6 +22,7 @@ import type {
   PatchMonstroInput,
   PatchRecursoInput,
   ToggleCondicaoInput,
+  UpdateMapaFogInput,
   UpdateMembroPixelAvatarInput,
   UploadMapaImagemInput,
   UpsertMapaPosicaoInput,
@@ -146,6 +149,27 @@ export interface MapaPosicaoDto {
   visivel: boolean;
 }
 
+export interface MapaPingDto {
+  col: number;
+  row: number;
+  autorNome: string;
+  cor: string;
+  timestamp: number;
+}
+
+export interface MapaAreaDto {
+  id: string;
+  tipo: 'circulo' | 'cone' | 'linha' | 'cubo';
+  origemCol: number;
+  origemRow: number;
+  alvoCol: number;
+  alvoRow: number;
+  cor: string;
+  label?: string;
+  autorId: string;
+  autorNome: string;
+}
+
 export interface MesaMapaDetalheDto {
   id: string;
   nome: string;
@@ -157,6 +181,10 @@ export interface MesaMapaDetalheDto {
   gridVisivel: boolean;
   gridOpacidade: number;
   ativo: boolean;
+  fogAtivo: boolean;
+  fogOcultas: string[];
+  ultimoPing: MapaPingDto | null;
+  marcadoresArea: MapaAreaDto[];
   updatedAt: Date;
   posicoes: MapaPosicaoDto[];
 }
@@ -749,6 +777,10 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
       gridVisivel: true,
       gridOpacidade: true,
       ativo: true,
+      fogAtivo: true,
+      fogOcultas: true,
+      ultimoPing: true,
+      marcadoresArea: true,
       updatedAt: true,
     },
     orderBy: { createdAt: 'asc' },
@@ -773,6 +805,12 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
       where: { mapaId: ativoRow.id },
       orderBy: { updatedAt: 'asc' },
     });
+    const fogOcultas = parseFogOcultas(ativoRow.fogOcultas);
+    const fogSet = ativoRow.fogAtivo ? new Set(fogOcultas) : null;
+    const jogadorMembroId = isOwner
+      ? null
+      : (membros.find((m) => m.userId === userId)?.id ?? null);
+
     const combById = new Map(combatentes.map((c) => [c.id, c]));
     const posicoesDto: MapaPosicaoDto[] = posicoesRows
       .filter((p) => {
@@ -780,6 +818,15 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
         if (!comb) return false;
         if (!isOwner && !p.visivel) {
           return false;
+        }
+        if (!isOwner && fogSet) {
+          const pertenceAoJogador =
+            jogadorMembroId !== null &&
+            comb.membroId === jogadorMembroId &&
+            (comb.tipo === 'MEMBRO' || comb.tipo === 'FAMILIAR');
+          if (!pertenceAoJogador && isPosicaoTotalmenteNaNevoa(p.col, p.row, p.tamanho, fogSet)) {
+            return false;
+          }
         }
         return true;
       })
@@ -802,6 +849,10 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
       gridVisivel: ativoRow.gridVisivel,
       gridOpacidade: ativoRow.gridOpacidade,
       ativo: ativoRow.ativo,
+      fogAtivo: ativoRow.fogAtivo,
+      fogOcultas,
+      ultimoPing: parseUltimoPing(ativoRow.ultimoPing),
+      marcadoresArea: parseMarcadoresArea(ativoRow.marcadoresArea),
       updatedAt: ativoRow.updatedAt,
       posicoes: posicoesDto,
     };
@@ -2167,6 +2218,245 @@ export async function updateMembroPixelAvatar(
   await prisma.sheet.update({
     where: { id: membro.sheetId },
     data: { values: JSON.stringify(nextValues) },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+function parseFogOcultas(raw?: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseUltimoPing(raw?: string | null): MapaPingDto | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<MapaPingDto>;
+    if (
+      typeof parsed.col === 'number' &&
+      typeof parsed.row === 'number' &&
+      typeof parsed.autorNome === 'string' &&
+      typeof parsed.cor === 'string' &&
+      typeof parsed.timestamp === 'number'
+    ) {
+      return parsed as MapaPingDto;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function parseMarcadoresArea(raw?: string | null): MapaAreaDto[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as MapaAreaDto[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function isPosicaoTotalmenteNaNevoa(
+  col: number,
+  row: number,
+  tamanho: number,
+  fogSet: Set<string>,
+): boolean {
+  for (let dx = 0; dx < tamanho; dx++) {
+    for (let dy = 0; dy < tamanho; dy++) {
+      if (!fogSet.has(`${col + dx},${row + dy}`)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+export async function updateMapaFog(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+  input: UpdateMapaFogInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+
+  let nextAtivo = input.ativo ?? mapa.fogAtivo;
+  const fogSet = new Set(parseFogOcultas(mapa.fogOcultas));
+
+  if (input.modo === 'cobrir_tudo') {
+    nextAtivo = true;
+    fogSet.clear();
+    for (let r = 0; r < mapa.alturaRows; r++) {
+      for (let c = 0; c < mapa.larguraCols; c++) {
+        fogSet.add(`${c},${r}`);
+      }
+    }
+  } else if (input.modo === 'revelar_tudo') {
+    fogSet.clear();
+  } else if (input.modo === 'ocultar' && input.celulas) {
+    nextAtivo = true;
+    for (const { col, row } of input.celulas) {
+      if (col < mapa.larguraCols && row < mapa.alturaRows) {
+        fogSet.add(`${col},${row}`);
+      }
+    }
+  } else if (input.modo === 'revelar' && input.celulas) {
+    for (const { col, row } of input.celulas) {
+      fogSet.delete(`${col},${row}`);
+    }
+  }
+
+  await prisma.mesaMapa.update({
+    where: { id: mapa.id },
+    data: {
+      fogAtivo: nextAtivo,
+      fogOcultas: JSON.stringify(Array.from(fogSet)),
+    },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+async function resolveParticipantDisplay(
+  mesaId: string,
+  userId: string,
+): Promise<{ isOwner: boolean; autorNome: string }> {
+  const mesa = await findMesaOrThrow(mesaId);
+  if (mesa.ownerId === userId) {
+    return { isOwner: true, autorNome: 'Mestre' };
+  }
+  const membro = await prisma.membro.findUnique({
+    where: { mesaId_userId: { mesaId, userId } },
+    include: { sheet: { select: { name: true } } },
+  });
+  if (!membro) {
+    throw new AppError(404, 'Mesa não encontrada');
+  }
+  return { isOwner: false, autorNome: membro.sheet.name };
+}
+
+export async function createMapaPing(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+  input: CreateMapaPingInput,
+): Promise<MesaAoVivoDto> {
+  const { isOwner, autorNome } = await resolveParticipantDisplay(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+  if (input.col >= mapa.larguraCols || input.row >= mapa.alturaRows) {
+    throw new AppError(400, 'Ping fora dos limites do mapa');
+  }
+
+  const ping: MapaPingDto = {
+    col: input.col,
+    row: input.row,
+    autorNome,
+    cor: input.cor ?? (isOwner ? '#f59e0b' : '#38bdf8'),
+    timestamp: Date.now(),
+  };
+
+  await prisma.mesaMapa.update({
+    where: { id: mapa.id },
+    data: { ultimoPing: JSON.stringify(ping) },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function createMapaArea(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+  input: CreateMapaAreaInput,
+): Promise<MesaAoVivoDto> {
+  const { isOwner, autorNome } = await resolveParticipantDisplay(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+  if (
+    input.origemCol >= mapa.larguraCols ||
+    input.origemRow >= mapa.alturaRows ||
+    input.alvoCol >= mapa.larguraCols ||
+    input.alvoRow >= mapa.alturaRows
+  ) {
+    throw new AppError(400, 'Área fora dos limites do mapa');
+  }
+
+  const atuais = parseMarcadoresArea(mapa.marcadoresArea);
+  const novaArea: MapaAreaDto = {
+    id: `area_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    tipo: input.tipo,
+    origemCol: input.origemCol,
+    origemRow: input.origemRow,
+    alvoCol: input.alvoCol,
+    alvoRow: input.alvoRow,
+    cor: input.cor ?? (isOwner ? '#f97316' : '#a855f7'),
+    ...(input.label ? { label: input.label } : {}),
+    autorId: userId,
+    autorNome,
+  };
+
+  const atualizadas = [...atuais.slice(-11), novaArea];
+
+  await prisma.mesaMapa.update({
+    where: { id: mapa.id },
+    data: { marcadoresArea: JSON.stringify(atualizadas) },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function deleteMapaArea(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+  areaId: string,
+): Promise<MesaAoVivoDto> {
+  const { isOwner } = await resolveParticipantDisplay(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+
+  const atuais = parseMarcadoresArea(mapa.marcadoresArea);
+  let proximas: MapaAreaDto[];
+
+  if (areaId === 'all') {
+    proximas = isOwner ? [] : atuais.filter((a) => a.autorId !== userId);
+  } else {
+    const alvo = atuais.find((a) => a.id === areaId);
+    if (!alvo) {
+      return getMesaAoVivo(mesaId, userId);
+    }
+    if (!isOwner && alvo.autorId !== userId) {
+      throw new AppError(403, 'Você só pode remover seus próprios marcadores de área');
+    }
+    proximas = atuais.filter((a) => a.id !== areaId);
+  }
+
+  await prisma.mesaMapa.update({
+    where: { id: mapa.id },
+    data: { marcadoresArea: JSON.stringify(proximas) },
   });
 
   emitMesaUpdate(mesaId);
