@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { Backpack, BookOpen, Dices, Footprints, Heart, Info, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
+import { Backpack, BookOpen, Check, Dices, Footprints, Heart, Info, Layers, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
+import { ClassMiniDeck } from '@/components/class-mini-deck'
 import { ItemMagiaCard } from '@/components/item-magia-card'
+import { CLASSES_DETALHES } from '@/data/classes-5e-detalhes'
 import { ITENS_PRESETS, MAGIAS_PRESETS, SUBCLASSES_2024 } from '@/data/compendio-5e'
 import { MAGIAS_DETALHES } from '@/data/compendio-5e-detalhes'
 import { RPG_ILLUSTRATIONS, RPG_ILLUSTRATION_KEYS } from '@/data/rpg-card-illustrations'
@@ -487,6 +489,7 @@ const ARQUETIPOS: ArquetipoPreset[] = [
       speed: '9',
       proficiencyBonus: '2',
       equipment: 'Grimório, Foco Arcano, Adaga',
+      spells: 'Raio de Fogo, Mãos Mágicas, Mísseis Mágicos, Escudo Arcano',
     },
   },
   {
@@ -536,6 +539,7 @@ const ARQUETIPOS: ArquetipoPreset[] = [
       speed: '9',
       proficiencyBonus: '2',
       equipment: 'Brunea, Escudo, Maça, Símbolo Sagrado',
+      spells: 'Chama Sagrada, Orientação, Bênção, Curar Ferimentos',
     },
   },
   {
@@ -738,6 +742,11 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
   const [newSpell, setNewSpell] = useState('')
   const [spellSearch, setSpellSearch] = useState('')
   const [newSkill, setNewSkill] = useState('')
+  const [selectedDeckClass, setSelectedDeckClass] = useState<string>(() =>
+    toInputString(initialValues.class) || 'Guerreiro',
+  )
+  const [deckFeedback, setDeckFeedback] = useState<string | null>(null)
+  const [showClassCards, setShowClassCards] = useState(false)
   const [subclassDialog, setSubclassDialog] = useState<{
     classe: string
     selected: string
@@ -760,6 +769,9 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
     setValues((prev) => {
       const next = { ...prev, [key]: value }
       if (key === 'class') {
+        if (value) {
+          setSelectedDeckClass(value)
+        }
         const validSubs = SUBCLASSES_2024[value] ?? []
         if (prev.subclass && !validSubs.includes(prev.subclass)) {
           next.subclass = ''
@@ -826,6 +838,34 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
       }
       return next
     })
+    setSelectedDeckClass(preset.values.class || preset.label)
+    setDeckFeedback(`Mini Deck de ${preset.label} atribuído!`)
+  }
+
+  function applyClassKit(preset: ArquetipoPreset): void {
+    const kitKeys = new Set([
+      'class',
+      'subclass',
+      'hitPointsMax',
+      'armorClass',
+      'proficiencyBonus',
+      'weaponMastery',
+      'equipment',
+      'spells',
+    ])
+    setValues((prev) => {
+      const next = { ...prev }
+      for (const [k, v] of Object.entries(preset.values)) {
+        if (!kitKeys.has(k)) continue
+        if (k in next || template.fields.sections.some((s) => s.fields.some((f) => f.key === k))) {
+          next[k] = v
+        }
+      }
+      if (!next.level) next.level = preset.values.level || '1'
+      return next
+    })
+    setSelectedDeckClass(preset.values.class || preset.label)
+    setDeckFeedback(`Kit de ${preset.label} atribuído!`)
   }
 
   function applyStandardArray(): void {
@@ -916,13 +956,22 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
         <Card className="glass animate-card-in border-primary/25">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <Wand2 className="h-4 w-4 text-primary" />
-              {isCoC ? 'Preenchimento rápido — Investigador CoC 7e' : 'Preenchimento rápido (opcional)'}
+              {isCoC ? (
+                <>
+                  <Wand2 className="h-4 w-4 text-primary" />
+                  Preenchimento rápido — Investigador CoC 7e
+                </>
+              ) : (
+                <>
+                  <Layers className="h-4 w-4 text-primary" />
+                  Mini Deck de Personagem (opcional)
+                </>
+              )}
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-2">
+          <CardContent className="flex flex-col gap-3">
             {isCoC ? (
-              <>
+              <div className="flex flex-wrap items-center gap-2">
                 <Button type="button" size="sm" variant="default" onClick={rollCocAbilities}>
                   <Dices className="mr-1.5 h-3.5 w-3.5" />
                   Rolar Investigador (3d6×5 / 2d6+6×5)
@@ -938,28 +987,37 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                     {arq.label}
                   </Button>
                 ))}
-              </>
+              </div>
             ) : (
               <>
-                <Button type="button" size="sm" variant="default" onClick={rollAllAbilities}>
-                  <Dices className="mr-1.5 h-3.5 w-3.5" />
-                  Rolar atributos (4d6)
-                </Button>
-                <Button type="button" size="sm" variant="secondary" onClick={applyStandardArray}>
-                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                  Standard Array (15, 14, 13, 12, 10, 8)
-                </Button>
-                {ARQUETIPOS.map((arq) => (
-                  <Button
-                    key={arq.label}
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => applyArquetipo(arq)}
-                  >
-                    {arq.label}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" size="sm" variant="default" onClick={rollAllAbilities}>
+                    <Dices className="mr-1.5 h-3.5 w-3.5" />
+                    Rolar atributos (4d6)
                   </Button>
-                ))}
+                  <Button type="button" size="sm" variant="secondary" onClick={applyStandardArray}>
+                    <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                    Standard Array (15, 14, 13, 12, 10, 8)
+                  </Button>
+                </div>
+
+                <ClassMiniDeck
+                  presets={ARQUETIPOS}
+                  selectedClass={selectedDeckClass}
+                  onSelectClass={(cls) => {
+                    setSelectedDeckClass(cls)
+                    setDeckFeedback(null)
+                  }}
+                  onApplyDeck={(preset, mode) => {
+                    if (mode === 'full') {
+                      applyArquetipo(preset)
+                    } else {
+                      applyClassKit(preset)
+                    }
+                  }}
+                  appliedFeedback={deckFeedback}
+                  disabled={disabled}
+                />
               </>
             )}
           </CardContent>
@@ -1315,6 +1373,182 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                                 </Button>
                               </div>
                             ))}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  }
+
+                  if (field.key === 'class') {
+                    const classOptions =
+                      field.options && field.options.length > 0
+                        ? field.options
+                        : Object.keys(CLASSES_DETALHES)
+                    const currentVal = values.class ?? ''
+                    const isLegacy = Boolean(currentVal) && !classOptions.includes(currentVal)
+                    const classDetails = currentVal ? CLASSES_DETALHES[currentVal] : undefined
+                    const matchingPreset = currentVal
+                      ? ARQUETIPOS.find((a) => (a.values.class || a.label) === currentVal)
+                      : undefined
+                    const subCount = currentVal ? (SUBCLASSES_2024[currentVal]?.length ?? 0) : 0
+
+                    return (
+                      <div key={field.key} className="flex flex-col gap-2 sm:col-span-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <Label htmlFor="field-class" className="text-xs font-medium text-muted-foreground">
+                            {field.label}
+                            {field.required && <span className="text-destructive"> *</span>}
+                          </Label>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-6 px-2 text-xs text-primary"
+                            onClick={() => setShowClassCards((prev) => !prev)}
+                          >
+                            <Layers className="mr-1 h-3.5 w-3.5" />
+                            {showClassCards ? 'Ocultar cards de classe' : 'Escolher por cards'}
+                          </Button>
+                        </div>
+
+                        <select
+                          id="field-class"
+                          required={field.required}
+                          disabled={disabled}
+                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground"
+                          value={currentVal}
+                          onChange={(e) => setField('class', e.target.value)}
+                        >
+                          <option value="">Selecione a classe...</option>
+                          {classOptions.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                          {isLegacy && <option value={currentVal}>{currentVal} (legado)</option>}
+                        </select>
+
+                        {showClassCards && (
+                          <div
+                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                            role="group"
+                            aria-label="Escolher classe por card"
+                          >
+                            {classOptions.map((opt) => {
+                              const det = CLASSES_DETALHES[opt]
+                              if (!det) return null
+                              const isSelected = currentVal === opt
+                              const optSubCount = SUBCLASSES_2024[opt]?.length ?? 0
+                              return (
+                                <ItemMagiaCard
+                                  key={opt}
+                                  compact
+                                  selected={isSelected}
+                                  kind="ITEM"
+                                  name={det.nome}
+                                  illustration={det.ilustracao}
+                                  damage={det.dadoVida}
+                                  badgeLabel="Dado Vida"
+                                  subtitle={`${det.atributoPrincipal} · ${optSubCount} subclasses`}
+                                  description={det.resumo}
+                                  onCardClick={() => setField('class', opt)}
+                                  footer={
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant={isSelected ? 'default' : 'outline'}
+                                      className="ml-auto h-7 px-2.5 text-xs"
+                                      onClick={() => setField('class', opt)}
+                                    >
+                                      {isSelected ? (
+                                        <>
+                                          <Check className="mr-1 h-3.5 w-3.5" />
+                                          Selecionada
+                                        </>
+                                      ) : (
+                                        'Escolher classe'
+                                      )}
+                                    </Button>
+                                  }
+                                />
+                              )
+                            })}
+                          </div>
+                        )}
+
+                        {classDetails && (
+                          <div
+                            className="flex flex-col gap-2.5 rounded-xl border border-primary/25 bg-primary/5 p-3"
+                            data-testid="class-visual-feedback"
+                          >
+                            <ItemMagiaCard
+                              compact
+                              selected
+                              kind="ITEM"
+                              name={classDetails.nome}
+                              illustration={classDetails.ilustracao}
+                              damage={classDetails.dadoVida}
+                              badgeLabel="Dado Vida"
+                              subtitle={`${classDetails.atributoPrincipal} · ${subCount} subclasses`}
+                              description={classDetails.resumo}
+                              badges={
+                                <>
+                                  <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
+                                    Salvaguardas: {classDetails.salvaguardas}
+                                  </span>
+                                  <span className="rounded border bg-background/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                    Armaduras: {classDetails.armaduras}
+                                  </span>
+                                  <span className="rounded border bg-background/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                    Armas: {classDetails.armas}
+                                  </span>
+                                </>
+                              }
+                              footer={
+                                matchingPreset ? (
+                                  <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                                    <span className="text-[11px] text-muted-foreground">
+                                      Kit inicial: {matchingPreset.values.subclass}
+                                      {matchingPreset.values.equipment ? ' · Equipamentos' : ''}
+                                      {matchingPreset.values.spells ? ' · Magias' : ''}
+                                    </span>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 px-2.5 text-xs"
+                                      disabled={disabled}
+                                      onClick={() => applyClassKit(matchingPreset)}
+                                    >
+                                      <Layers className="mr-1 h-3.5 w-3.5" />
+                                      Atribuir kit inicial de {classDetails.nome}
+                                    </Button>
+                                  </div>
+                                ) : undefined
+                              }
+                            />
+
+                            {classDetails.habilidades.length > 0 && (
+                              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                {classDetails.habilidades.map((hab) => {
+                                  const unlocked = charLevel >= hab.nivel
+                                  return (
+                                    <div
+                                      key={`${hab.nivel}-${hab.nome}`}
+                                      className={`rounded-md border px-2.5 py-1.5 text-xs ${
+                                        unlocked
+                                          ? 'border-primary/30 bg-background/90'
+                                          : 'border-border/60 bg-background/50 opacity-75'
+                                      }`}
+                                    >
+                                      <span className="font-semibold text-primary">Nv {hab.nivel}</span>{' '}
+                                      <span className="font-medium text-foreground">{hab.nome}:</span>{' '}
+                                      <span className="text-muted-foreground">{hab.descricao}</span>
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
