@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Dices } from 'lucide-react'
+import { Check, Dices } from 'lucide-react'
 import {
   RPG_ILLUSTRATIONS,
   RPG_PIXEL_ICONS,
@@ -41,6 +41,8 @@ export interface ItemMagiaCardProps {
   footer?: ReactNode
   /** Versão mais enxuta para painéis laterais como a Mesa ao Vivo */
   compact?: boolean
+  /** Destaca o card como selecionado sem alterar dimensões do layout */
+  selected?: boolean
 }
 
 export function ItemMagiaCard({
@@ -59,6 +61,7 @@ export function ItemMagiaCard({
   onRollDamage,
   footer,
   compact = false,
+  selected = false,
 }: ItemMagiaCardProps) {
   const [lastRoll, setLastRoll] = useState<CardRollOutcome | null>(null)
 
@@ -94,9 +97,12 @@ export function ItemMagiaCard({
 
   return (
     <article
-      className={`glass animate-card-in group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-card text-card-foreground shadow-sm transition-all hover:border-primary/50 hover:shadow-md ${
-        compact ? 'p-3 gap-2.5' : 'p-4 gap-3.5'
-      }`}
+      data-selected={selected ? 'true' : undefined}
+      className={`glass animate-card-in group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm transition-all hover:border-primary/50 hover:shadow-md ${
+        selected
+          ? 'border-primary ring-2 ring-primary/70 bg-primary/5 shadow-md'
+          : 'border-border/80'
+      } ${compact ? 'p-3 gap-2.5' : 'p-4 gap-3.5'}`}
     >
       {/* TOPO: Nome à esquerda + Selo circular de Dano à direita */}
       <header
@@ -125,7 +131,17 @@ export function ItemMagiaCard({
           {subtitle && (
             <p className="mt-0.5 truncate text-xs text-muted-foreground">{subtitle}</p>
           )}
-          {badges && <div className="mt-1.5 flex flex-wrap items-center gap-1">{badges}</div>}
+          {(badges || selected) && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+              {selected && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                  <Check className="size-3" aria-hidden="true" />
+                  Selecionada
+                </span>
+              )}
+              {badges}
+            </div>
+          )}
         </div>
 
         <div className="relative z-10 flex shrink-0 flex-col items-center">

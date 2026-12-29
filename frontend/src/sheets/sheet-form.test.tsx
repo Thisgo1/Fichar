@@ -250,4 +250,95 @@ describe('SheetForm', () => {
       },
     })
   })
+
+  it('exibe retorno visual com card e habilidades ao escolher uma classe', async () => {
+    render(<SheetForm template={dnd5eTemplate} onSubmit={vi.fn()} />)
+
+    expect(screen.queryByTestId('class-visual-feedback')).not.toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText(/^Classe/), 'Guerreiro')
+
+    const feedback = screen.getByTestId('class-visual-feedback')
+    expect(feedback).toBeInTheDocument()
+    expect(within(feedback).getByText('1d10')).toBeInTheDocument()
+    expect(within(feedback).getByText('Retomar o Fôlego:')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /Escolher por cards/i }))
+    const cardGroup = screen.getByRole('group', { name: /Escolher classe por card/i })
+    await userEvent.click(within(cardGroup).getByRole('button', { name: 'Mago' }))
+
+    expect(screen.getByLabelText(/^Classe/)).toHaveValue('Mago')
+    expect(within(screen.getByTestId('class-visual-feedback')).getByText('1d6')).toBeInTheDocument()
+  })
+
+  it('permite visualizar o Mini Deck da classe e atribuir tudo junto na ficha', async () => {
+    const onSubmit = vi.fn()
+    const fullTemplate = {
+      ...dnd5eTemplate,
+      fields: {
+        sections: [
+          ...dnd5eTemplate.fields.sections,
+          {
+            key: 'gear',
+            label: 'Equipamento',
+            fields: [
+              { key: 'intelligence', label: 'Inteligência', type: 'number' as const },
+              { key: 'equipment', label: 'Equipamentos', type: 'textarea' as const },
+              { key: 'spells', label: 'Magias', type: 'textarea' as const },
+            ],
+          },
+        ],
+      },
+    }
+    render(<SheetForm template={fullTemplate} onSubmit={onSubmit} />)
+
+    const deck = screen.getByTestId('class-mini-deck')
+    const classButtons = within(deck).getByRole('group', { name: /Selecionar classe do Mini Deck/i })
+    await userEvent.click(within(classButtons).getByRole('button', { name: /Mago/i }))
+
+    expect(within(deck).getByText('Mini Deck · Mago')).toBeInTheDocument()
+    expect(within(deck).getByText('Evocador')).toBeInTheDocument()
+    expect(within(deck).getByText('Grimório')).toBeInTheDocument()
+    expect(within(deck).getByText('Mísseis Mágicos')).toBeInTheDocument()
+
+    await userEvent.click(within(deck).getByRole('button', { name: /Atribuir Mini Deck completo/i }))
+
+    expect(screen.getByLabelText(/^Nome do personagem/)).toHaveValue('Lyra Arcanis')
+    expect(screen.getByLabelText(/^Classe/)).toHaveValue('Mago')
+    expect(screen.getByLabelText(/^Subclasse/)).toHaveValue('Evocador')
+    expect(screen.getByLabelText(/^Raça/)).toHaveValue('Elfo')
+    expect(screen.getByRole('status')).toHaveTextContent('Mini Deck de Mago atribuído!')
+
+    await userEvent.click(screen.getByRole('button', { name: /salvar/i }))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Lyra Arcanis',
+        values: expect.objectContaining({
+          class: 'Mago',
+          subclass: 'Evocador',
+          race: 'Elfo',
+          intelligence: 16,
+          equipment: 'Grimório, Foco Arcano, Adaga',
+          spells: 'Raio de Fogo, Mãos Mágicas, Mísseis Mágicos, Escudo Arcano',
+        }),
+      }),
+    )
+  })
+
+  it('atribui só o kit da classe sem sobrescrever nome ou raça já escolhidos', async () => {
+    render(<SheetForm template={dnd5eTemplate} onSubmit={vi.fn()} />)
+
+    await userEvent.type(screen.getByLabelText(/^Nome do personagem/), 'Thorin')
+    await userEvent.selectOptions(screen.getByLabelText(/^Raça/), 'Anão')
+
+    const deck = screen.getByTestId('class-mini-deck')
+    const classButtons = within(deck).getByRole('group', { name: /Selecionar classe do Mini Deck/i })
+    await userEvent.click(within(classButtons).getByRole('button', { name: /Bardo/i }))
+    await userEvent.click(within(deck).getByRole('button', { name: /Atribuir só kit da classe/i }))
+
+    expect(screen.getByLabelText(/^Nome do personagem/)).toHaveValue('Thorin')
+    expect(screen.getByLabelText(/^Raça/)).toHaveValue('Anão')
+    expect(screen.getByLabelText(/^Classe/)).toHaveValue('Bardo')
+    expect(screen.getByLabelText(/^Subclasse/)).toHaveValue('Colégio da Bravura')
+  })
 })
