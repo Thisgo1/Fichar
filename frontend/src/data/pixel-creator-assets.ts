@@ -827,6 +827,18 @@ export const MONSTER_PIXEL_PRESETS: MonsterPixelPreset[] = [
       weapon: 'weapon_sword',
     },
   },
+  { id: 'cc0_goblin', label: 'Goblin (CC0)', imageSrc: '/pixel-creator/token_0x72_goblin.png' },
+  { id: 'cc0_demon', label: 'Demônio Maior (CC0)', imageSrc: '/pixel-creator/token_0x72_demon.png' },
+  { id: 'cc0_ogre', label: 'Ogro (CC0)', imageSrc: '/pixel-creator/token_0x72_ogre.png' },
+  { id: 'cc0_zombie', label: 'Zumbi Gigante (CC0)', imageSrc: '/pixel-creator/token_0x72_zombie.png' },
+  { id: 'cc0_necromancer', label: 'Necromante (CC0)', imageSrc: '/pixel-creator/token_0x72_necromancer.png' },
+  { id: 'cc0_imp', label: 'Diabrete / Familiar (CC0)', imageSrc: '/pixel-creator/token_0x72_imp.png' },
+  { id: 'cc0_mimic', label: 'Mímico (CC0)', imageSrc: '/pixel-creator/token_0x72_mimic.png' },
+  { id: 'cc0_slime', label: 'Slime do Pântano (CC0)', imageSrc: '/pixel-creator/token_0x72_slime.png' },
+  { id: 'cc0_orc_shaman', label: 'Xamã Orc (CC0)', imageSrc: '/pixel-creator/token_0x72_orc_shaman.png' },
+  { id: 'cc0_angel', label: 'Celestial / Anjo (CC0)', imageSrc: '/pixel-creator/token_0x72_angel.png' },
+  { id: 'cc0_lizard', label: 'Povo-Lagarto (CC0)', imageSrc: '/pixel-creator/token_0x72_lizard.png' },
+  { id: 'cc0_ice_zombie', label: 'Zumbi Gélido (CC0)', imageSrc: '/pixel-creator/token_0x72_ice_zombie.png' },
 ]
 
 export const SKIN_SWATCHES: ColorSwatch[] = [

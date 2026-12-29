@@ -19,6 +19,8 @@ import {
   iniciarIniciativaManual,
   rolarIniciativa,
   subscribeMesaAoVivo,
+  toggleCondicao,
+  updateMapa,
   updateMapaFog,
   updateMembroMagia,
   updateRecurso,
@@ -62,6 +64,9 @@ vi.mock('../lib/mesa-ao-vivo-api', () => ({
   createMapaPing: vi.fn(),
   createMapaArea: vi.fn(),
   deleteMapaArea: vi.fn(),
+  createMapaObjeto: vi.fn(),
+  updateMapaObjeto: vi.fn(),
+  deleteMapaObjeto: vi.fn(),
   fetchMapaCustomImageUrl: vi.fn(),
   subscribeMesaAoVivo: vi.fn(() => () => {}),
 }))
@@ -85,6 +90,8 @@ const upsertPosicaoMock = vi.mocked(upsertMapaPosicao)
 const updateFogMock = vi.mocked(updateMapaFog)
 const createPingMock = vi.mocked(createMapaPing)
 const createAreaMock = vi.mocked(createMapaArea)
+const updateMapaMock = vi.mocked(updateMapa)
+const toggleCondicaoMock = vi.mocked(toggleCondicao)
 
 function baseMesa(overrides: Partial<MesaAoVivoDto> = {}): MesaAoVivoDto {
   return {
@@ -169,6 +176,8 @@ describe('MesaAoVivoPage', () => {
     updateFogMock.mockReset()
     createPingMock.mockReset()
     createAreaMock.mockReset()
+    updateMapaMock.mockReset()
+    toggleCondicaoMock.mockReset()
     subMock.mockReturnValue(() => {})
   })
 
@@ -460,6 +469,10 @@ describe('MesaAoVivoPage', () => {
     const select = await screen.findByLabelText('Token Pixel Art do combatente')
     await user.selectOptions(select, 'orc_raider')
     expect(container.querySelectorAll('canvas').length).toBeGreaterThanOrEqual(1)
+
+    await user.selectOptions(select, 'cc0_goblin')
+    const imgs = screen.getAllByAltText('Goblin Batedor')
+    expect(imgs.some((img) => img.getAttribute('src') === '/pixel-creator/token_0x72_goblin.png')).toBe(true)
   })
 
   it('permite ao Mestre criar mapa preset rápido na área central e mover peça', async () => {
@@ -643,5 +656,104 @@ describe('MesaAoVivoPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cobrir tudo' }))
     expect(updateFogMock).toHaveBeenCalledWith('mesa-1', 'mapa-1', { modo: 'cobrir_tudo' })
+  })
+
+  it('exibe objetos de cenário e camada de iluminação dinâmica na Fase 3', async () => {
+    const user = userEvent.setup()
+    const mesaFase3 = baseMesa({
+      currentUserId: 'mestre-1',
+      mapaAtivo: {
+        id: 'mapa-1',
+        nome: 'Cripta Escura',
+        presetId: 'preset_crypt',
+        hasCustomImage: false,
+        larguraCols: 10,
+        alturaRows: 10,
+        escalaMetros: 1.5,
+        gridVisivel: true,
+        gridOpacidade: 0.35,
+        ativo: true,
+        fogAtivo: false,
+        fogOcultas: [],
+        ultimoPing: null,
+        marcadoresArea: [],
+        escuroAtivo: true,
+        objetos: [
+          {
+            id: 'obj-1',
+            tipo: 'tocha',
+            col: 3,
+            row: 3,
+            nome: 'Tocha',
+            visivel: true,
+            aberto: false,
+            raioLuz: 4,
+          },
+        ],
+        updatedAt: '2026-12-29T12:00:00.000Z',
+        posicoes: [{ combatenteId: 'comb-1', col: 1, row: 1, tamanho: 1, visivel: true }],
+      },
+    })
+
+    getMock.mockResolvedValueOnce(mesaFase3)
+    updateMapaMock.mockResolvedValueOnce(mesaFase3)
+
+    renderPage()
+    expect(await screen.findByTestId('mapa-light-layer')).toBeInTheDocument()
+    expect(screen.getByTestId('mapa-objeto-obj-1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Objeto' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Escuro' }))
+    expect(updateMapaMock).toHaveBeenCalledWith('mesa-1', 'mapa-1', { escuroAtivo: false })
+  })
+
+  it('exibe badges de status no token e HUD estilo Owlbear Rodeo ao selecionar', async () => {
+    const user = userEvent.setup()
+    const mesaComStatus = baseMesa({
+      currentUserId: 'mestre-1',
+      membros: [
+        {
+          ...baseMesa().membros[0],
+          hpTemp: 5,
+          condicoes: ['Concentrando', 'Envenenado'],
+        },
+      ],
+      mapaAtivo: {
+        id: 'mapa-1',
+        nome: 'Arena',
+        presetId: 'preset_tavern',
+        hasCustomImage: false,
+        larguraCols: 10,
+        alturaRows: 10,
+        escalaMetros: 1.5,
+        gridVisivel: true,
+        gridOpacidade: 0.35,
+        ativo: true,
+        fogAtivo: false,
+        fogOcultas: [],
+        ultimoPing: null,
+        marcadoresArea: [],
+        escuroAtivo: false,
+        objetos: [],
+        updatedAt: '2026-12-29T12:00:00.000Z',
+        posicoes: [{ combatenteId: 'comb-1', col: 2, row: 2, tamanho: 1, visivel: true }],
+      },
+    })
+
+    getMock.mockResolvedValueOnce(mesaComStatus)
+    toggleCondicaoMock.mockResolvedValueOnce(mesaComStatus)
+
+    renderPage()
+    expect(await screen.findByTestId('mapa-peca-status-comb-1')).toBeInTheDocument()
+    expect(screen.getByTestId('mapa-token-status-hud')).toBeInTheDocument()
+    expect(screen.getByText('CON')).toBeInTheDocument()
+    expect(screen.getByText('ENV')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Status rápido do token'), 'Atordoado')
+    expect(toggleCondicaoMock).toHaveBeenCalledWith('mesa-1', {
+      alvoTipo: 'MEMBRO',
+      alvoId: 'mem-1',
+      condicao: 'Atordoado',
+    })
   })
 })
