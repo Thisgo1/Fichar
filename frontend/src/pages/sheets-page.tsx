@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Share2 } from 'lucide-react'
+import { PixelAvatarCanvas } from '@/components/pixel-avatar-canvas'
+import type { CharacterBuild } from '@/data/pixel-creator-assets'
 import { deleteSheet, listSheets } from '../lib/sheets-api'
 import { SHEET_KIND_LABELS, type SheetDto, type SheetKind } from '../sheets/types'
 import { SheetShareDialog } from '@/components/sheet-share-dialog'
@@ -80,20 +82,33 @@ export function SheetsPage() {
           {visiveis.map((sheet) => {
             const isOwner = sheet.owner !== false
             const canEdit = isOwner || Boolean(sheet.canEdit)
+            const rawPixelAvatar = (sheet.values as { pixelAvatar?: Partial<CharacterBuild> }).pixelAvatar
+            const pixelAvatar =
+              rawPixelAvatar && typeof rawPixelAvatar === 'object' ? rawPixelAvatar : null
             return (
               <Card key={sheet.id}>
                 <CardHeader>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase text-muted-foreground">
-                      {SHEET_KIND_LABELS[sheet.kind]}
-                    </span>
-                    {!isOwner && (
-                      <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                        {sheet.sharedByName ? `Compartilhada por ${sheet.sharedByName}` : 'Compartilhada'}
-                      </span>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold uppercase text-muted-foreground">
+                          {SHEET_KIND_LABELS[sheet.kind]}
+                        </span>
+                        {!isOwner && (
+                          <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                            {sheet.sharedByName ? `Compartilhada por ${sheet.sharedByName}` : 'Compartilhada'}
+                          </span>
+                        )}
+                      </div>
+                      <CardTitle className="mt-1 truncate">{sheet.name}</CardTitle>
+                    </div>
+                    {pixelAvatar && (
+                      <PixelAvatarCanvas
+                        build={pixelAvatar}
+                        className="size-12 shrink-0 rounded-xl border border-border/60 bg-slate-950/30"
+                      />
                     )}
                   </div>
-                  <CardTitle>{sheet.name}</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
                   <p className="text-sm text-muted-foreground">{summary(sheet) || 'Sem detalhes'}</p>

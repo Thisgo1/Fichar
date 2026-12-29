@@ -119,6 +119,7 @@ export function MesaAoVivoPage() {
   const [customMonHp, setCustomMonHp] = useState<number>(20)
   const [customMonCa, setCustomMonCa] = useState<number>(13)
   const [customMonDex, setCustomMonDex] = useState<number>(12)
+  const [customMonToken, setCustomMonToken] = useState<string>('')
   const [monsterTokens, setMonsterTokens] = useState<Record<string, string>>({})
 
   useEffect(() => {
@@ -438,18 +439,30 @@ export function MesaAoVivoPage() {
                   </summary>
                   <form
                     className="mt-2 flex flex-wrap items-end gap-1.5"
-                    onSubmit={(e) => {
+                    onSubmit={async (e) => {
                       e.preventDefault()
                       if (!customMonNome.trim()) return
-                      runAction(() =>
-                        addMonstro(mesa.id, {
-                          nome: customMonNome.trim(),
+                      const nome = customMonNome.trim()
+                      const prevIds = new Set(mesa.monstros.map((m) => m.id))
+                      const chosenToken = customMonToken
+                      setAviso(null)
+                      try {
+                        const updated = await addMonstro(mesa.id, {
+                          nome,
                           hpMax: Math.max(1, customMonHp || 1),
                           ca: Math.max(1, customMonCa || 10),
                           dex: Math.max(1, customMonDex || 10),
-                        }),
-                      )
+                        })
+                        setMesa(updated)
+                        if (chosenToken) {
+                          const created = updated.monstros.find((m) => !prevIds.has(m.id))
+                          if (created) setCombatantPresetToken(created.id, chosenToken)
+                        }
+                      } catch (err) {
+                        setAviso(err instanceof Error ? err.message : 'Erro ao executar ação')
+                      }
                       setCustomMonNome('')
+                      setCustomMonToken('')
                     }}
                   >
                     <input
@@ -485,6 +498,29 @@ export function MesaAoVivoPage() {
                       value={customMonDex}
                       onChange={(e) => setCustomMonDex(Number(e.target.value))}
                     />
+                    <select
+                      aria-label="Token do novo monstro"
+                      title="Token Pixel Art"
+                      className="rounded border bg-background px-2 py-1 text-xs"
+                      value={customMonToken}
+                      onChange={(e) => setCustomMonToken(e.target.value)}
+                    >
+                      <option value="">Token: Padrão</option>
+                      {MONSTER_PIXEL_PRESETS.map((preset) => (
+                        <option key={preset.id} value={preset.id}>
+                          {preset.label}
+                        </option>
+                      ))}
+                    </select>
+                    {customMonToken && (() => {
+                      const preset = MONSTER_PIXEL_PRESETS.find((p) => p.id === customMonToken)
+                      return preset ? (
+                        <PixelAvatarCanvas
+                          build={preset.build}
+                          className="size-7 shrink-0 rounded border border-border/60 bg-slate-950/30"
+                        />
+                      ) : null
+                    })()}
                     <Button type="submit" size="sm">
                       Adicionar
                     </Button>
@@ -538,7 +574,13 @@ export function MesaAoVivoPage() {
                                 return (
                                   <PixelAvatarCanvas
                                     build={avatar}
-                                    className="size-9 shrink-0 rounded-lg border border-border/60 bg-slate-950/30"
+                                    className={`size-9 shrink-0 rounded-lg border bg-slate-950/30 transition-all ${
+                                      hpAtual === 0
+                                        ? 'border-rose-500/60 opacity-50 grayscale'
+                                        : isTurn
+                                          ? 'border-rose-500 ring-2 ring-rose-500/70'
+                                          : 'border-border/60'
+                                    }`}
                                   />
                                 )
                               }
