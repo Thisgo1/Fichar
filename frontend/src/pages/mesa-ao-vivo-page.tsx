@@ -45,11 +45,13 @@ import {
   ativarMapa,
   createMapa,
   createMapaArea,
+  createMapaObjeto,
   createMapaPing,
   createRecurso,
   cycleDeathSave,
   deleteMapa,
   deleteMapaArea,
+  deleteMapaObjeto,
   deleteMembroItem,
   deleteMembroMagia,
   deleteRecurso,
@@ -66,6 +68,7 @@ import {
   toggleMonstroPosicionado,
   updateMapa,
   updateMapaFog,
+  updateMapaObjeto,
   updateMembroItem,
   updateMembroMagia,
   updateMembroPixelAvatar,
@@ -270,6 +273,9 @@ export function MesaAoVivoPage() {
         tipo: 'MEMBRO',
         hpAtual: m.hpAtual,
         hpMax: m.hpMax,
+        hpTemp: m.hpTemp,
+        ca: m.ca,
+        condicoes: m.condicoes,
         ownerUserId: m.userId,
         pixelAvatar: m.pixelAvatar ?? DEFAULT_CHARACTER_BUILD,
       })
@@ -282,6 +288,9 @@ export function MesaAoVivoPage() {
         tipo: 'FAMILIAR',
         hpAtual: f.hpAtual,
         hpMax: f.hpMax,
+        hpTemp: f.hpTemp,
+        ca: f.ca,
+        condicoes: f.condicoes,
         ownerUserId: m.userId,
         pixelAvatar: resolveAvatar({ kind: 'COMBATENTE', combatente: f, donoNome: m.nome }),
       })
@@ -295,6 +304,9 @@ export function MesaAoVivoPage() {
       tipo: 'MONSTRO',
       hpAtual: g.hpAtual,
       hpMax: g.hpMax,
+      hpTemp: g.hpTemp,
+      ca: g.ca,
+      condicoes: g.condicoes,
       pixelAvatar: resolveAvatar({ kind: 'COMBATENTE', combatente: g }),
     })
   }
@@ -947,6 +959,38 @@ export function MesaAoVivoPage() {
             onDeleteArea={(areaId) => {
               if (!mapaAtivo) return
               void runAction(() => deleteMapaArea(mesa.id, mapaAtivo.id, areaId))
+            }}
+            onToggleEscuro={(escuroAtivo) => {
+              if (!mapaAtivo) return
+              void runAction(() => updateMapa(mesa.id, mapaAtivo.id, { escuroAtivo }))
+            }}
+            onCreateObjeto={(input) => {
+              if (!mapaAtivo) return
+              void runAction(() => createMapaObjeto(mesa.id, mapaAtivo.id, input))
+            }}
+            onUpdateObjeto={(objetoId, input) => {
+              if (!mapaAtivo) return
+              void runAction(() => updateMapaObjeto(mesa.id, mapaAtivo.id, objetoId, input))
+            }}
+            onDeleteObjeto={(objetoId) => {
+              if (!mapaAtivo) return
+              void runAction(() => deleteMapaObjeto(mesa.id, mapaAtivo.id, objetoId))
+            }}
+            onQuickHp={(entityKey, tipo, valor) => {
+              const [alvoTipo, alvoId] = entityKey.split(':') as ['MEMBRO' | 'COMBATENTE', string]
+              void runAction(() =>
+                aplicarDanoCura(mesa.id, {
+                  alvoTipo,
+                  alvoId,
+                  tipo,
+                  valor,
+                  ator: 'Mestre',
+                }),
+              )
+            }}
+            onToggleCondicao={(entityKey, condicao) => {
+              const [alvoTipo, alvoId] = entityKey.split(':') as ['MEMBRO' | 'COMBATENTE', string]
+              void runAction(() => toggleCondicao(mesa.id, { alvoTipo, alvoId, condicao }))
             }}
           />
         </div>

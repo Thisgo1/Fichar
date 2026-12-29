@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "MesaMapa" ADD COLUMN "escuroAtivo" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "MesaMapa" ADD COLUMN "objetos" TEXT NOT NULL DEFAULT '[]';
