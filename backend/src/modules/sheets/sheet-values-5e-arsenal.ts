@@ -28,6 +28,8 @@ export const dnd5eEstatBlockSchema = z.object({
 export const dnd5eItemSchema = z.object({
   itemType: z.string().optional(),
   rarity: z.string().optional(),
+  damage: z.string().optional(),
+  illustration: z.string().optional(),
   attunement: z.boolean().optional(),
   quantity: z.number().int().min(0).optional(),
   value: z.number().int().min(0).optional(),
@@ -41,6 +43,8 @@ const COMPONENTES = ['V', 'S', 'M'] as const;
 export const dnd5eMagiaSchema = z.object({
   level: z.number().int().min(0).max(9),
   school: z.string().min(1),
+  damage: z.string().optional(),
+  illustration: z.string().optional(),
   castingTime: z.string().optional(),
   rangeArea: z.string().optional(),
   duration: z.string().optional(),

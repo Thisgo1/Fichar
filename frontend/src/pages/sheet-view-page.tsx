@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Share2 } from 'lucide-react'
+import { ItemMagiaCard } from '@/components/item-magia-card'
+import { ITENS_PRESETS, MAGIAS_PRESETS } from '@/data/compendio-5e'
+import { MAGIAS_DETALHES } from '@/data/compendio-5e-detalhes'
 import { getSheet, listTemplates } from '../lib/sheets-api'
 import { ApiError } from '../lib/api'
 import { SHEET_KIND_LABELS, type SheetDto, type SheetTemplateDto } from '../sheets/types'
@@ -96,6 +99,114 @@ export function SheetViewPage() {
           </Link>
         </div>
       </div>
+
+      {(sheet.kind === 'ITEM' || sheet.kind === 'MAGIA') && (
+        <div className="mx-auto w-full max-w-sm">
+          <ItemMagiaCard
+            kind={sheet.kind}
+            name={sheet.name}
+            damage={typeof sheet.values.damage === 'string' ? sheet.values.damage : null}
+            illustration={typeof sheet.values.illustration === 'string' ? sheet.values.illustration : null}
+            level={sheet.kind === 'MAGIA' && typeof sheet.values.level === 'number' ? sheet.values.level : null}
+            rarity={sheet.kind === 'ITEM' && typeof sheet.values.rarity === 'string' ? sheet.values.rarity : null}
+            subtitle={
+              sheet.kind === 'ITEM'
+                ? [
+                    typeof sheet.values.itemType === 'string' ? sheet.values.itemType : '',
+                    typeof sheet.values.rarity === 'string' && sheet.values.rarity !== 'Nenhum'
+                      ? sheet.values.rarity
+                      : '',
+                    typeof sheet.values.weight === 'number' && sheet.values.weight > 0
+                      ? `${sheet.values.weight} lb`
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : [
+                    typeof sheet.values.level === 'number'
+                      ? sheet.values.level === 0
+                        ? 'Truque'
+                        : `${sheet.values.level}º Círculo`
+                      : '',
+                    typeof sheet.values.school === 'string' ? sheet.values.school : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+            }
+            description={
+              sheet.kind === 'ITEM'
+                ? [sheet.values.properties, sheet.values.notes]
+                    .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+                    .join(' — ')
+                : typeof sheet.values.description === 'string'
+                  ? sheet.values.description
+                  : undefined
+            }
+          />
+        </div>
+      )}
+
+      {sheet.kind === 'PERSONAGEM' &&
+        typeof sheet.values.equipment === 'string' &&
+        sheet.values.equipment.trim().length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h3 className="text-base font-bold">Cards de Equipamento</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {sheet.values.equipment
+                .split(/[,\n]+/)
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .map((itemName, idx) => {
+                  const preset = ITENS_PRESETS.find((p) => p.nome.toLowerCase() === itemName.toLowerCase())
+                  return (
+                    <ItemMagiaCard
+                      key={`${itemName}-${idx}`}
+                      compact
+                      kind="ITEM"
+                      name={itemName}
+                      rarity={preset?.raridade ?? null}
+                      subtitle={preset ? [preset.tipo, preset.raridade].filter(Boolean).join(' · ') : 'Item'}
+                      description={preset?.detalhes ?? 'Equipamento do personagem.'}
+                    />
+                  )
+                })}
+            </div>
+          </section>
+        )}
+
+      {sheet.kind === 'PERSONAGEM' &&
+        typeof sheet.values.spells === 'string' &&
+        sheet.values.spells.trim().length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h3 className="text-base font-bold">Cards de Magias</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {sheet.values.spells
+                .split(/[,\n]+/)
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .map((spellName, idx) => {
+                  const preset = MAGIAS_PRESETS.find((m) => m.nome.toLowerCase() === spellName.toLowerCase())
+                  const det = MAGIAS_DETALHES[preset?.nome ?? spellName]
+                  return (
+                    <ItemMagiaCard
+                      key={`${spellName}-${idx}`}
+                      compact
+                      kind="MAGIA"
+                      name={spellName}
+                      level={preset?.nivel ?? null}
+                      damage={det?.danoOuCura ?? null}
+                      subtitle={
+                        preset
+                          ? `${preset.nivel === 0 ? 'Truque' : `${preset.nivel}º Círculo`} · ${preset.escola}`
+                          : 'Magia'
+                      }
+                      description={det?.descricao ?? 'Magia anotada no grimório do personagem.'}
+                    />
+                  )
+                })}
+            </div>
+          </section>
+        )}
 
       {template ? (
         template.fields.sections.map((section) => (

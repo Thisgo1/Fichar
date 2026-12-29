@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Backpack, BookOpen, Dices, Footprints, Heart, Info, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
+import { ItemMagiaCard } from '@/components/item-magia-card'
 import { ITENS_PRESETS, MAGIAS_PRESETS, SUBCLASSES_2024 } from '@/data/compendio-5e'
+import { MAGIAS_DETALHES } from '@/data/compendio-5e-detalhes'
+import { RPG_ILLUSTRATIONS, RPG_ILLUSTRATION_KEYS } from '@/data/rpg-card-illustrations'
 import { RACAS_5E_LISTA, RACAS_DETALHES, SUBCLASSES_DETALHES } from '@/data/subclasses-5e-detalhes'
 import {
   ANTECEDENTES_2024_DETALHES,
@@ -1043,6 +1046,44 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
         </CardContent>
       </Card>
 
+      {(template.kind === 'ITEM' || template.kind === 'MAGIA') && (
+        <div className="mx-auto w-full max-w-sm">
+          <ItemMagiaCard
+            kind={template.kind}
+            name={name.trim() || (template.kind === 'ITEM' ? 'Nome do item' : 'Nome da magia')}
+            damage={values.damage || undefined}
+            illustration={values.illustration || undefined}
+            level={template.kind === 'MAGIA' && values.level !== '' && values.level !== undefined ? Number(values.level) : undefined}
+            rarity={template.kind === 'ITEM' ? values.rarity || undefined : undefined}
+            subtitle={
+              template.kind === 'ITEM'
+                ? [
+                    values.itemType,
+                    values.rarity && values.rarity !== 'Nenhum' ? values.rarity : '',
+                    values.weight ? `${values.weight} lb` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || 'Pré-visualização do Card'
+                : [
+                    values.level !== '' && values.level !== undefined
+                      ? Number(values.level) === 0
+                        ? 'Truque'
+                        : `${values.level}º Círculo`
+                      : '',
+                    values.school,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || 'Pré-visualização do Card'
+            }
+            description={
+              template.kind === 'ITEM'
+                ? [values.properties, values.notes].filter(Boolean).join(' — ')
+                : values.description
+            }
+          />
+        </div>
+      )}
+
       {/* Grid de Ficha 2 colunas no desktop */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {template.fields.sections.map((section) => {
@@ -1603,42 +1644,51 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                             Nenhuma magia adicionada. Escolha do compêndio ou digite abaixo.
                           </p>
                         ) : (
-                          <ul className="divide-y rounded-xl border bg-background/50">
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                             {spellList.map((spellName, idx) => {
                               const meta = MAGIC_SCHOOL_MAP.get(spellName.toLowerCase())
+                              const det = MAGIAS_DETALHES[spellName]
                               return (
-                                <li
+                                <ItemMagiaCard
                                   key={`${spellName}-${idx}`}
-                                  className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm"
-                                >
-                                  <span className="flex flex-wrap items-center gap-2">
-                                    <span className="text-xs font-semibold tabular-nums text-muted-foreground">
-                                      {idx + 1}.
-                                    </span>
-                                    <span>{spellName}</span>
-                                    {meta && (
-                                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
-                                        {meta.nivel === 0 ? 'Truque' : `${meta.nivel}º`} · {meta.escola}
-                                      </span>
-                                    )}
-                                  </span>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="ghost"
-                                    aria-label={`Remover magia ${spellName}`}
-                                    className="h-7 px-2 text-destructive"
-                                    onClick={() => {
-                                      const next = spellList.filter((_, i) => i !== idx)
-                                      setField('spells', serializeEquipmentList(next))
-                                    }}
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </Button>
-                                </li>
+                                  compact
+                                  kind="MAGIA"
+                                  name={spellName}
+                                  level={meta?.nivel ?? null}
+                                  damage={det?.danoOuCura ?? null}
+                                  subtitle={
+                                    meta
+                                      ? `${meta.nivel === 0 ? 'Truque' : `${meta.nivel}º Círculo`} · ${meta.escola}`
+                                      : 'Magia'
+                                  }
+                                  description={
+                                    det?.descricao ??
+                                    (meta
+                                      ? [meta.tempo && `Tempo: ${meta.tempo}`, meta.alcance && `Alcance: ${meta.alcance}`]
+                                          .filter(Boolean)
+                                          .join(' · ')
+                                      : 'Magia anotada no grimório.')
+                                  }
+                                  footer={
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="ghost"
+                                      aria-label={`Remover magia ${spellName}`}
+                                      className="ml-auto h-7 px-2 text-xs text-destructive"
+                                      onClick={() => {
+                                        const next = spellList.filter((_, i) => i !== idx)
+                                        setField('spells', serializeEquipmentList(next))
+                                      }}
+                                    >
+                                      <Trash2 className="mr-1 h-3.5 w-3.5" />
+                                      Remover
+                                    </Button>
+                                  }
+                                />
                               )
                             })}
-                          </ul>
+                          </div>
                         )}
 
                         <div className="flex items-center gap-1.5">
@@ -1788,34 +1838,44 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                             Nenhum equipamento listado. Adicione pelo compêndio ou digite abaixo.
                           </p>
                         ) : (
-                          <ul className="divide-y rounded-xl border bg-background/50">
-                            {items.map((item, idx) => (
-                              <li
-                                key={`${item}-${idx}`}
-                                className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm"
-                              >
-                                <span className="flex items-center gap-2">
-                                  <span className="text-xs font-semibold tabular-nums text-muted-foreground">
-                                    {idx + 1}.
-                                  </span>
-                                  <span>{item}</span>
-                                </span>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="ghost"
-                                  aria-label={`Remover equipamento ${item}`}
-                                  className="h-7 px-2 text-destructive"
-                                  onClick={() => {
-                                    const next = items.filter((_, i) => i !== idx)
-                                    setField('equipment', serializeEquipmentList(next))
-                                  }}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
-                              </li>
-                            ))}
-                          </ul>
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            {items.map((item, idx) => {
+                              const preset = ITENS_PRESETS.find(
+                                (p) => p.nome.toLowerCase() === item.toLowerCase(),
+                              )
+                              return (
+                                <ItemMagiaCard
+                                  key={`${item}-${idx}`}
+                                  compact
+                                  kind="ITEM"
+                                  name={item}
+                                  rarity={preset?.raridade ?? null}
+                                  subtitle={
+                                    preset
+                                      ? [preset.tipo, preset.raridade].filter(Boolean).join(' · ')
+                                      : 'Equipamento'
+                                  }
+                                  description={preset?.detalhes ?? 'Item equipado na mochila do personagem.'}
+                                  footer={
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="ghost"
+                                      aria-label={`Remover equipamento ${item}`}
+                                      className="ml-auto h-7 px-2 text-xs text-destructive"
+                                      onClick={() => {
+                                        const next = items.filter((_, i) => i !== idx)
+                                        setField('equipment', serializeEquipmentList(next))
+                                      }}
+                                    >
+                                      <Trash2 className="mr-1 h-3.5 w-3.5" />
+                                      Remover
+                                    </Button>
+                                  }
+                                />
+                              )
+                            })}
+                          </div>
                         )}
 
                         <div className="flex items-center gap-1.5">
@@ -1844,6 +1904,53 @@ export function SheetForm({ template, initialName = '', initialValues = {}, onSu
                             <Plus className="mr-1 h-3.5 w-3.5" />
                             Adicionar
                           </Button>
+                        </div>
+                      </div>
+                    )
+                  }
+
+                  if (field.key === 'illustration') {
+                    const selectedKey = values.illustration ?? ''
+                    return (
+                      <div key={field.key} className="flex flex-col gap-2 sm:col-span-2">
+                        <Label htmlFor="field-illustration" className="text-xs font-medium text-muted-foreground">
+                          {field.label}
+                        </Label>
+                        <select
+                          id="field-illustration"
+                          className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                          value={selectedKey}
+                          onChange={(e) => setField('illustration', e.target.value)}
+                        >
+                          <option value="">Automática (pelo nome/tipo)</option>
+                          {RPG_ILLUSTRATION_KEYS.map((k) => (
+                            <option key={k} value={k}>
+                              {RPG_ILLUSTRATIONS[k].label}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-10">
+                          {RPG_ILLUSTRATION_KEYS.map((k) => {
+                            const item = RPG_ILLUSTRATIONS[k]
+                            const active = selectedKey === k
+                            return (
+                              <button
+                                key={k}
+                                type="button"
+                                onClick={() => setField('illustration', active ? '' : k)}
+                                aria-pressed={active}
+                                aria-label={`Ilustração ${item.label}`}
+                                className={`flex flex-col items-center justify-center gap-1 rounded-xl border p-1.5 text-[10px] transition-colors ${
+                                  active
+                                    ? 'border-primary bg-primary/15 font-semibold text-primary'
+                                    : 'border-border/60 bg-background/60 text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                                }`}
+                              >
+                                <span className={item.accentClass}>{item.render('h-7 w-7')}</span>
+                                <span className="max-w-full truncate">{item.label}</span>
+                              </button>
+                            )
+                          })}
                         </div>
                       </div>
                     )

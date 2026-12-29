@@ -17,11 +17,22 @@ import {
   formatModifier,
   getNdMeta,
 } from '@/data/compendio-5e-detalhes'
+import { getItemDetalhes } from '@/data/compendio-itens-detalhes'
+import { RPG_ILLUSTRATIONS, getRarityBadgeClass, inferRpgIllustration } from '@/data/rpg-card-illustrations'
+import type { ClasseDetalhes } from '@/data/classes-5e-detalhes'
+import { SUBCLASSES_DETALHES, type RacaDetalhes, type SubclasseDetalhes } from '@/data/subclasses-5e-detalhes'
 import type {
   CocArmaPreset,
   CocOcupacaoPreset,
   CocPericiaPreset,
 } from '@/data/compendio-coc7e'
+
+export interface HabilidadeCompendioItem {
+  nome: string
+  origem: string
+  nivel?: number
+  descricao: string
+}
 
 export type CompendioSelectedItem =
   | { kind: 'monstro'; data: MonstroPreset }
@@ -30,6 +41,10 @@ export type CompendioSelectedItem =
   | { kind: 'recurso'; data: RecursoPreset }
   | { kind: 'ataque'; data: AtaquePreset }
   | { kind: 'condicao'; data: string }
+  | { kind: 'raca'; data: RacaDetalhes }
+  | { kind: 'classe'; data: ClasseDetalhes }
+  | { kind: 'subclasse'; data: SubclasseDetalhes }
+  | { kind: 'habilidade'; data: HabilidadeCompendioItem }
   | { kind: 'coc-ocupacao'; data: CocOcupacaoPreset }
   | { kind: 'coc-arma'; data: CocArmaPreset }
   | { kind: 'coc-pericia'; data: CocPericiaPreset }
@@ -37,16 +52,18 @@ export type CompendioSelectedItem =
 function DetailBadge({
   children,
   variant = 'secondary',
+  className = '',
 }: {
   children: React.ReactNode
   variant?: 'secondary' | 'outline'
+  className?: string
 }) {
   const base =
     variant === 'outline'
       ? 'border border-border bg-background/70 text-foreground'
       : 'bg-secondary text-secondary-foreground'
   return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${base}`}>
+    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${base} ${className}`}>
       {children}
     </span>
   )
@@ -95,10 +112,14 @@ function buildPlainTextSummary(item: CompendioSelectedItem): string {
     }
     case 'item': {
       const it = item.data
+      const det = getItemDetalhes(it)
       return [
         `${it.nome} (${it.tipo}${it.raridade ? ` · ${it.raridade}` : ''})`,
-        it.sintonizacao ? 'Requer sintonização' : '',
-        it.detalhes ?? '',
+        det.sintonizacaoDetalhe ?? '',
+        det.danoOuCura ? `Dano/Efeito: ${det.danoOuCura}` : '',
+        det.cargas ? `Cargas: ${det.cargas}` : '',
+        det.propriedades ? `Propriedades: ${det.propriedades}` : '',
+        det.descricao,
       ]
         .filter(Boolean)
         .join('\n')
@@ -127,6 +148,30 @@ function buildPlainTextSummary(item: CompendioSelectedItem): string {
     case 'coc-pericia': {
       const s = item.data
       return `${s.nome} — Base ${s.baseLabel} (Bom ${Math.floor(s.base / 2)}% / Extremo ${Math.floor(s.base / 5)}%)`
+    }
+    case 'raca': {
+      const r = item.data
+      return `${r.nome} (${r.tamanho} · Desl. ${r.deslocamento})\n${r.resumo}\nTraços: ${r.tracos.join(', ')}`
+    }
+    case 'classe': {
+      const c = item.data
+      return [
+        `${c.nome} (Dado de Vida ${c.dadoVida} · ${c.atributoPrincipal})`,
+        c.resumo,
+        ...c.habilidades.map((h) => `Nível ${h.nivel} — ${h.nome}: ${h.descricao}`),
+      ].join('\n')
+    }
+    case 'subclasse': {
+      const s = item.data
+      return [
+        `${s.nome} (${s.classe} · Nível ${s.nivelDesbloqueio} · ${s.papel})`,
+        s.resumo,
+        ...s.habilidades.map((h) => `Nível ${h.nivel} — ${h.nome}: ${h.descricao}`),
+      ].join('\n')
+    }
+    case 'habilidade': {
+      const h = item.data
+      return `${h.nome} (${h.origem}${h.nivel ? ` · Nível ${h.nivel}` : ''})\n${h.descricao}`
     }
   }
 }
@@ -245,6 +290,27 @@ export function CompendioDetailDialog({
                   {item.data.pericia} · Era: {item.data.era}
                 </p>
               )}
+              {item.kind === 'raca' && (
+                <p className="text-xs text-muted-foreground">
+                  Raça · {item.data.tamanho} · Deslocamento {item.data.deslocamento}
+                </p>
+              )}
+              {item.kind === 'classe' && (
+                <p className="text-xs text-muted-foreground">
+                  Classe · Dado de Vida {item.data.dadoVida} · {item.data.atributoPrincipal}
+                </p>
+              )}
+              {item.kind === 'subclasse' && (
+                <p className="text-xs text-muted-foreground">
+                  Subclasse de {item.data.classe} · Nível {item.data.nivelDesbloqueio}+ · {item.data.papel}
+                </p>
+              )}
+              {item.kind === 'habilidade' && (
+                <p className="text-xs text-muted-foreground">
+                  {item.data.origem}
+                  {item.data.nivel ? ` · Nível ${item.data.nivel}` : ''}
+                </p>
+              )}
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
@@ -282,6 +348,10 @@ export function CompendioDetailDialog({
             {item.kind === 'recurso' && <RecursoDetailBody resource={item.data} />}
             {item.kind === 'ataque' && <AtaqueDetailBody attack={item.data} />}
             {item.kind === 'condicao' && <CondicaoDetailBody name={item.data} />}
+            {item.kind === 'raca' && <RacaDetailBody race={item.data} />}
+            {item.kind === 'classe' && <ClasseDetailBody cls={item.data} />}
+            {item.kind === 'subclasse' && <SubclasseDetailBody sub={item.data} />}
+            {item.kind === 'habilidade' && <HabilidadeDetailBody ability={item.data} />}
             {item.kind === 'coc-ocupacao' && <CocOcupacaoDetailBody occupation={item.data} />}
             {item.kind === 'coc-arma' && <CocArmaDetailBody weapon={item.data} />}
             {item.kind === 'coc-pericia' && <CocPericiaDetailBody skill={item.data} />}
@@ -496,18 +566,79 @@ function MagiaDetailBody({ spell }: { spell: MagiaPreset }) {
 }
 
 function ItemDetailBody({ item }: { item: ItemPreset }) {
+  const det = getItemDetalhes(item)
+  const artKey = inferRpgIllustration({
+    name: item.nome,
+    kind: 'ITEM',
+    typeOrSchool: item.tipo,
+    description: det.descricao,
+  })
+  const art = RPG_ILLUSTRATIONS[artKey]
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-1.5">
-        <DetailBadge>{item.tipo}</DetailBadge>
-        {item.raridade && <DetailBadge variant="outline">{item.raridade}</DetailBadge>}
-        {item.sintonizacao && <DetailBadge variant="outline">Requer Sintonização</DetailBadge>}
-        <DetailBadge variant="outline">Qtd. padrão: {item.quantidade}</DetailBadge>
-        {item.fonte && <DetailBadge variant="outline">{item.fonte}</DetailBadge>}
+      <div className="flex items-center gap-4 rounded-xl border border-border bg-muted/20 p-3">
+        <div
+          className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-gradient-to-b ${art.glowClass} ${art.accentClass}`}
+        >
+          {art.render('h-11 w-11')}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <DetailBadge>{item.tipo}</DetailBadge>
+          {item.raridade && item.raridade !== 'Nenhum' && (
+            <DetailBadge variant="outline" className={getRarityBadgeClass(item.raridade)}>
+              {item.raridade}
+            </DetailBadge>
+          )}
+          {(item.sintonizacao || det.sintonizacaoDetalhe) && (
+            <DetailBadge variant="outline">{det.sintonizacaoDetalhe ?? 'Requer Sintonização'}</DetailBadge>
+          )}
+          <DetailBadge variant="outline">Qtd. padrão: {item.quantidade}</DetailBadge>
+          {item.fonte && <DetailBadge variant="outline">{item.fonte}</DetailBadge>}
+        </div>
       </div>
-      <div className="rounded-lg border border-border bg-muted/30 p-3.5 text-xs leading-relaxed">
-        {item.detalhes || 'Item padrão do compêndio.'}
-      </div>
+
+      {(det.danoOuCura || det.propriedades || det.cargas || det.peso || det.valor) && (
+        <dl className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs sm:grid-cols-2">
+          {det.danoOuCura && (
+            <div>
+              <dt className="font-semibold text-muted-foreground">Dano / Cura</dt>
+              <dd className="font-semibold">{det.danoOuCura}</dd>
+            </div>
+          )}
+          {det.propriedades && (
+            <div>
+              <dt className="font-semibold text-muted-foreground">Propriedades</dt>
+              <dd>{det.propriedades}</dd>
+            </div>
+          )}
+          {det.cargas && (
+            <div>
+              <dt className="font-semibold text-muted-foreground">Cargas / Usos</dt>
+              <dd>{det.cargas}</dd>
+            </div>
+          )}
+          {det.valor && (
+            <div>
+              <dt className="font-semibold text-muted-foreground">Valor Estimado</dt>
+              <dd>{det.valor}</dd>
+            </div>
+          )}
+          {det.peso && (
+            <div>
+              <dt className="font-semibold text-muted-foreground">Peso</dt>
+              <dd>{det.peso}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+
+      <section className="space-y-1.5">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-primary">Descrição</h2>
+        <p className="rounded-lg border border-border bg-muted/30 p-3.5 text-xs leading-relaxed">
+          {det.descricao}
+        </p>
+      </section>
     </div>
   )
 }
@@ -659,6 +790,144 @@ function CocPericiaDetailBody({ skill }: { skill: CocPericiaPreset }) {
         {skill.moderna && <DetailBadge variant="outline">Era Moderna</DetailBadge>}
         {!skill.incomum && !skill.moderna && <DetailBadge variant="outline">Perícia Padrão (1920s / Moderna)</DetailBadge>}
       </div>
+    </div>
+  )
+}
+
+function RacaDetailBody({ race }: { race: RacaDetalhes }) {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-lg border border-border bg-muted/40 p-2.5">
+          <div className="text-[11px] font-medium uppercase text-muted-foreground">Tamanho</div>
+          <div className="text-sm font-bold">{race.tamanho}</div>
+        </div>
+        <div className="rounded-lg border border-border bg-muted/40 p-2.5">
+          <div className="text-[11px] font-medium uppercase text-muted-foreground">Deslocamento</div>
+          <div className="text-sm font-bold">{race.deslocamento}</div>
+        </div>
+      </div>
+
+      <p className="rounded-lg border border-border bg-muted/30 p-3.5 text-xs leading-relaxed">
+        {race.resumo}
+      </p>
+
+      <section className="space-y-2">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-primary">Traços &amp; Habilidades Raciais</h2>
+        <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed">
+          {race.tracos.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}
+
+function ClasseDetailBody({ cls }: { cls: ClasseDetalhes }) {
+  const subclasses = Object.values(SUBCLASSES_DETALHES).filter((s) => s.classe === cls.nome)
+
+  return (
+    <div className="space-y-4">
+      <dl className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs sm:grid-cols-2">
+        <div>
+          <dt className="font-semibold text-muted-foreground">Dado de Vida</dt>
+          <dd className="font-semibold">{cls.dadoVida}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-muted-foreground">Atributo Principal</dt>
+          <dd>{cls.atributoPrincipal}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-muted-foreground">Salvaguardas</dt>
+          <dd>{cls.salvaguardas}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-muted-foreground">Armaduras</dt>
+          <dd>{cls.armaduras}</dd>
+        </div>
+        <div className="sm:col-span-2">
+          <dt className="font-semibold text-muted-foreground">Armas</dt>
+          <dd>{cls.armas}</dd>
+        </div>
+      </dl>
+
+      <p className="text-xs leading-relaxed">{cls.resumo}</p>
+
+      <section className="space-y-2 border-t border-border pt-3">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-primary">Habilidades de Classe</h2>
+        <div className="space-y-2">
+          {cls.habilidades.map((h) => (
+            <div key={h.nome} className="rounded-lg border border-border bg-muted/20 p-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold">{h.nome}</span>
+                <DetailBadge variant="outline">Nível {h.nivel}</DetailBadge>
+              </div>
+              <p className="mt-1 text-muted-foreground">{h.descricao}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {subclasses.length > 0 && (
+        <section className="space-y-2 border-t border-border pt-3">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-primary">
+            Subclasses ({subclasses.length})
+          </h2>
+          <div className="flex flex-wrap gap-1.5">
+            {subclasses.map((s) => (
+              <DetailBadge key={s.nome} variant="outline">
+                {s.nome}
+              </DetailBadge>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function SubclasseDetailBody({ sub }: { sub: SubclasseDetalhes }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-1.5">
+        <DetailBadge>{sub.classe}</DetailBadge>
+        <DetailBadge variant="outline">Desbloqueio: Nível {sub.nivelDesbloqueio}</DetailBadge>
+        <DetailBadge variant="outline">{sub.papel}</DetailBadge>
+      </div>
+
+      <p className="rounded-lg border border-border bg-muted/30 p-3.5 text-xs leading-relaxed">
+        {sub.resumo}
+      </p>
+
+      <section className="space-y-2 border-t border-border pt-3">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-primary">Habilidades da Subclasse</h2>
+        <div className="space-y-2">
+          {sub.habilidades.map((h) => (
+            <div key={h.nome} className="rounded-lg border border-border bg-muted/20 p-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold">{h.nome}</span>
+                <DetailBadge variant="outline">Nível {h.nivel}</DetailBadge>
+              </div>
+              <p className="mt-1 text-muted-foreground">{h.descricao}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function HabilidadeDetailBody({ ability }: { ability: HabilidadeCompendioItem }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-1.5">
+        <DetailBadge>{ability.origem}</DetailBadge>
+        {ability.nivel && <DetailBadge variant="outline">Nível {ability.nivel}</DetailBadge>}
+      </div>
+      <p className="rounded-lg border border-border bg-muted/30 p-3.5 text-xs leading-relaxed">
+        {ability.descricao}
+      </p>
     </div>
   )
 }

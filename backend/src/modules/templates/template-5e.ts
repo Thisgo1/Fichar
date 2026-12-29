@@ -213,6 +213,29 @@ export const dnd5eEstatBlockSections: TemplateSection[] = [
   },
 ];
 
+export const ilustracoesCard = [
+  'machado',
+  'espada',
+  'adaga',
+  'arco',
+  'martelo',
+  'lanca',
+  'pistola',
+  'escudo',
+  'armadura',
+  'pocao',
+  'pergaminho',
+  'anel',
+  'varinha',
+  'mochila',
+  'fogo',
+  'raio',
+  'gelo',
+  'cura',
+  'necromancia',
+  'arcano',
+] as const;
+
 export const dnd5eItemSections: TemplateSection[] = [
   {
     key: 'details',
@@ -243,6 +266,8 @@ export const dnd5eItemSections: TemplateSection[] = [
         type: 'select',
         options: ['Nenhum', 'Comum', 'Incomum', 'Raro', 'Muito Raro', 'Lendário', 'Artefato'],
       },
+      { key: 'damage', label: 'Dano / Efeito (ex.: 1d8)', type: 'text' },
+      { key: 'illustration', label: 'Ilustração do Card', type: 'select', options: [...ilustracoesCard] },
       { key: 'attunement', label: 'Requer Sintonização', type: 'checkbox' },
       { key: 'quantity', label: 'Quantidade', type: 'number', min: 0 },
       { key: 'value', label: 'Valor (PO)', type: 'number', min: 0 },
@@ -278,6 +303,8 @@ export const dnd5eMagiaSections: TemplateSection[] = [
     fields: [
       { key: 'level', label: 'Nível', type: 'number', required: true, min: 0, max: 9 },
       { key: 'school', label: 'Escola', type: 'select', options: escolas, required: true },
+      { key: 'damage', label: 'Dano / Cura (ex.: 8d6)', type: 'text' },
+      { key: 'illustration', label: 'Ilustração do Card', type: 'select', options: [...ilustracoesCard] },
       { key: 'castingTime', label: 'Tempo de Lançamento', type: 'text' },
       { key: 'rangeArea', label: 'Alcance/Área', type: 'text' },
       { key: 'duration', label: 'Duração', type: 'text' },

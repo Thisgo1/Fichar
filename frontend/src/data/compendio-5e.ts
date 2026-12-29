@@ -3306,7 +3306,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Muito Raro",
     "sintonizacao": true,
-    "detalhes": "Anel, muito raro (requer sintonização ao ar livre durante",
+    "detalhes": "Anel, muito raro (requer sintonização ao ar livre durante a noite)",
     "fonte": "DMG 5e"
   },
   {
@@ -3513,7 +3513,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Raro",
     "sintonizacao": false,
-    "detalhes": "Armadura (leve, média ou pesada), rara (requer",
+    "detalhes": "Armadura (leve, média ou pesada), rara (requer sintonização)",
     "fonte": "DMG 5e"
   },
   {
@@ -3540,7 +3540,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Raro",
     "sintonizacao": false,
-    "detalhes": "Armadura (leve, média ou pesada), rara (requer",
+    "detalhes": "Armadura (leve, média ou pesada), rara (requer sintonização)",
     "fonte": "DMG 5e"
   },
   {
@@ -3567,7 +3567,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Muito Raro",
     "sintonizacao": false,
-    "detalhes": "Arma (martelo de guerra), muito rara (requer",
+    "detalhes": "Arma (martelo de guerra), muito rara (requer sintonização)",
     "fonte": "DMG 5e"
   },
   {
@@ -3630,7 +3630,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Lendário",
     "sintonizacao": true,
-    "detalhes": "Bastão, lendário (requer sintonização com um clérigo,",
+    "detalhes": "Bastão, lendário (requer sintonização com um clérigo, druida ou paladino)",
     "fonte": "DMG 5e"
   },
   {
@@ -3675,7 +3675,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Incomum",
     "sintonizacao": true,
-    "detalhes": "Cajado, incomum (requer sintonização com um bruxo,",
+    "detalhes": "Cajado, incomum (requer sintonização com um bruxo, druida ou feiticeiro)",
     "fonte": "DMG 5e"
   },
   {
@@ -3684,7 +3684,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Incomum",
     "sintonizacao": true,
-    "detalhes": "Cajado, incomum (requer sintonização com um bruxo,",
+    "detalhes": "Cajado, incomum (requer sintonização com um bruxo, druida ou feiticeiro)",
     "fonte": "DMG 5e"
   },
   {
@@ -3711,7 +3711,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Raro",
     "sintonizacao": true,
-    "detalhes": "Cajado, raro (requer sintonização bardo, clérigo ou",
+    "detalhes": "Cajado, raro (requer sintonização com um bardo, clérigo ou druida)",
     "fonte": "DMG 5e"
   },
   {
@@ -3720,7 +3720,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Raro",
     "sintonizacao": true,
-    "detalhes": "Cajado, raro (requer sintonização com um bruxo, clérigo",
+    "detalhes": "Cajado, raro (requer sintonização com um bruxo, clérigo, druida ou mago)",
     "fonte": "DMG 5e"
   },
   {
@@ -3729,7 +3729,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Raro",
     "sintonizacao": true,
-    "detalhes": "Cajado, raro (requer sintonização com um bardo, bruxo,",
+    "detalhes": "Cajado, raro (requer sintonização com um bardo, bruxo, druida, feiticeiro ou mago)",
     "fonte": "DMG 5e"
   },
   {
@@ -3738,7 +3738,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Raro",
     "sintonizacao": true,
-    "detalhes": "Cajado, raro (requer sintonização com um bardo, bruxo,",
+    "detalhes": "Cajado, raro (requer sintonização com um bardo, bruxo, druida, feiticeiro ou mago)",
     "fonte": "DMG 5e"
   },
   {
@@ -3756,7 +3756,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Lendário",
     "sintonizacao": true,
-    "detalhes": "Cajado, lendário (requer sintonização com um bruxo,",
+    "detalhes": "Cajado, lendário (requer sintonização com um bruxo, feiticeiro ou mago)",
     "fonte": "DMG 5e"
   },
   {
@@ -3765,7 +3765,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Muito Raro",
     "sintonizacao": true,
-    "detalhes": "Cajado, muito raro (requer sintonização bruxo, druida,",
+    "detalhes": "Cajado, muito raro (requer sintonização com um bruxo, druida, feiticeiro ou mago)",
     "fonte": "DMG 5e"
   },
   {
@@ -3774,7 +3774,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Muito Raro",
     "sintonizacao": true,
-    "detalhes": "Cajado, muito raro (requer sintonização bruxo, druida,",
+    "detalhes": "Cajado, muito raro (requer sintonização com um bruxo, druida, feiticeiro ou mago)",
     "fonte": "DMG 5e"
   },
   {
@@ -3783,7 +3783,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Muito Raro",
     "sintonizacao": true,
-    "detalhes": "Cajado, muito raro (requer sintonização com um bruxo,",
+    "detalhes": "Cajado, muito raro (requer sintonização com um bruxo, feiticeiro ou mago)",
     "fonte": "DMG 5e"
   },
   {
@@ -3891,7 +3891,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Lendário",
     "sintonizacao": true,
-    "detalhes": "Arma (martelo de guerra), lendário (requer sintonização",
+    "detalhes": "Arma (martelo de guerra), lendário (requer sintonização)",
     "fonte": "DMG 5e"
   },
   {
@@ -3927,7 +3927,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Lendário",
     "sintonizacao": true,
-    "detalhes": "Arma (espada longa), lendária (requer sintonização com",
+    "detalhes": "Arma (espada longa), lendária (requer sintonização com uma criatura boa)",
     "fonte": "DMG 5e"
   },
   {
@@ -3999,7 +3999,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Lendário",
     "sintonizacao": true,
-    "detalhes": "Arma (espada longa), lendária (requer sintonização com",
+    "detalhes": "Arma (espada longa), lendária (requer sintonização com uma criatura boa)",
     "fonte": "DMG 5e"
   },
   {
@@ -4134,7 +4134,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Lendário",
     "sintonizacao": true,
-    "detalhes": "Arma (espada grande), lendária (requer sintonização com",
+    "detalhes": "Arma (espada grande), lendária (requer sintonização com um conjurador)",
     "fonte": "DMG 5e"
   },
   {
@@ -4143,7 +4143,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Lendário",
     "sintonizacao": true,
-    "detalhes": "Arma (tridente), lendário (requer sintonização com uma",
+    "detalhes": "Arma (tridente), lendário (requer sintonização com uma criatura de tendência não-boa)",
     "fonte": "DMG 5e"
   },
   {
@@ -4395,7 +4395,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Muito Raro",
     "sintonizacao": true,
-    "detalhes": "Varinha, muito rara (requer sintonização com um",
+    "detalhes": "Varinha, muito rara (requer sintonização com um conjurador)",
     "fonte": "DMG 5e"
   },
   {
@@ -4449,7 +4449,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Incomum",
     "sintonizacao": true,
-    "detalhes": "Varinha, incomum (requer sintonização com um",
+    "detalhes": "Varinha, incomum (requer sintonização com um conjurador)",
     "fonte": "DMG 5e"
   },
   {
@@ -4467,7 +4467,7 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "quantidade": 1,
     "raridade": "Lendário",
     "sintonizacao": true,
-    "detalhes": "Arma (qualquer espada), lendária (requer sintonização",
+    "detalhes": "Arma (qualquer espada), lendária (requer sintonização com um paladino)",
     "fonte": "DMG 5e"
   },
   {
@@ -4496,6 +4496,186 @@ export const ITENS_PRESETS: ItemPreset[] = [
     "sintonizacao": false,
     "detalhes": "Poção, muito rara",
     "fonte": "DMG 5e"
+  },
+  {
+    "nome": "Poção de Cura Superior",
+    "tipo": "Poção",
+    "quantidade": 1,
+    "raridade": "Raro",
+    "sintonizacao": false,
+    "detalhes": "Restaura 8d4+8 Pontos de Vida (Ação Bônus)",
+    "fonte": "PHB 2024"
+  },
+  {
+    "nome": "Poção de Cura Suprema",
+    "tipo": "Poção",
+    "quantidade": 1,
+    "raridade": "Muito Raro",
+    "sintonizacao": false,
+    "detalhes": "Restaura 10d4+20 Pontos de Vida (Ação Bônus)",
+    "fonte": "PHB 2024"
+  },
+  {
+    "nome": "Bolsa de Carga",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Incomum",
+    "sintonizacao": false,
+    "detalhes": "Espaço extradimensional que comporta até 225 kg (peso fixo 7,5 kg)",
+    "fonte": "DMG 5e"
+  },
+  {
+    "nome": "Botas Élficas",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Incomum",
+    "sintonizacao": false,
+    "detalhes": "Passos silenciosos e Vantagem em testes de Furtividade",
+    "fonte": "DMG 5e"
+  },
+  {
+    "nome": "Manto Élfico",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Incomum",
+    "sintonizacao": true,
+    "detalhes": "Camuflagem mágica: Vantagem em Furtividade e Desvantagem em Percepção para vê-lo",
+    "fonte": "DMG 5e"
+  },
+  {
+    "nome": "Manoplas de Força do Ogro",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Incomum",
+    "sintonizacao": true,
+    "detalhes": "Define seu valor de Força para 19 enquanto equipadas",
+    "fonte": "DMG 5e"
+  },
+  {
+    "nome": "Pérola do Poder",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Incomum",
+    "sintonizacao": true,
+    "detalhes": "Recupera 1 espaço de magia gasto de até 3º círculo (1/dia)",
+    "fonte": "DMG 5e"
+  },
+  {
+    "nome": "Espada Flamejante",
+    "tipo": "Arma",
+    "quantidade": 1,
+    "raridade": "Raro",
+    "sintonizacao": true,
+    "detalhes": "Lâmina em chamas que causa +2d6 Ígneo adicional e ilumina 12m",
+    "fonte": "DMG 5e"
+  },
+  {
+    "nome": "Machado de Guerra +1",
+    "tipo": "Arma",
+    "quantidade": 1,
+    "raridade": "Incomum",
+    "sintonizacao": false,
+    "detalhes": "1d8+1 Cortante (1d10+1 Versátil) · +1 em ataques e dano",
+    "fonte": "DMG 5e"
+  },
+  {
+    "nome": "Espada Vorpal",
+    "tipo": "Arma",
+    "quantidade": 1,
+    "raridade": "Lendário",
+    "sintonizacao": true,
+    "detalhes": "+3 em ataques e dano · Decapita em 20 natural (+6d8 Cortante se imune)",
+    "fonte": "DMG 5e"
+  },
+  {
+    "nome": "Varinha de Bola de Fogo",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Raro",
+    "sintonizacao": true,
+    "detalhes": "7 cargas · Conjura Bola de Fogo (8d6 Ígneo, CD 15 DES)",
+    "fonte": "DMG 5e"
+  },
+  {
+    "nome": "Pergaminho de Revivificar",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Raro",
+    "sintonizacao": false,
+    "detalhes": "Restaura a vida de uma criatura morta há até 1 minuto com 1 PV",
+    "fonte": "PHB 2024"
+  },
+  {
+    "nome": "Kit de Alquimista",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Comum",
+    "sintonizacao": false,
+    "detalhes": "Ferramentas para identificar substâncias e fabricar poções e ácidos",
+    "fonte": "PHB 2024"
+  },
+  {
+    "nome": "Foco Arcano (Orbe)",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Comum",
+    "sintonizacao": false,
+    "detalhes": "Substitui componentes materiais sem custo de magias arcanas",
+    "fonte": "PHB 2024"
+  },
+  {
+    "nome": "Símbolo Sagrado",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Comum",
+    "sintonizacao": false,
+    "detalhes": "Foco de conjuração para Clérigos e Paladinos",
+    "fonte": "PHB 2024"
+  },
+  {
+    "nome": "Luneta",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Comum",
+    "sintonizacao": false,
+    "detalhes": "Amplia objetos distantes em até 2x o tamanho aparente",
+    "fonte": "PHB 2024"
+  },
+  {
+    "nome": "Arpéu",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Comum",
+    "sintonizacao": false,
+    "detalhes": "Gancho de ferro para escalar muros e ancorar cordas",
+    "fonte": "PHB 2024"
+  },
+  {
+    "nome": "Pé de Cabra",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Comum",
+    "sintonizacao": false,
+    "detalhes": "Concede Vantagem em testes de Força para forçar portas e baús",
+    "fonte": "PHB 2024"
+  },
+  {
+    "nome": "Antídoto (Frasco)",
+    "tipo": "Poção",
+    "quantidade": 1,
+    "raridade": "Comum",
+    "sintonizacao": false,
+    "detalhes": "Concede Vantagem em salvaguardas contra veneno por 1 hora",
+    "fonte": "PHB 2024"
+  },
+  {
+    "nome": "Fogo Alquímico (Frasco)",
+    "tipo": "Item",
+    "quantidade": 1,
+    "raridade": "Comum",
+    "sintonizacao": false,
+    "detalhes": "Arremesso (6m) · Causa 1d4 Ígneo por turno até ser apagado (CD 10 DES)",
+    "fonte": "PHB 2024"
   }
 ]
 

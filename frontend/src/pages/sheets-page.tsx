@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Share2 } from 'lucide-react'
+import { ItemMagiaCard } from '@/components/item-magia-card'
 import { PixelAvatarCanvas } from '@/components/pixel-avatar-canvas'
 import type { CharacterBuild } from '@/data/pixel-creator-assets'
 import { deleteSheet, listSheets } from '../lib/sheets-api'
@@ -82,6 +83,96 @@ export function SheetsPage() {
           {visiveis.map((sheet) => {
             const isOwner = sheet.owner !== false
             const canEdit = isOwner || Boolean(sheet.canEdit)
+
+            const actionButtons = (
+              <div className="flex flex-wrap gap-2">
+                <Link to={`/sheets/${sheet.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                  Ver
+                </Link>
+                {canEdit && (
+                  <Link to={`/sheets/${sheet.id}/edit`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                    Editar
+                  </Link>
+                )}
+                {isOwner && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSharingSheet({ id: sheet.id, name: sheet.name })}
+                  >
+                    <Share2 className="mr-1 h-3.5 w-3.5" />
+                    Compartilhar
+                  </Button>
+                )}
+                {isOwner && (
+                  <Button variant="ghost" size="sm" onClick={() => handleDelete(sheet)}>
+                    Excluir
+                  </Button>
+                )}
+              </div>
+            )
+
+            if (sheet.kind === 'ITEM' || sheet.kind === 'MAGIA') {
+              const v = sheet.values as {
+                itemType?: string
+                rarity?: string
+                damage?: string
+                illustration?: string
+                weight?: number
+                properties?: string
+                notes?: string
+                level?: number
+                school?: string
+                description?: string
+              }
+              const subtitle =
+                sheet.kind === 'ITEM'
+                  ? [
+                      v.itemType,
+                      v.rarity && v.rarity !== 'Nenhum' ? v.rarity : '',
+                      typeof v.weight === 'number' && v.weight > 0 ? `${v.weight} lb` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : [
+                      typeof v.level === 'number' ? (v.level === 0 ? 'Truque' : `${v.level}º Círculo`) : '',
+                      v.school,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+              const desc =
+                sheet.kind === 'ITEM'
+                  ? [v.properties, v.notes].filter(Boolean).join(' — ')
+                  : v.description
+
+              return (
+                <ItemMagiaCard
+                  key={sheet.id}
+                  kind={sheet.kind}
+                  name={sheet.name}
+                  damage={v.damage ?? null}
+                  illustration={v.illustration ?? null}
+                  level={sheet.kind === 'MAGIA' ? (v.level ?? null) : null}
+                  rarity={sheet.kind === 'ITEM' ? (v.rarity ?? null) : null}
+                  subtitle={subtitle || undefined}
+                  description={desc}
+                  badges={
+                    <>
+                      <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-semibold uppercase text-secondary-foreground">
+                        {SHEET_KIND_LABELS[sheet.kind]}
+                      </span>
+                      {!isOwner && (
+                        <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                          {sheet.sharedByName ? `Compartilhada por ${sheet.sharedByName}` : 'Compartilhada'}
+                        </span>
+                      )}
+                    </>
+                  }
+                  footer={actionButtons}
+                />
+              )
+            }
+
             const rawPixelAvatar = (sheet.values as { pixelAvatar?: Partial<CharacterBuild> }).pixelAvatar
             const pixelAvatar =
               rawPixelAvatar && typeof rawPixelAvatar === 'object' ? rawPixelAvatar : null
@@ -112,31 +203,7 @@ export function SheetsPage() {
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
                   <p className="text-sm text-muted-foreground">{summary(sheet) || 'Sem detalhes'}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <Link to={`/sheets/${sheet.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                      Ver
-                    </Link>
-                    {canEdit && (
-                      <Link to={`/sheets/${sheet.id}/edit`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                        Editar
-                      </Link>
-                    )}
-                    {isOwner && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setSharingSheet({ id: sheet.id, name: sheet.name })}
-                      >
-                        <Share2 className="mr-1 h-3.5 w-3.5" />
-                        Compartilhar
-                      </Button>
-                    )}
-                    {isOwner && (
-                      <Button variant="ghost" size="sm" onClick={() => handleDelete(sheet)}>
-                        Excluir
-                      </Button>
-                    )}
-                  </div>
+                  {actionButtons}
                 </CardContent>
               </Card>
             )
