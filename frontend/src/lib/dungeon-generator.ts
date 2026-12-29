@@ -153,11 +153,27 @@ export function generateProceduralDungeonSvg(
 </svg>`.trim()
 }
 
+const PROP_SPRITES = [
+  '/pixel-creator/icons/icon_chest.png',
+  '/pixel-creator/icons/icon_coin.png',
+  '/pixel-creator/icons/icon_potion_red.png',
+  '/pixel-creator/icons/icon_skull.png',
+]
+
+function tryLoadSprite(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
+}
+
 export function svgToWebpDataUrl(svg: string, width: number, height: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const svgUri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
     const img = new Image()
-    img.onload = () => {
+    img.onload = async () => {
       const canvas = document.createElement('canvas')
       canvas.width = width
       canvas.height = height
@@ -167,6 +183,22 @@ export function svgToWebpDataUrl(svg: string, width: number, height: number): Pr
         return
       }
       ctx.drawImage(img, 0, 0, width, height)
+
+      // Decora cantos de salas com sprites CC0 em pixel art da biblioteca das cartas
+      ctx.imageSmoothingEnabled = false
+      const sprites = (await Promise.all(PROP_SPRITES.map(tryLoadSprite))).filter(
+        (s): s is HTMLImageElement => s !== null,
+      )
+      if (sprites.length > 0) {
+        const count = Math.min(4, sprites.length)
+        for (let i = 0; i < count; i++) {
+          const sp = sprites[i]
+          const px = Math.round(width * (0.18 + i * 0.21))
+          const py = Math.round(height * (i % 2 === 0 ? 0.25 : 0.7))
+          ctx.drawImage(sp, px, py, 28, 28)
+        }
+      }
+
       const webp = canvas.toDataURL('image/webp', 0.86)
       if (webp.startsWith('data:image/webp;base64,')) {
         resolve(webp)

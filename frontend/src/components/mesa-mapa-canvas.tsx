@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  AlertTriangle,
   Archive,
   CloudFog,
   DoorClosed,
@@ -25,7 +24,6 @@ import {
   Settings2,
   Shield,
   Skull,
-  Sparkles,
   Sun,
   Trash2,
   User,
@@ -346,7 +344,28 @@ function buildMonsterNumberBadges(
   return result
 }
 
+const OBJETO_PIXEL_SPRITES: Partial<Record<MapaObjetoTipo, string>> = {
+  bau: '/pixel-creator/icons/icon_chest.png',
+  armadilha: '/pixel-creator/icons/icon_skull.png',
+  tocha: '/pixel-creator/icons/icon_staff_red.png',
+  portal: '/pixel-creator/icons/icon_staff_green.png',
+}
+
 function renderObjetoIcon(obj: MapaObjetoDto) {
+  const spriteSrc = OBJETO_PIXEL_SPRITES[obj.tipo]
+  if (spriteSrc) {
+    return (
+      <img
+        src={spriteSrc}
+        alt={obj.nome}
+        className={`size-6 object-contain drop-shadow ${
+          obj.tipo === 'bau' && obj.aberto ? 'brightness-125' : ''
+        }`}
+        style={{ imageRendering: 'pixelated' }}
+      />
+    )
+  }
+
   switch (obj.tipo) {
     case 'porta':
       return obj.aberto ? (
@@ -354,16 +373,10 @@ function renderObjetoIcon(obj: MapaObjetoDto) {
       ) : (
         <DoorClosed className="size-4 text-amber-400" />
       )
-    case 'bau':
-      return <Archive className="size-4 text-yellow-400" />
-    case 'armadilha':
-      return <AlertTriangle className="size-4 text-rose-400" />
-    case 'tocha':
-      return <Flame className="size-4 text-orange-400" />
     case 'nota':
       return <FileText className="size-4 text-sky-300" />
-    case 'portal':
-      return <Sparkles className="size-4 text-violet-400" />
+    default:
+      return <Archive className="size-4 text-yellow-400" />
   }
 }
 
@@ -1456,7 +1469,12 @@ export function MesaMapaCanvas({
                     } ${!pos.visivel ? 'border-dashed' : ''}`}
                   >
                     {isMonstro ? (
-                      <Skull className="size-5 text-rose-400" />
+                      <img
+                        src="/pixel-creator/icons/icon_skull.png"
+                        alt={info.nome}
+                        className="size-7 object-contain drop-shadow"
+                        style={{ imageRendering: 'pixelated' }}
+                      />
                     ) : isFamiliar ? (
                       <PawPrint className="size-5 text-amber-400" />
                     ) : (
