@@ -378,4 +378,26 @@ describe('MesaAoVivoPage', () => {
     await user.click(screen.getByRole('button', { name: 'Lançar' }))
     await waitFor(() => expect(updateMagiaMock).toHaveBeenCalledWith('mesa-1', 'mg-1', { lancar: true }))
   })
+
+  it('renderiza token em pixel art quando membro possui pixelAvatar', async () => {
+    getMock.mockResolvedValueOnce(
+      baseMesa({
+        membros: [
+          {
+            ...baseMesa().membros[0],
+            pixelAvatar: {
+              species: 'species_elf',
+              hair: 'hair_long',
+              armor: 'armor_mage',
+              expression: 'eyes_smile',
+            },
+          },
+        ],
+      }),
+    )
+
+    const { container } = renderPage()
+    await screen.findByText('Mina de Phandelver — Ao Vivo')
+    expect(container.querySelectorAll('canvas').length).toBeGreaterThanOrEqual(1)
+  })
 })

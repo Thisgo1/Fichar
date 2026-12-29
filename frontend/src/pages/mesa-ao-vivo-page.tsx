@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { PixelAvatarCanvas } from '../components/pixel-avatar-canvas'
 import {
   ArrowLeft,
   Backpack,
@@ -494,9 +495,14 @@ export function MesaAoVivoPage() {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1.5 font-semibold">
+                          <span className="inline-flex items-center gap-2 font-semibold">
                             {isTurn && <Play className="size-3 fill-rose-500 text-rose-500" />}
-                            {isMonstro ? (
+                            {ref.kind === 'MEMBRO' && ref.membro.pixelAvatar ? (
+                              <PixelAvatarCanvas
+                                build={ref.membro.pixelAvatar}
+                                className="size-9 shrink-0 rounded-lg border border-border/60 bg-slate-950/30"
+                              />
+                            ) : isMonstro ? (
                               <Skull className="size-3.5 text-rose-500" />
                             ) : isFamiliar ? (
                               <PawPrint className="size-3.5 text-amber-500" />
@@ -653,8 +659,15 @@ export function MesaAoVivoPage() {
             <Card>
               <CardHeader className="pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                    <Crosshair className="size-4 text-sky-500" />
+                  <CardTitle className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                    {selected.kind === 'MEMBRO' && selected.membro.pixelAvatar ? (
+                      <PixelAvatarCanvas
+                        build={selected.membro.pixelAvatar}
+                        className="size-9 shrink-0 rounded-lg border border-border/60 bg-slate-950/30"
+                      />
+                    ) : (
+                      <Crosshair className="size-4 text-sky-500" />
+                    )}
                     Inspetor · {selected.kind === 'MEMBRO' ? selected.membro.nome : selected.combatente.nome}
                   </CardTitle>
                   {selected.kind === 'MEMBRO' && (
