@@ -649,7 +649,7 @@ export function MesaMapaCanvas({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-nowrap items-center gap-1 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 [&>*]:shrink-0">
           <Button
             type="button"
             size="sm"
@@ -907,7 +907,7 @@ export function MesaMapaCanvas({
       <div
         ref={viewportRef}
         data-testid="mapa-viewport"
-        className={`relative flex h-[540px] w-full select-none items-center justify-center overflow-hidden bg-slate-950/90 ${
+        className={`relative flex h-[56dvh] min-h-[340px] w-full touch-none select-none items-center justify-center overflow-hidden bg-slate-950/90 xl:h-[560px] ${
           tool === 'regua' ||
           tool === 'ping' ||
           tool === 'area' ||

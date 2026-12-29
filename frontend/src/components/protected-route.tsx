@@ -14,7 +14,7 @@ export function ProtectedRoute() {
   }
 
   return (
-    <div className="min-h-screen text-foreground">
+    <div className="min-h-screen pb-20 text-foreground sm:pb-0">
       <AppHeader />
       <Outlet />
     </div>
