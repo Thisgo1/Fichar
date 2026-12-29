@@ -307,6 +307,45 @@ function getCondicaoStyle(condicao: string): { bg: string; ring: string; abbr: s
   )
 }
 
+const MONSTER_NUMBER_COLORS = [
+  'bg-rose-500 text-white',
+  'bg-amber-400 text-slate-950',
+  'bg-sky-400 text-slate-950',
+  'bg-emerald-400 text-slate-950',
+  'bg-violet-400 text-slate-950',
+  'bg-orange-400 text-slate-950',
+]
+
+function buildMonsterNumberBadges(
+  posicoes: MapaPosicaoDto[],
+  catalogo: Map<string, MapaPecaInfo>,
+): Map<string, { num: number; colorClass: string }> {
+  const result = new Map<string, { num: number; colorClass: string }>()
+  const groups = new Map<string, Array<{ combatenteId: string; explicitNum: number | null }>>()
+
+  for (const pos of posicoes) {
+    const info = catalogo.get(pos.combatenteId)
+    if (!info || info.tipo !== 'MONSTRO') continue
+    const match = /^(.*?)\s*#(\d+)$/.exec(info.nome.trim())
+    const baseName = (match ? match[1] : info.nome).trim().toLowerCase()
+    const explicitNum = match ? Number(match[2]) : null
+    const list = groups.get(baseName) ?? []
+    list.push({ combatenteId: pos.combatenteId, explicitNum })
+    groups.set(baseName, list)
+  }
+
+  for (const list of groups.values()) {
+    if (list.length <= 1 && list[0]?.explicitNum === null) continue
+    list.forEach((entry, idx) => {
+      const num = entry.explicitNum ?? idx + 1
+      const colorClass = MONSTER_NUMBER_COLORS[(num - 1) % MONSTER_NUMBER_COLORS.length]
+      result.set(entry.combatenteId, { num, colorClass })
+    })
+  }
+
+  return result
+}
+
 function renderObjetoIcon(obj: MapaObjetoDto) {
   switch (obj.tipo) {
     case 'porta':
@@ -415,6 +454,42 @@ export function MesaMapaCanvas({
     }
   }, [pingTimestamp])
 
+  const hasActiveMapa = Boolean(mapa)
+  useEffect(() => {
+    if (!hasActiveMapa) return
+    function handleKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+
+      const key = e.key.toLowerCase()
+      if (key === 'm' || key === 'escape') {
+        setTool('mover')
+        setRulerDrag(null)
+        setAreaDrag(null)
+        setSelectedObjetoId(null)
+      } else if (key === 'r') {
+        setTool('regua')
+      } else if (key === 'p' && onPing) {
+        setTool('ping')
+      } else if (key === 'a' && onCreateArea) {
+        setTool('area')
+      } else if (key === 'o' && isMestre && onCreateObjeto) {
+        setTool('objeto')
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [hasActiveMapa, isMestre, onPing, onCreateArea, onCreateObjeto])
+
   const mapaId = mapa?.id ?? null
   const hasCustomImage = Boolean(mapa?.hasCustomImage)
   const mapaUpdatedAt = mapa?.updatedAt ?? ''
@@ -509,6 +584,11 @@ export function MesaMapaCanvas({
   const boardWidth = mapa.larguraCols * CELL_PX
   const boardHeight = mapa.alturaRows * CELL_PX
 
+  const monsterBadges = buildMonsterNumberBadges(mapa.posicoes, pecasCatalogo)
+  const imgScalePct = Math.round((mapa.imagemEscala ?? 1) * 100)
+  const imgOffX = mapa.imagemOffsetX ?? 0
+  const imgOffY = mapa.imagemOffsetY ?? 0
+
   const selectedPecaPos = (() => {
     if (!selectedEntityKey) return null
     for (const pos of mapa.posicoes) {
@@ -579,7 +659,7 @@ export function MesaMapaCanvas({
               setTool('mover')
               setRulerDrag(null)
             }}
-            title="Modo Mover & Navegar"
+            title="Modo Mover & Navegar (M)"
           >
             <Hand className="size-3" />
             Mover
@@ -590,7 +670,7 @@ export function MesaMapaCanvas({
             variant={tool === 'regua' ? 'default' : 'outline'}
             className="h-7 px-2 text-xs"
             onClick={() => setTool('regua')}
-            title="Medir distância no grid"
+            title="Medir distância no grid (R)"
           >
             <Ruler className="size-3" />
             Régua
@@ -602,7 +682,7 @@ export function MesaMapaCanvas({
               variant={tool === 'ping' ? 'default' : 'outline'}
               className="h-7 px-2 text-xs"
               onClick={() => setTool('ping')}
-              title="Sinalizar ponto no mapa para toda a mesa"
+              title="Sinalizar ponto no mapa para toda a mesa (P)"
             >
               <Radio className="size-3" />
               Ping
@@ -616,7 +696,7 @@ export function MesaMapaCanvas({
                 variant={tool === 'area' ? 'default' : 'outline'}
                 className="h-7 px-2 text-xs"
                 onClick={() => setTool('area')}
-                title="Desenhar área de magia no mapa"
+                title="Desenhar área de magia no mapa (A)"
               >
                 <Flame className="size-3" />
                 Área
@@ -1114,8 +1194,9 @@ export function MesaMapaCanvas({
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             transformOrigin: 'center center',
             backgroundImage: backgroundUrl ? `url("${backgroundUrl}")` : undefined,
-            backgroundSize: '100% 100%',
-            backgroundPosition: 'center',
+            backgroundSize: `${imgScalePct}% ${imgScalePct}%`,
+            backgroundPosition: `calc(50% + ${imgOffX}px) calc(50% + ${imgOffY}px)`,
+            backgroundRepeat: 'no-repeat',
             backgroundColor: '#1e293b',
           }}
         >
@@ -1442,6 +1523,19 @@ export function MesaMapaCanvas({
                     +{info.hpTemp}
                   </span>
                 )}
+
+                {(() => {
+                  const badge = monsterBadges.get(pos.combatenteId)
+                  if (!badge) return null
+                  return (
+                    <span
+                      data-testid={`mapa-peca-num-${pos.combatenteId}`}
+                      className={`pointer-events-none absolute right-0 bottom-2 z-30 rounded-full px-1 text-[9px] font-extrabold shadow ring-1 ring-black/70 ${badge.colorClass}`}
+                    >
+                      #{badge.num}
+                    </span>
+                  )
+                })()}
 
                 {/* Barra de PV compacta */}
                 <div className="pointer-events-none absolute right-1 bottom-0.5 left-1 h-1.5 overflow-hidden rounded-full bg-slate-950/85 ring-1 ring-black/50">

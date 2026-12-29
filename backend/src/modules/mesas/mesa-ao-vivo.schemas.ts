@@ -121,6 +121,9 @@ export const patchMapaSchema = z.object({
   gridVisivel: z.boolean().optional(),
   gridOpacidade: z.number().min(0).max(1).optional(),
   escuroAtivo: z.boolean().optional(),
+  imagemOffsetX: z.number().int().min(-1000).max(1000).optional(),
+  imagemOffsetY: z.number().int().min(-1000).max(1000).optional(),
+  imagemEscala: z.number().min(0.5).max(2.5).optional(),
 });
 
 export const uploadMapaImagemSchema = z.object({

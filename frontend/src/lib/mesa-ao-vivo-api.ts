@@ -253,6 +253,9 @@ export function updateMapa(
     gridVisivel?: boolean
     gridOpacidade?: number
     escuroAtivo?: boolean
+    imagemOffsetX?: number
+    imagemOffsetY?: number
+    imagemEscala?: number
   },
 ): Promise<MesaAoVivoDto> {
   return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}`, {
