@@ -408,6 +408,10 @@ export function MesaMapaCanvas({
 }: MesaMapaCanvasProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const boardRef = useRef<HTMLDivElement | null>(null)
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map())
+  const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null)
+  const wasPinchingRef = useRef<boolean>(false)
+  const tapPendingRef = useRef<{ pointerId: number; x: number; y: number } | null>(null)
 
   const [zoom, setZoom] = useState<number>(0.85)
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
@@ -849,20 +853,23 @@ export function MesaMapaCanvas({
             </div>
           )}
 
-          <div className="mx-0.5 flex items-center rounded-md border bg-background/70">
+          <div
+            className="mx-0.5 flex items-center rounded-md border bg-background/70"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               aria-label="Diminuir zoom"
-              className="px-1.5 py-1 text-xs hover:bg-muted"
-              onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.15).toFixed(2))))}
+              className="min-h-8 min-w-8 px-2 py-1 text-xs hover:bg-muted sm:min-h-0 sm:min-w-0 sm:px-1.5"
+              onClick={() => setZoom((z) => Math.max(0.25, Number((z - 0.15).toFixed(2))))}
             >
-              <Minus className="size-3" />
+              <Minus className="mx-auto size-3" />
             </button>
             <button
               type="button"
               aria-label="Resetar câmera"
               title="Centralizar câmera"
-              className="px-1.5 py-0.5 text-[11px] font-medium tabular-nums hover:bg-muted"
+              className="min-h-8 px-2 py-0.5 text-[11px] font-medium tabular-nums hover:bg-muted sm:min-h-0 sm:px-1.5"
               onClick={handleResetView}
             >
               {Math.round(zoom * 100)}%
@@ -870,10 +877,10 @@ export function MesaMapaCanvas({
             <button
               type="button"
               aria-label="Aumentar zoom"
-              className="px-1.5 py-1 text-xs hover:bg-muted"
+              className="min-h-8 min-w-8 px-2 py-1 text-xs hover:bg-muted sm:min-h-0 sm:min-w-0 sm:px-1.5"
               onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.15).toFixed(2))))}
             >
-              <Plus className="size-3" />
+              <Plus className="mx-auto size-3" />
             </button>
           </div>
 
@@ -936,21 +943,30 @@ export function MesaMapaCanvas({
           if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
             e.preventDefault()
             const delta = e.deltaY < 0 ? 0.1 : -0.1
-            setZoom((z) => Math.max(0.4, Math.min(2.2, Number((z + delta).toFixed(2)))))
+            setZoom((z) => Math.max(0.25, Math.min(2.2, Number((z + delta).toFixed(2)))))
           }
         }}
         onPointerDown={(e) => {
-          if (selectedObjetoId) setSelectedObjetoId(null)
-
-          if (tool === 'objeto' && isMestre && onCreateObjeto) {
-            const cell = pointerToCell(e.clientX, e.clientY, 1)
-            if (cell) onCreateObjeto({ tipo: objetoTipo, col: cell.col, row: cell.row })
+          activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          if (activePointersRef.current.size >= 2) {
+            const pts = Array.from(activePointersRef.current.values())
+            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
+            pinchStartRef.current = { dist: Math.max(1, dist), zoom }
+            wasPinchingRef.current = true
+            tapPendingRef.current = null
+            setPanning(null)
+            setDraggingPeca(null)
+            setRulerDrag(null)
+            setAreaDrag(null)
+            setFogBrushCells(null)
             return
           }
 
-          if (tool === 'ping' && onPing) {
-            const cell = pointerToCell(e.clientX, e.clientY, 1)
-            if (cell) onPing(cell.col, cell.row)
+          wasPinchingRef.current = false
+          if (selectedObjetoId) setSelectedObjetoId(null)
+
+          if ((tool === 'objeto' && isMestre && onCreateObjeto) || (tool === 'ping' && onPing)) {
+            tapPendingRef.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY }
             return
           }
 
@@ -1002,6 +1018,21 @@ export function MesaMapaCanvas({
           })
         }}
         onPointerMove={(e) => {
+          if (activePointersRef.current.has(e.pointerId)) {
+            activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          }
+          if (activePointersRef.current.size >= 2 && pinchStartRef.current) {
+            const pts = Array.from(activePointersRef.current.values())
+            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
+            const ratio = dist / pinchStartRef.current.dist
+            const nextZoom = Math.max(
+              0.25,
+              Math.min(2.2, Number((pinchStartRef.current.zoom * ratio).toFixed(2))),
+            )
+            setZoom(nextZoom)
+            return
+          }
+
           if (draggingPeca) {
             const cell = pointerToCell(e.clientX, e.clientY, draggingPeca.tamanho)
             if (cell && (cell.col !== draggingPeca.hoverCol || cell.row !== draggingPeca.hoverRow)) {
@@ -1046,7 +1077,34 @@ export function MesaMapaCanvas({
             })
           }
         }}
-        onPointerUp={() => {
+        onPointerUp={(e) => {
+          activePointersRef.current.delete(e.pointerId)
+          if (activePointersRef.current.size < 2) {
+            pinchStartRef.current = null
+          }
+          if (wasPinchingRef.current) {
+            if (activePointersRef.current.size === 0) {
+              wasPinchingRef.current = false
+            }
+            return
+          }
+
+          if (tapPendingRef.current && tapPendingRef.current.pointerId === e.pointerId) {
+            const start = tapPendingRef.current
+            tapPendingRef.current = null
+            if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 10) {
+              const cell = pointerToCell(e.clientX, e.clientY, 1)
+              if (cell) {
+                if (tool === 'objeto' && isMestre && onCreateObjeto) {
+                  onCreateObjeto({ tipo: objetoTipo, col: cell.col, row: cell.row })
+                } else if (tool === 'ping' && onPing) {
+                  onPing(cell.col, cell.row)
+                }
+              }
+            }
+            return
+          }
+
           if (draggingPeca) {
             const finalDrag = draggingPeca
             setDraggingPeca(null)
@@ -1084,7 +1142,26 @@ export function MesaMapaCanvas({
             setPanning(null)
           }
         }}
-        onPointerLeave={() => {
+        onPointerCancel={(e) => {
+          activePointersRef.current.delete(e.pointerId)
+          if (activePointersRef.current.size < 2) {
+            pinchStartRef.current = null
+          }
+          if (activePointersRef.current.size === 0) {
+            wasPinchingRef.current = false
+          }
+          tapPendingRef.current = null
+          setPanning(null)
+          setDraggingPeca(null)
+          setRulerDrag(null)
+          setAreaDrag(null)
+          setFogBrushCells(null)
+        }}
+        onPointerLeave={(e) => {
+          activePointersRef.current.delete(e.pointerId)
+          if (activePointersRef.current.size < 2) {
+            pinchStartRef.current = null
+          }
           if (panning) setPanning(null)
         }}
       >
