@@ -316,6 +316,61 @@ export function updateMembroPixelAvatar(
   })
 }
 
+export function updateMapaFog(
+  mesaId: string,
+  mapaId: string,
+  input: {
+    ativo?: boolean
+    modo?: 'revelar' | 'ocultar' | 'cobrir_tudo' | 'revelar_tudo'
+    celulas?: Array<{ col: number; row: number }>
+  },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/fog`, {
+    method: 'PATCH',
+    body: input,
+  })
+}
+
+export function createMapaPing(
+  mesaId: string,
+  mapaId: string,
+  input: { col: number; row: number; cor?: string },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/ping`, {
+    method: 'POST',
+    body: input,
+  })
+}
+
+export function createMapaArea(
+  mesaId: string,
+  mapaId: string,
+  input: {
+    tipo: 'circulo' | 'cone' | 'linha' | 'cubo'
+    origemCol: number
+    origemRow: number
+    alvoCol: number
+    alvoRow: number
+    cor?: string
+    label?: string
+  },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/areas`, {
+    method: 'POST',
+    body: input,
+  })
+}
+
+export function deleteMapaArea(
+  mesaId: string,
+  mapaId: string,
+  areaId: string,
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/areas/${areaId}`, {
+    method: 'DELETE',
+  })
+}
+
 const mapImageCache = new Map<string, Promise<string>>()
 
 export function fetchMapaCustomImageUrl(

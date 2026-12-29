@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  CloudFog,
+  Eraser,
   EyeOff,
+  Flame,
   Grid3X3,
   Hand,
   LocateFixed,
   Map as MapIcon,
   Minus,
+  Paintbrush,
   PawPrint,
   Plus,
+  Radio,
   Ruler,
   Settings2,
   Skull,
+  Trash2,
   User,
 } from 'lucide-react'
 import { PixelAvatarCanvas } from './pixel-avatar-canvas'
@@ -18,7 +24,12 @@ import { Button } from './ui/button'
 import { DEFAULT_CHARACTER_BUILD, type CharacterBuild } from '@/data/pixel-creator-assets'
 import { findMapaPreset, MAPAS_PRESETS } from '@/data/mapas-presets'
 import { fetchMapaCustomImageUrl } from '@/lib/mesa-ao-vivo-api'
-import type { MapaPosicaoDto, MesaMapaDetalheDto, MesaMapaResumoDto } from '@/mesas/types'
+import type {
+  MapaAreaDto,
+  MapaPosicaoDto,
+  MesaMapaDetalheDto,
+  MesaMapaResumoDto,
+} from '@/mesas/types'
 
 export interface MapaPecaInfo {
   combatenteId: string
@@ -46,6 +57,20 @@ interface MesaMapaCanvasProps {
   onToggleGrid?: (visivel: boolean) => void
   onOpenManager?: () => void
   onQuickCreateDefaultMapa?: () => void
+  onUpdateFog?: (input: {
+    ativo?: boolean
+    modo?: 'revelar' | 'ocultar' | 'cobrir_tudo' | 'revelar_tudo'
+    celulas?: Array<{ col: number; row: number }>
+  }) => void
+  onPing?: (col: number, row: number) => void
+  onCreateArea?: (input: {
+    tipo: 'circulo' | 'cone' | 'linha' | 'cubo'
+    origemCol: number
+    origemRow: number
+    alvoCol: number
+    alvoRow: number
+  }) => void
+  onDeleteArea?: (areaId: string) => void
 }
 
 const CELL_PX = 48
@@ -65,6 +90,160 @@ function saudeTexto(hp: number, hpMax: number): string {
   return 'Crítico'
 }
 
+type AreaShape = 'circulo' | 'cone' | 'linha' | 'cubo'
+
+function cellCenterPx(col: number, row: number): { x: number; y: number } {
+  return { x: col * CELL_PX + CELL_PX / 2, y: row * CELL_PX + CELL_PX / 2 }
+}
+
+function isCellInArea(
+  col: number,
+  row: number,
+  area: Pick<MapaAreaDto, 'tipo' | 'origemCol' | 'origemRow' | 'alvoCol' | 'alvoRow'>,
+): boolean {
+  const dx = area.alvoCol - area.origemCol
+  const dy = area.alvoRow - area.origemRow
+  const radius = Math.max(1, Math.hypot(dx, dy))
+
+  if (area.tipo === 'circulo') {
+    return Math.hypot(col - area.origemCol, row - area.origemRow) <= radius + 0.35
+  }
+  if (area.tipo === 'cubo') {
+    const minC = Math.min(area.origemCol, area.alvoCol)
+    const maxC = Math.max(area.origemCol, area.alvoCol)
+    const minR = Math.min(area.origemRow, area.alvoRow)
+    const maxR = Math.max(area.origemRow, area.alvoRow)
+    return col >= minC && col <= maxC && row >= minR && row <= maxR
+  }
+  if (area.tipo === 'cone') {
+    const dist = Math.hypot(col - area.origemCol, row - area.origemRow)
+    if (dist > radius + 0.35) return false
+    if (dist === 0) return true
+    const aimAngle = Math.atan2(dy, dx)
+    const cellAngle = Math.atan2(row - area.origemRow, col - area.origemCol)
+    let diff = Math.abs(aimAngle - cellAngle)
+    if (diff > Math.PI) diff = 2 * Math.PI - diff
+    return diff <= Math.PI / 6 + 0.12 // cone ~60 graus (5e)
+  }
+  // linha: distância perpendicular ao segmento
+  const lenSq = dx * dx + dy * dy
+  if (lenSq === 0) return col === area.origemCol && row === area.origemRow
+  const t = Math.max(0, Math.min(1, ((col - area.origemCol) * dx + (row - area.origemRow) * dy) / lenSq))
+  const projC = area.origemCol + t * dx
+  const projR = area.origemRow + t * dy
+  return Math.hypot(col - projC, row - projR) <= 0.65
+}
+
+function renderAreaSvg(
+  area: Pick<MapaAreaDto, 'tipo' | 'origemCol' | 'origemRow' | 'alvoCol' | 'alvoRow' | 'cor'>,
+  key: string,
+  escalaMetros: number,
+) {
+  const o = cellCenterPx(area.origemCol, area.origemRow)
+  const a = cellCenterPx(area.alvoCol, area.alvoRow)
+  const dx = a.x - o.x
+  const dy = a.y - o.y
+  const distPx = Math.max(CELL_PX * 0.6, Math.hypot(dx, dy))
+  const distSquares = Math.max(1, Math.round(Math.hypot(area.alvoCol - area.origemCol, area.alvoRow - area.origemRow)))
+  const metersLabel = `${(distSquares * escalaMetros).toFixed(1).replace('.', ',')}m`
+
+  if (area.tipo === 'circulo') {
+    return (
+      <g key={key}>
+        <circle
+          cx={o.x}
+          cy={o.y}
+          r={distPx}
+          fill={area.cor}
+          fillOpacity={0.22}
+          stroke={area.cor}
+          strokeWidth={2.5}
+          strokeDasharray="6 4"
+        />
+        <text x={o.x} y={o.y - 6} textAnchor="middle" fill="#fff" fontSize={11} fontWeight="bold">
+          Raio {metersLabel}
+        </text>
+      </g>
+    )
+  }
+
+  if (area.tipo === 'cubo') {
+    const x = Math.min(area.origemCol, area.alvoCol) * CELL_PX
+    const y = Math.min(area.origemRow, area.alvoRow) * CELL_PX
+    const w = (Math.abs(area.alvoCol - area.origemCol) + 1) * CELL_PX
+    const h = (Math.abs(area.alvoRow - area.origemRow) + 1) * CELL_PX
+    return (
+      <g key={key}>
+        <rect
+          x={x}
+          y={y}
+          width={w}
+          height={h}
+          fill={area.cor}
+          fillOpacity={0.22}
+          stroke={area.cor}
+          strokeWidth={2.5}
+          strokeDasharray="6 4"
+        />
+        <text x={x + w / 2} y={y + 14} textAnchor="middle" fill="#fff" fontSize={11} fontWeight="bold">
+          Cubo {metersLabel}
+        </text>
+      </g>
+    )
+  }
+
+  if (area.tipo === 'cone') {
+    const angle = Math.atan2(dy, dx)
+    const spread = Math.PI / 6
+    const p1x = o.x + Math.cos(angle - spread) * distPx
+    const p1y = o.y + Math.sin(angle - spread) * distPx
+    const p2x = o.x + Math.cos(angle + spread) * distPx
+    const p2y = o.y + Math.sin(angle + spread) * distPx
+    return (
+      <g key={key}>
+        <path
+          d={`M ${o.x} ${o.y} L ${p1x} ${p1y} A ${distPx} ${distPx} 0 0 1 ${p2x} ${p2y} Z`}
+          fill={area.cor}
+          fillOpacity={0.24}
+          stroke={area.cor}
+          strokeWidth={2.5}
+        />
+        <text x={a.x} y={a.y - 8} textAnchor="middle" fill="#fff" fontSize={11} fontWeight="bold">
+          Cone {metersLabel}
+        </text>
+      </g>
+    )
+  }
+
+  // linha
+  return (
+    <g key={key}>
+      <line
+        x1={o.x}
+        y1={o.y}
+        x2={a.x}
+        y2={a.y}
+        stroke={area.cor}
+        strokeOpacity={0.35}
+        strokeWidth={CELL_PX * 0.75}
+        strokeLinecap="round"
+      />
+      <line
+        x1={o.x}
+        y1={o.y}
+        x2={a.x}
+        y2={a.y}
+        stroke={area.cor}
+        strokeWidth={2.5}
+        strokeDasharray="6 4"
+      />
+      <text x={a.x} y={a.y - 10} textAnchor="middle" fill="#fff" fontSize={11} fontWeight="bold">
+        Linha {metersLabel}
+      </text>
+    </g>
+  )
+}
+
 export function MesaMapaCanvas({
   mesaId,
   mapa,
@@ -80,13 +259,19 @@ export function MesaMapaCanvas({
   onToggleGrid,
   onOpenManager,
   onQuickCreateDefaultMapa,
+  onUpdateFog,
+  onPing,
+  onCreateArea,
+  onDeleteArea,
 }: MesaMapaCanvasProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const boardRef = useRef<HTMLDivElement | null>(null)
 
   const [zoom, setZoom] = useState<number>(0.85)
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
-  const [tool, setTool] = useState<'mover' | 'regua'>('mover')
+  const [tool, setTool] = useState<'mover' | 'regua' | 'ping' | 'area' | 'fog_revelar' | 'fog_ocultar'>('mover')
+  const [areaShape, setAreaShape] = useState<AreaShape>('circulo')
+  const [nowTs, setNowTs] = useState<number>(() => Date.now())
   const [loadedCustomBg, setLoadedCustomBg] = useState<{
     key: string
     url: string | null
@@ -115,6 +300,26 @@ export function MesaMapaCanvas({
     endCol: number
     endRow: number
   } | null>(null)
+
+  const [areaDrag, setAreaDrag] = useState<{
+    origemCol: number
+    origemRow: number
+    alvoCol: number
+    alvoRow: number
+  } | null>(null)
+
+  const [fogBrushCells, setFogBrushCells] = useState<Array<{ col: number; row: number }> | null>(null)
+
+  const pingTimestamp = mapa?.ultimoPing?.timestamp ?? null
+  useEffect(() => {
+    if (!pingTimestamp) return
+    const syncId = window.setTimeout(() => setNowTs(Date.now()), 0)
+    const hideId = window.setTimeout(() => setNowTs(Date.now()), 4600)
+    return () => {
+      window.clearTimeout(syncId)
+      window.clearTimeout(hideId)
+    }
+  }, [pingTimestamp])
 
   const mapaId = mapa?.id ?? null
   const hasCustomImage = Boolean(mapa?.hasCustomImage)
@@ -285,6 +490,122 @@ export function MesaMapaCanvas({
             <Ruler className="size-3" />
             Régua
           </Button>
+          {onPing && (
+            <Button
+              type="button"
+              size="sm"
+              variant={tool === 'ping' ? 'default' : 'outline'}
+              className="h-7 px-2 text-xs"
+              onClick={() => setTool('ping')}
+              title="Sinalizar ponto no mapa para toda a mesa"
+            >
+              <Radio className="size-3" />
+              Ping
+            </Button>
+          )}
+          {onCreateArea && (
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={tool === 'area' ? 'default' : 'outline'}
+                className="h-7 px-2 text-xs"
+                onClick={() => setTool('area')}
+                title="Desenhar área de magia no mapa"
+              >
+                <Flame className="size-3" />
+                Área
+              </Button>
+              {tool === 'area' && (
+                <select
+                  aria-label="Formato da área de magia"
+                  className="h-7 rounded border bg-background px-1.5 text-xs"
+                  value={areaShape}
+                  onChange={(e) => setAreaShape(e.target.value as AreaShape)}
+                >
+                  <option value="circulo">Círculo</option>
+                  <option value="cone">Cone</option>
+                  <option value="linha">Linha</option>
+                  <option value="cubo">Cubo</option>
+                </select>
+              )}
+              {mapa.marcadoresArea.length > 0 && onDeleteArea && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 px-1.5 text-xs text-rose-500"
+                  title="Limpar marcadores de área"
+                  aria-label="Limpar áreas"
+                  onClick={() => onDeleteArea('all')}
+                >
+                  <Trash2 className="size-3" />
+                </Button>
+              )}
+            </div>
+          )}
+
+          {isMestre && onUpdateFog && (
+            <div className="flex items-center gap-1 border-l border-border/60 pl-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={mapa.fogAtivo ? 'secondary' : 'outline'}
+                className="h-7 px-2 text-xs"
+                title={mapa.fogAtivo ? 'Desativar Névoa de Guerra' : 'Ativar Névoa de Guerra'}
+                onClick={() => onUpdateFog({ ativo: !mapa.fogAtivo })}
+              >
+                <CloudFog className="size-3.5" />
+                Névoa
+              </Button>
+              {mapa.fogAtivo && (
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={tool === 'fog_revelar' ? 'default' : 'outline'}
+                    className="h-7 px-2 text-xs"
+                    title="Pincel: arraste para revelar áreas"
+                    onClick={() => setTool('fog_revelar')}
+                  >
+                    <Eraser className="size-3" />
+                    Revelar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={tool === 'fog_ocultar' ? 'default' : 'outline'}
+                    className="h-7 px-2 text-xs"
+                    title="Pincel: arraste para cobrir com névoa"
+                    onClick={() => setTool('fog_ocultar')}
+                  >
+                    <Paintbrush className="size-3" />
+                    Cobrir
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-1.5 text-[11px]"
+                    title="Cobrir todo o mapa com névoa"
+                    onClick={() => onUpdateFog({ modo: 'cobrir_tudo' })}
+                  >
+                    Cobrir tudo
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-1.5 text-[11px]"
+                    title="Revelar todo o mapa"
+                    onClick={() => onUpdateFog({ modo: 'revelar_tudo' })}
+                  >
+                    Revelar tudo
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
 
           <div className="mx-0.5 flex items-center rounded-md border bg-background/70">
             <button
@@ -358,7 +679,11 @@ export function MesaMapaCanvas({
         ref={viewportRef}
         data-testid="mapa-viewport"
         className={`relative flex h-[540px] w-full select-none items-center justify-center overflow-hidden bg-slate-950/90 ${
-          tool === 'regua' ? 'cursor-crosshair' : panning ? 'cursor-grabbing' : 'cursor-grab'
+          tool === 'regua' || tool === 'ping' || tool === 'area' || tool === 'fog_revelar' || tool === 'fog_ocultar'
+            ? 'cursor-crosshair'
+            : panning
+              ? 'cursor-grabbing'
+              : 'cursor-grab'
         }`}
         onWheel={(e) => {
           if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
@@ -368,6 +693,31 @@ export function MesaMapaCanvas({
           }
         }}
         onPointerDown={(e) => {
+          if (tool === 'ping' && onPing) {
+            const cell = pointerToCell(e.clientX, e.clientY, 1)
+            if (cell) onPing(cell.col, cell.row)
+            return
+          }
+
+          if (tool === 'area' && onCreateArea) {
+            const cell = pointerToCell(e.clientX, e.clientY, 1)
+            if (cell) {
+              setAreaDrag({
+                origemCol: cell.col,
+                origemRow: cell.row,
+                alvoCol: cell.col,
+                alvoRow: cell.row,
+              })
+            }
+            return
+          }
+
+          if ((tool === 'fog_revelar' || tool === 'fog_ocultar') && isMestre && onUpdateFog) {
+            const cell = pointerToCell(e.clientX, e.clientY, 1)
+            if (cell) setFogBrushCells([cell])
+            return
+          }
+
           if (tool === 'regua') {
             const cell = pointerToCell(e.clientX, e.clientY, 1)
             if (cell) {
@@ -413,6 +763,20 @@ export function MesaMapaCanvas({
             }
             return
           }
+          if (areaDrag) {
+            const cell = pointerToCell(e.clientX, e.clientY, 1)
+            if (cell) {
+              setAreaDrag((prev) => (prev ? { ...prev, alvoCol: cell.col, alvoRow: cell.row } : null))
+            }
+            return
+          }
+          if (fogBrushCells) {
+            const cell = pointerToCell(e.clientX, e.clientY, 1)
+            if (cell && !fogBrushCells.some((c) => c.col === cell.col && c.row === cell.row)) {
+              setFogBrushCells((prev) => (prev ? [...prev, cell] : [cell]))
+            }
+            return
+          }
           if (rulerDrag) {
             const cell = pointerToCell(e.clientX, e.clientY, 1)
             if (cell) {
@@ -437,6 +801,25 @@ export function MesaMapaCanvas({
             ) {
               onMovePeca(finalDrag.combatenteId, finalDrag.hoverCol, finalDrag.hoverRow)
             }
+            return
+          }
+          if (areaDrag && onCreateArea) {
+            const finalArea = areaDrag
+            setAreaDrag(null)
+            onCreateArea({
+              tipo: areaShape,
+              origemCol: finalArea.origemCol,
+              origemRow: finalArea.origemRow,
+              alvoCol: finalArea.alvoCol,
+              alvoRow: finalArea.alvoRow,
+            })
+            return
+          }
+          if (fogBrushCells && onUpdateFog) {
+            const cells = fogBrushCells
+            const modo = tool === 'fog_revelar' ? 'revelar' : 'ocultar'
+            setFogBrushCells(null)
+            onUpdateFog({ modo, celulas: cells })
             return
           }
           if (rulerDrag) {
@@ -497,6 +880,32 @@ export function MesaMapaCanvas({
                 height: `${draggingPeca.tamanho * CELL_PX}px`,
               }}
             />
+          )}
+
+          {/* Marcadores de Área de Magia (salvos e preview ao vivo) */}
+          {(mapa.marcadoresArea.length > 0 || areaDrag) && (
+            <svg
+              className="pointer-events-none absolute inset-0 z-15"
+              width={boardWidth}
+              height={boardHeight}
+            >
+              {mapa.marcadoresArea.map((area) =>
+                renderAreaSvg(area, area.id, mapa.escalaMetros),
+              )}
+              {areaDrag &&
+                renderAreaSvg(
+                  {
+                    tipo: areaShape,
+                    origemCol: areaDrag.origemCol,
+                    origemRow: areaDrag.origemRow,
+                    alvoCol: areaDrag.alvoCol,
+                    alvoRow: areaDrag.alvoRow,
+                    cor: '#f97316',
+                  },
+                  'preview',
+                  mapa.escalaMetros,
+                )}
+            </svg>
           )}
 
           {/* Linha de medição da Régua */}
@@ -562,15 +971,30 @@ export function MesaMapaCanvas({
             const effectiveAvatar =
               info.pixelAvatar ?? (info.tipo === 'MEMBRO' ? DEFAULT_CHARACTER_BUILD : null)
 
+            const activeAreaPreview = areaDrag
+              ? {
+                  tipo: areaShape,
+                  origemCol: areaDrag.origemCol,
+                  origemRow: areaDrag.origemRow,
+                  alvoCol: areaDrag.alvoCol,
+                  alvoRow: areaDrag.alvoRow,
+                }
+              : null
+            const inActiveArea =
+              (activeAreaPreview && isCellInArea(pos.col, pos.row, activeAreaPreview)) ||
+              mapa.marcadoresArea.some((area) => isCellInArea(pos.col, pos.row, area))
+
             const pedestalStyle = isTurn
               ? 'border-rose-400 bg-rose-500/40 ring-2 ring-rose-400/80 shadow-[0_0_16px_rgba(244,63,94,0.9)]'
-              : isSelected
-                ? 'border-sky-300 bg-sky-400/35 ring-2 ring-sky-300/70 shadow-[0_0_12px_rgba(56,189,248,0.7)]'
-                : isMonstro
-                  ? 'border-rose-500/90 bg-rose-950/70'
-                  : isFamiliar
-                    ? 'border-amber-400/90 bg-amber-950/70'
-                    : 'border-sky-400/90 bg-sky-950/70'
+              : inActiveArea
+                ? 'border-orange-400 bg-orange-500/45 ring-2 ring-orange-400 shadow-[0_0_14px_rgba(249,115,22,0.85)]'
+                : isSelected
+                  ? 'border-sky-300 bg-sky-400/35 ring-2 ring-sky-300/70 shadow-[0_0_12px_rgba(56,189,248,0.7)]'
+                  : isMonstro
+                    ? 'border-rose-500/90 bg-rose-950/70'
+                    : isFamiliar
+                      ? 'border-amber-400/90 bg-amber-950/70'
+                      : 'border-sky-400/90 bg-sky-950/70'
 
             const hpTooltip =
               isMonstro && !isMestre
@@ -594,7 +1018,7 @@ export function MesaMapaCanvas({
                   onSelectEntity(info.entityKey)
                 }}
                 onPointerDown={(e) => {
-                  if (tool === 'regua') return
+                  if (tool !== 'mover') return
                   e.stopPropagation()
                   onSelectEntity(info.entityKey)
                   if (!movable) return
@@ -724,6 +1148,60 @@ export function MesaMapaCanvas({
               </div>
             )
           })}
+
+          {/* Camada da Névoa de Guerra (Fog of War) */}
+          {mapa.fogAtivo && mapa.fogOcultas.length > 0 && (
+            <div data-testid="mapa-fog-layer" className="pointer-events-none absolute inset-0 z-35">
+              {mapa.fogOcultas.map((cellKey) => {
+                const [colStr, rowStr] = cellKey.split(',')
+                const col = Number(colStr)
+                const row = Number(rowStr)
+                if (Number.isNaN(col) || Number.isNaN(row)) return null
+                return (
+                  <div
+                    key={cellKey}
+                    className={`absolute ${
+                      isMestre
+                        ? 'border border-slate-500/20 bg-slate-950/55'
+                        : 'bg-slate-950'
+                    }`}
+                    style={{
+                      left: `${col * CELL_PX}px`,
+                      top: `${row * CELL_PX}px`,
+                      width: `${CELL_PX}px`,
+                      height: `${CELL_PX}px`,
+                    }}
+                  />
+                )
+              })}
+            </div>
+          )}
+
+          {/* Ping Sincronizado */}
+          {mapa.ultimoPing && nowTs - mapa.ultimoPing.timestamp < 4500 && (
+            <div
+              data-testid="mapa-ping-indicator"
+              className="pointer-events-none absolute z-40 flex items-center justify-center"
+              style={{
+                left: `${mapa.ultimoPing.col * CELL_PX}px`,
+                top: `${mapa.ultimoPing.row * CELL_PX}px`,
+                width: `${CELL_PX}px`,
+                height: `${CELL_PX}px`,
+              }}
+            >
+              <span
+                className="absolute size-12 animate-ping rounded-full opacity-75"
+                style={{ backgroundColor: mapa.ultimoPing.cor }}
+              />
+              <span
+                className="relative size-4 rounded-full border-2 border-white shadow-lg"
+                style={{ backgroundColor: mapa.ultimoPing.cor }}
+              />
+              <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded bg-slate-950/90 px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap text-white shadow">
+                {mapa.ultimoPing.autorNome}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Dica de atalhos no rodapé do canvas */}
@@ -731,7 +1209,15 @@ export function MesaMapaCanvas({
           <span>
             {tool === 'regua'
               ? 'Arraste entre dois pontos para medir distância'
-              : 'Arraste sua peça para mover · Arraste o fundo para navegar · Scroll para zoom'}
+              : tool === 'ping'
+                ? 'Clique em qualquer ponto do mapa para chamar a atenção da mesa'
+                : tool === 'area'
+                  ? 'Arraste do ponto de origem até o alvo para projetar a área da magia'
+                  : tool === 'fog_revelar'
+                    ? 'Arraste sobre a névoa para revelar o mapa aos jogadores'
+                    : tool === 'fog_ocultar'
+                      ? 'Arraste sobre o mapa para cobrir com névoa'
+                      : 'Arraste sua peça para mover · Arraste o fundo para navegar · Scroll para zoom'}
           </span>
           {selectedPecaPos && tool === 'mover' && (
             <span className="rounded bg-slate-900/80 px-2 py-0.5 text-sky-300">

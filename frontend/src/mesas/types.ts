@@ -165,6 +165,27 @@ export interface MapaPosicaoDto {
   visivel: boolean
 }
 
+export interface MapaPingDto {
+  col: number
+  row: number
+  autorNome: string
+  cor: string
+  timestamp: number
+}
+
+export interface MapaAreaDto {
+  id: string
+  tipo: 'circulo' | 'cone' | 'linha' | 'cubo'
+  origemCol: number
+  origemRow: number
+  alvoCol: number
+  alvoRow: number
+  cor: string
+  label?: string
+  autorId: string
+  autorNome: string
+}
+
 export interface MesaMapaDetalheDto {
   id: string
   nome: string
@@ -176,6 +197,10 @@ export interface MesaMapaDetalheDto {
   gridVisivel: boolean
   gridOpacidade: number
   ativo: boolean
+  fogAtivo: boolean
+  fogOcultas: string[]
+  ultimoPing: MapaPingDto | null
+  marcadoresArea: MapaAreaDto[]
   updatedAt: string
   posicoes: MapaPosicaoDto[]
 }

@@ -11,6 +11,8 @@ import {
   atacarSchema,
   createItemSchema,
   createMagiaSchema,
+  createMapaAreaSchema,
+  createMapaPingSchema,
   createMapaSchema,
   createRecursoSchema,
   danoCuraSchema,
@@ -23,6 +25,7 @@ import {
   patchMonstroSchema,
   patchRecursoSchema,
   toggleCondicaoSchema,
+  updateMapaFogSchema,
   updateMembroPixelAvatarSchema,
   uploadMapaImagemSchema,
   upsertMapaPosicaoSchema,
@@ -528,6 +531,85 @@ mesaAoVivoRouter.patch(
           req.userId!,
           req.params.membroId as string,
           req.body,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.patch(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/fog',
+  authGuard,
+  validateBody(updateMapaFogSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.updateMapaFog(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+          req.body,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.post(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/ping',
+  authGuard,
+  validateBody(createMapaPingSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.createMapaPing(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+          req.body,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.post(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/areas',
+  authGuard,
+  validateBody(createMapaAreaSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.createMapaArea(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+          req.body,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.delete(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/areas/:areaId',
+  authGuard,
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.deleteMapaArea(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+          req.params.areaId as string,
         ),
       );
     } catch (err) {

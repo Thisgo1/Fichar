@@ -320,4 +320,89 @@ describe('Mapas Táticos na Mesa Ao Vivo', () => {
     const updatedLegolas = rSaveAvatar.body.membros.find((m: { id: string }) => m.id === legolas.id);
     expect(updatedLegolas.pixelAvatar).toEqual(customBuild);
   });
+
+  it('controla Névoa de Guerra com anti-spoiler, Ping sincronizado e Áreas de Magia (Fase 2)', async () => {
+    const { mestre, jog1, mesaId } = await setupMesaComDoisJogadores();
+
+    const rMapa = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/mapas`)
+      .set('Authorization', mestre.header)
+      .send({ nome: 'Masmorra Escura', presetId: 'preset_dungeon', larguraCols: 10, alturaRows: 10 });
+    const mapaId = rMapa.body.mapaAtivo.id as string;
+
+    const rMon = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/monstros`)
+      .set('Authorization', mestre.header)
+      .send({ nome: 'Mímico', hpMax: 58, ca: 12, dex: 12 });
+    const monstroId = rMon.body.monstros[0].id as string;
+
+    await request(app)
+      .put(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/posicoes/${monstroId}`)
+      .set('Authorization', mestre.header)
+      .send({ col: 8, row: 8, tamanho: 1, visivel: true });
+
+    // Jogador não pode mexer na névoa
+    const rForbFog = await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/fog`)
+      .set('Authorization', jog1.header)
+      .send({ modo: 'cobrir_tudo' });
+    expect(rForbFog.status).toBe(403);
+
+    // Mestre cobre tudo com Névoa de Guerra -> Jogador não vê o Mímico em (8,8)
+    const rCover = await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/fog`)
+      .set('Authorization', mestre.header)
+      .send({ modo: 'cobrir_tudo' });
+    expect(rCover.status).toBe(200);
+    expect(rCover.body.mapaAtivo.fogAtivo).toBe(true);
+    expect(rCover.body.mapaAtivo.fogOcultas).toHaveLength(100);
+
+    const rJogFog = await request(app)
+      .get(`/mesas/${mesaId}/ao-vivo`)
+      .set('Authorization', jog1.header);
+    expect(
+      rJogFog.body.mapaAtivo.posicoes.some((p: { combatenteId: string }) => p.combatenteId === monstroId),
+    ).toBe(false);
+
+    // Mestre revela a célula (8,8) -> Jogador passa a ver o Mímico
+    await request(app)
+      .patch(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/fog`)
+      .set('Authorization', mestre.header)
+      .send({ modo: 'revelar', celulas: [{ col: 8, row: 8 }] });
+
+    const rJogReveal = await request(app)
+      .get(`/mesas/${mesaId}/ao-vivo`)
+      .set('Authorization', jog1.header);
+    expect(
+      rJogReveal.body.mapaAtivo.posicoes.some((p: { combatenteId: string }) => p.combatenteId === monstroId),
+    ).toBe(true);
+
+    // Ping sincronizado por Jogador
+    const rPing = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/ping`)
+      .set('Authorization', jog1.header)
+      .send({ col: 4, row: 5 });
+    expect(rPing.status).toBe(200);
+    expect(rPing.body.mapaAtivo.ultimoPing).toMatchObject({
+      col: 4,
+      row: 5,
+      autorNome: 'Legolas',
+    });
+
+    // Área de Magia (Bola de Fogo em círculo) criada pelo Jogador
+    const rArea = await request(app)
+      .post(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/areas`)
+      .set('Authorization', jog1.header)
+      .send({ tipo: 'circulo', origemCol: 5, origemRow: 5, alvoCol: 7, alvoRow: 5, label: 'Bola de Fogo' });
+    expect(rArea.status).toBe(200);
+    expect(rArea.body.mapaAtivo.marcadoresArea).toHaveLength(1);
+    const areaId = rArea.body.mapaAtivo.marcadoresArea[0].id as string;
+
+    // Remove marcador de área
+    const rDelArea = await request(app)
+      .delete(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/areas/${areaId}`)
+      .set('Authorization', jog1.header);
+    expect(rDelArea.status).toBe(200);
+    expect(rDelArea.body.mapaAtivo.marcadoresArea).toHaveLength(0);
+  });
 });

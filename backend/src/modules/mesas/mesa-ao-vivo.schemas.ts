@@ -155,6 +155,36 @@ export const updateMembroPixelAvatarSchema = z.object({
   }),
 });
 
+export const updateMapaFogSchema = z.object({
+  ativo: z.boolean().optional(),
+  modo: z.enum(['revelar', 'ocultar', 'cobrir_tudo', 'revelar_tudo']).optional(),
+  celulas: z
+    .array(
+      z.object({
+        col: z.number().int().min(0).max(59),
+        row: z.number().int().min(0).max(59),
+      }),
+    )
+    .max(3600)
+    .optional(),
+});
+
+export const createMapaPingSchema = z.object({
+  col: z.number().int().min(0).max(59),
+  row: z.number().int().min(0).max(59),
+  cor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+});
+
+export const createMapaAreaSchema = z.object({
+  tipo: z.enum(['circulo', 'cone', 'linha', 'cubo']),
+  origemCol: z.number().int().min(0).max(59),
+  origemRow: z.number().int().min(0).max(59),
+  alvoCol: z.number().int().min(0).max(59),
+  alvoRow: z.number().int().min(0).max(59),
+  cor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  label: z.string().trim().max(40).optional(),
+});
+
 export type DanoCuraInput = z.infer<typeof danoCuraSchema>;
 export type ToggleCondicaoInput = z.infer<typeof toggleCondicaoSchema>;
 export type DeathSaveInput = z.infer<typeof deathSaveSchema>;
@@ -174,3 +204,6 @@ export type PatchMapaInput = z.infer<typeof patchMapaSchema>;
 export type UploadMapaImagemInput = z.infer<typeof uploadMapaImagemSchema>;
 export type UpsertMapaPosicaoInput = z.infer<typeof upsertMapaPosicaoSchema>;
 export type UpdateMembroPixelAvatarInput = z.infer<typeof updateMembroPixelAvatarSchema>;
+export type UpdateMapaFogInput = z.infer<typeof updateMapaFogSchema>;
+export type CreateMapaPingInput = z.infer<typeof createMapaPingSchema>;
+export type CreateMapaAreaInput = z.infer<typeof createMapaAreaSchema>;
