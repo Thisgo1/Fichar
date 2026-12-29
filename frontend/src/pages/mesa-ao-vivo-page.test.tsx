@@ -411,7 +411,7 @@ describe('MesaAoVivoPage', () => {
             tipo: 'MONSTRO',
             membroId: null,
             sheetId: null,
-            nome: 'Orc Saqueador',
+            nome: 'Goblin Batedor',
             iniciativa: 10,
             hpMax: 15,
             hpAtual: 15,
@@ -428,7 +428,7 @@ describe('MesaAoVivoPage', () => {
 
     const { container } = renderPage()
     await screen.findByText('Mina de Phandelver — Ao Vivo')
-    await user.click(screen.getByText('Orc Saqueador'))
+    await user.click(screen.getByText('Goblin Batedor'))
     const select = await screen.findByLabelText('Token Pixel Art do combatente')
     await user.selectOptions(select, 'orc_raider')
     expect(container.querySelectorAll('canvas').length).toBeGreaterThanOrEqual(1)
