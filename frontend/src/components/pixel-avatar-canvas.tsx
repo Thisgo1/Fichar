@@ -76,7 +76,7 @@ export function tintImageToCanvas(
       if (lum < 75) continue
 
       if (mode === 'skin') {
-        if (r - b >= 4 && r - b <= 28 && lum > 118) {
+        if (r - b >= 3 && r - b <= 34 && lum > 110) {
           const factor = lum / 235
           data[i] = Math.min(255, Math.round(tr * factor))
           data[i + 1] = Math.min(255, Math.round(tg * factor))
@@ -173,7 +173,7 @@ export function PixelAvatarCanvas({
         }
 
         if (weaponOpt?.hideRightArm) {
-          charCtx.clearRect(0, 74, 52, 22)
+          charCtx.clearRect(0, 78, 51, 16)
         }
 
         if (hairOpt?.src) {

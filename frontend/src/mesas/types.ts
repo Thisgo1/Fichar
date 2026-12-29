@@ -1,3 +1,5 @@
+import type { CharacterBuild } from '@/data/pixel-creator-assets'
+
 export type Papel = 'MESTRE' | 'JOGADOR'
 
 export interface FichaResumoDto {
@@ -128,6 +130,7 @@ export interface MembroAoVivoDto {
   familiares: CombatenteDto[]
   recursos?: MesaRecursoDto[]
   equipamentoTexto?: string | null
+  pixelAvatar?: Partial<CharacterBuild> | null
   itens?: ItemResumoDto[]
   magias?: MagiaResumoDto[]
   inventario?: MembroItemDto[]

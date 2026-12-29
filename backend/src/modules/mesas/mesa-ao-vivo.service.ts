@@ -106,6 +106,7 @@ export interface MembroAoVivoDto {
   familiares: CombatenteDto[];
   recursos: MesaRecursoDto[];
   equipamentoTexto: string | null;
+  pixelAvatar: Record<string, unknown> | null;
   itens: ItemResumoDto[];
   magias: MagiaResumoDto[];
   inventario: MembroItemDto[];
@@ -445,6 +446,10 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
     const dexMod = Math.floor((stats.dex - 10) / 2);
     const prof = typeof values.proficiencyBonus === 'number' ? values.proficiencyBonus : 2;
     const equipTxt = typeof values.equipment === 'string' && values.equipment.trim() ? values.equipment.trim() : null;
+    const pixelAvatar =
+      values.pixelAvatar && typeof values.pixelAvatar === 'object' && !Array.isArray(values.pixelAvatar)
+        ? (values.pixelAvatar as Record<string, unknown>)
+        : null;
 
     const userArsenal = arsenalSheets.filter((s) => s.userId === m.userId);
     const itens: ItemResumoDto[] = userArsenal
@@ -493,6 +498,7 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
       familiares: familiaresPorMembro.get(m.id) ?? [],
       recursos: recursosPorMembro.get(m.id) ?? [],
       equipamentoTexto: equipTxt,
+      pixelAvatar,
       itens,
       magias,
       inventario: inventarioPorMembro.get(m.id) ?? [],
