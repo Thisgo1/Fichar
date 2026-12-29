@@ -8,6 +8,7 @@ import type {
   AtacarInput,
   CreateItemInput,
   CreateMagiaInput,
+  CreateMapaInput,
   CreateRecursoInput,
   DanoCuraInput,
   DeathSaveInput,
@@ -15,9 +16,13 @@ import type {
   EditIniciativaInput,
   PatchItemInput,
   PatchMagiaInput,
+  PatchMapaInput,
   PatchMonstroInput,
   PatchRecursoInput,
   ToggleCondicaoInput,
+  UpdateMembroPixelAvatarInput,
+  UploadMapaImagemInput,
+  UpsertMapaPosicaoInput,
 } from './mesa-ao-vivo.schemas';
 import type { PapelMembro } from './mesas.service';
 
@@ -122,10 +127,45 @@ export interface MesaEventoDto {
   createdAt: Date;
 }
 
+export interface MesaMapaResumoDto {
+  id: string;
+  nome: string;
+  presetId: string | null;
+  hasCustomImage: boolean;
+  larguraCols: number;
+  alturaRows: number;
+  ativo: boolean;
+  updatedAt: Date;
+}
+
+export interface MapaPosicaoDto {
+  combatenteId: string;
+  col: number;
+  row: number;
+  tamanho: number;
+  visivel: boolean;
+}
+
+export interface MesaMapaDetalheDto {
+  id: string;
+  nome: string;
+  presetId: string | null;
+  hasCustomImage: boolean;
+  larguraCols: number;
+  alturaRows: number;
+  escalaMetros: number;
+  gridVisivel: boolean;
+  gridOpacidade: number;
+  ativo: boolean;
+  updatedAt: Date;
+  posicoes: MapaPosicaoDto[];
+}
+
 export interface MesaAoVivoDto {
   id: string;
   name: string;
   role: PapelMembro;
+  currentUserId: string;
   combateAtivo: boolean;
   rodada: number;
   turnoAtual: number;
@@ -133,6 +173,8 @@ export interface MesaAoVivoDto {
   monstros: CombatenteDto[];
   iniciativa: CombatenteDto[];
   eventos: MesaEventoDto[];
+  mapas: MesaMapaResumoDto[];
+  mapaAtivo: MesaMapaDetalheDto | null;
 }
 
 export function extractSheetStats(sheet: Sheet): { hpMax: number; ca: number | null; dex: number } {
@@ -161,13 +203,178 @@ function parseCondicoes(raw: string): string[] {
   }
 }
 
-function extractPixelAvatar(rawValues?: string | null): Record<string, unknown> | null {
+const DEFAULT_SKIN_TONES = ['#f6dcc7', '#f3d2b3', '#e2b58e', '#c68e65', '#8d5b3c'];
+const DEFAULT_HAIR_TONES = ['#2a1d17', '#5c3c24', '#a85a2a', '#d9b36c', '#cbd5e1'];
+const DEFAULT_HAIRS = ['hair_spiky', 'hair_long', 'hair_ponytail', 'hair_braids', 'hair_curly', 'hair_bob'];
+
+function simpleSeedHash(seed: string): number {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) {
+    h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
+export function deriveCharacterPixelAvatar(
+  values: Record<string, unknown>,
+  seedKey: string,
+): Record<string, unknown> {
+  if (values.pixelAvatar && typeof values.pixelAvatar === 'object' && !Array.isArray(values.pixelAvatar)) {
+    return values.pixelAvatar as Record<string, unknown>;
+  }
+
+  const h = simpleSeedHash(seedKey || 'fichar');
+  const rawRace = String(values.species ?? values.race ?? '').toLowerCase();
+  const rawClass = String(values.class ?? '').toLowerCase();
+  const rawOccupation = String(values.occupation ?? '').toLowerCase();
+
+  let species = 'species_human';
+  let bodyShape = 'standard';
+  let skinColor = DEFAULT_SKIN_TONES[h % DEFAULT_SKIN_TONES.length];
+  let facialHair = 'facial_none';
+
+  if (rawRace.includes('elf')) {
+    species = 'species_elf';
+    bodyShape = 'slender';
+  } else if (rawRace.includes('anão') || rawRace.includes('anao')) {
+    species = 'species_dwarf';
+    bodyShape = 'stout';
+    facialHair = 'facial_beard_long';
+  } else if (rawRace.includes('orc')) {
+    species = 'species_orc';
+    bodyShape = 'muscular';
+    skinColor = '#739860';
+  } else if (rawRace.includes('tiefling') || rawRace.includes('tiferino')) {
+    species = 'species_tiefling';
+    skinColor = '#c95c5c';
+  } else if (rawRace.includes('draconato')) {
+    species = 'species_dragonborn';
+    bodyShape = 'tall';
+    skinColor = '#b85d38';
+  } else if (rawRace.includes('aasimar')) {
+    species = 'species_aasimar';
+  } else if (rawRace.includes('halfling') || rawRace.includes('pequenino')) {
+    species = 'species_halfling';
+    bodyShape = 'small';
+  } else if (rawRace.includes('gnomo')) {
+    species = 'species_gnome';
+    bodyShape = 'small';
+  } else if (rawRace.includes('golias')) {
+    species = 'species_goliath';
+    bodyShape = 'tall';
+  }
+
+  let background = 'bg_tavern';
+  let armor = 'armor_leather';
+  let hat = 'hat_none';
+  let back = 'back_none';
+  let weapon = 'weapon_sword';
+  let expression = 'eyes_default';
+  let hair = DEFAULT_HAIRS[(h >> 3) % DEFAULT_HAIRS.length];
+
+  if (rawOccupation) {
+    background = 'bg_arkham';
+    hair = 'hair_slick';
+    if (rawOccupation.includes('médic') || rawOccupation.includes('medic') || rawOccupation.includes('doutor')) {
+      armor = 'armor_doctor';
+      weapon = 'weapon_tome';
+      background = 'bg_mansion';
+    } else if (rawOccupation.includes('polic') || rawOccupation.includes('soldad') || rawOccupation.includes('guarda')) {
+      armor = 'armor_police';
+      weapon = 'weapon_revolver';
+    } else if (rawOccupation.includes('detetive') || rawOccupation.includes('investig') || rawOccupation.includes('jornal')) {
+      armor = 'armor_trenchcoat';
+      hat = 'hat_fedora';
+      weapon = 'weapon_revolver';
+    } else {
+      armor = 'armor_suit';
+      weapon = 'weapon_tome';
+      background = 'bg_library';
+    }
+  } else if (rawClass.includes('bárbaro') || rawClass.includes('barbaro')) {
+    armor = 'armor_barbarian';
+    weapon = 'weapon_greataxe';
+    expression = 'eyes_angry';
+  } else if (rawClass.includes('bardo')) {
+    armor = 'armor_bard';
+    weapon = 'weapon_lute';
+    expression = 'eyes_smile';
+  } else if (rawClass.includes('bruxo')) {
+    armor = 'armor_warlock';
+    weapon = 'weapon_tome';
+    expression = 'eyes_arcane';
+  } else if (rawClass.includes('clérigo') || rawClass.includes('clerigo')) {
+    armor = 'armor_paladin';
+    weapon = 'weapon_warhammer';
+  } else if (rawClass.includes('druida')) {
+    armor = 'armor_druid';
+    weapon = 'weapon_staff';
+    back = 'back_elven_cloak';
+    background = 'bg_forest';
+  } else if (rawClass.includes('mago') || rawClass.includes('feiticeiro')) {
+    armor = 'armor_mage';
+    hat = 'hat_wizard';
+    weapon = 'weapon_staff';
+    expression = 'eyes_arcane';
+  } else if (rawClass.includes('guardião') || rawClass.includes('guardiao') || rawClass.includes('patrulheiro')) {
+    armor = 'armor_ranger';
+    hat = 'hat_hood';
+    weapon = 'weapon_longbow';
+    back = 'back_quiver';
+    background = 'bg_forest';
+  } else if (rawClass.includes('ladino')) {
+    armor = 'armor_leather';
+    hat = 'hat_hood';
+    weapon = 'weapon_daggers';
+    background = 'bg_dungeon';
+  } else if (rawClass.includes('monge')) {
+    armor = 'armor_monk';
+    weapon = 'weapon_staff';
+  } else if (rawClass.includes('paladino')) {
+    armor = 'armor_paladin';
+    weapon = 'weapon_sword';
+    back = 'back_cape_red';
+  } else if (rawClass.includes('gunner')) {
+    armor = 'armor_leather';
+    weapon = 'weapon_pistol';
+  } else if (rawClass.includes('guerreiro')) {
+    armor = 'armor_knight';
+    weapon = 'weapon_sword';
+    back = 'back_cape_red';
+  }
+
+  return {
+    background,
+    species,
+    bodyShape,
+    skinColor,
+    expression,
+    hair,
+    hairColor: DEFAULT_HAIR_TONES[(h >> 6) % DEFAULT_HAIR_TONES.length],
+    faceAccessory: 'acc_none',
+    facialHair,
+    armor,
+    hat,
+    back,
+    weapon,
+  };
+}
+
+function extractPixelAvatar(
+  rawValues?: string | null,
+  deriveIfCharacter = false,
+  seedKey = '',
+): Record<string, unknown> | null {
   if (!rawValues) return null;
   try {
     const parsed = JSON.parse(rawValues) as Record<string, unknown>;
-    return parsed.pixelAvatar && typeof parsed.pixelAvatar === 'object' && !Array.isArray(parsed.pixelAvatar)
-      ? (parsed.pixelAvatar as Record<string, unknown>)
-      : null;
+    if (parsed.pixelAvatar && typeof parsed.pixelAvatar === 'object' && !Array.isArray(parsed.pixelAvatar)) {
+      return parsed.pixelAvatar as Record<string, unknown>;
+    }
+    if (deriveIfCharacter) {
+      return deriveCharacterPixelAvatar(parsed, seedKey);
+    }
+    return null;
   } catch {
     return null;
   }
@@ -189,7 +396,7 @@ function toCombatenteDto(c: Combatente & { sheet?: { values: string } | null }):
     condicoes: parseCondicoes(c.condicoes),
     posicionado: c.posicionado,
     ordem: c.ordem,
-    pixelAvatar: extractPixelAvatar(c.sheet?.values),
+    pixelAvatar: extractPixelAvatar(c.sheet?.values, c.tipo === 'MEMBRO', c.sheetId ?? c.id),
   };
 }
 
@@ -461,10 +668,7 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
     const dexMod = Math.floor((stats.dex - 10) / 2);
     const prof = typeof values.proficiencyBonus === 'number' ? values.proficiencyBonus : 2;
     const equipTxt = typeof values.equipment === 'string' && values.equipment.trim() ? values.equipment.trim() : null;
-    const pixelAvatar =
-      values.pixelAvatar && typeof values.pixelAvatar === 'object' && !Array.isArray(values.pixelAvatar)
-        ? (values.pixelAvatar as Record<string, unknown>)
-        : null;
+    const pixelAvatar = deriveCharacterPixelAvatar(values, m.sheetId);
 
     const userArsenal = arsenalSheets.filter((s) => s.userId === m.userId);
     const itens: ItemResumoDto[] = userArsenal
@@ -532,10 +736,82 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
         .map(toCombatenteDto)
     : [];
 
+  const mapasRows = await prisma.mesaMapa.findMany({
+    where: { mesaId },
+    select: {
+      id: true,
+      nome: true,
+      presetId: true,
+      imagemMime: true,
+      larguraCols: true,
+      alturaRows: true,
+      escalaMetros: true,
+      gridVisivel: true,
+      gridOpacidade: true,
+      ativo: true,
+      updatedAt: true,
+    },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  const mapasDto: MesaMapaResumoDto[] = mapasRows.map((mp) => ({
+    id: mp.id,
+    nome: mp.nome,
+    presetId: mp.presetId,
+    hasCustomImage: Boolean(mp.imagemMime),
+    larguraCols: mp.larguraCols,
+    alturaRows: mp.alturaRows,
+    ativo: mp.ativo,
+    updatedAt: mp.updatedAt,
+  }));
+
+  const ativoRow = mapasRows.find((mp) => mp.ativo) ?? null;
+  let mapaAtivoDto: MesaMapaDetalheDto | null = null;
+
+  if (ativoRow) {
+    const posicoesRows = await prisma.mesaMapaPosicao.findMany({
+      where: { mapaId: ativoRow.id },
+      orderBy: { updatedAt: 'asc' },
+    });
+    const combById = new Map(combatentes.map((c) => [c.id, c]));
+    const posicoesDto: MapaPosicaoDto[] = posicoesRows
+      .filter((p) => {
+        const comb = combById.get(p.combatenteId);
+        if (!comb) return false;
+        if (!isOwner && !p.visivel) {
+          return false;
+        }
+        return true;
+      })
+      .map((p) => ({
+        combatenteId: p.combatenteId,
+        col: p.col,
+        row: p.row,
+        tamanho: p.tamanho,
+        visivel: p.visivel,
+      }));
+
+    mapaAtivoDto = {
+      id: ativoRow.id,
+      nome: ativoRow.nome,
+      presetId: ativoRow.presetId,
+      hasCustomImage: Boolean(ativoRow.imagemMime),
+      larguraCols: ativoRow.larguraCols,
+      alturaRows: ativoRow.alturaRows,
+      escalaMetros: ativoRow.escalaMetros,
+      gridVisivel: ativoRow.gridVisivel,
+      gridOpacidade: ativoRow.gridOpacidade,
+      ativo: ativoRow.ativo,
+      updatedAt: ativoRow.updatedAt,
+      posicoes: posicoesDto,
+    };
+  }
+
   return {
     id: mesa.id,
     name: mesa.name,
     role: isOwner ? 'MESTRE' : 'JOGADOR',
+    currentUserId: userId,
     combateAtivo: mesa.combateAtivo,
     rodada: mesa.rodada,
     turnoAtual: mesa.turnoAtual,
@@ -543,6 +819,8 @@ export async function getMesaAoVivo(mesaId: string, userId: string): Promise<Mes
     monstros,
     iniciativa,
     eventos: eventos.map((e) => ({ id: e.id, tipo: e.tipo, texto: e.texto, createdAt: e.createdAt })),
+    mapas: mapasDto,
+    mapaAtivo: mapaAtivoDto,
   };
 }
 
@@ -1469,6 +1747,428 @@ export async function deleteMembroMagia(
   await requireOwnerOrSelfMember(mesaId, userId, magia.membroId);
 
   await prisma.membroMagia.delete({ where: { id: magia.id } });
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+async function autoPosicionarAliadosNoMapa(
+  mesaId: string,
+  mapaId: string,
+  larguraCols: number,
+  alturaRows: number,
+): Promise<void> {
+  await syncFamiliaresAndMembers(mesaId);
+
+  const aliados = await prisma.combatente.findMany({
+    where: { mesaId, tipo: { in: ['MEMBRO', 'FAMILIAR'] } },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  const existentes = await prisma.mesaMapaPosicao.findMany({
+    where: { mapaId },
+  });
+
+  const jaPosicionados = new Set(existentes.map((p) => p.combatenteId));
+  const ocupadas = new Set<string>();
+  for (const p of existentes) {
+    for (let dx = 0; dx < p.tamanho; dx++) {
+      for (let dy = 0; dy < p.tamanho; dy++) {
+        ocupadas.add(`${p.col + dx},${p.row + dy}`);
+      }
+    }
+  }
+
+  const startRow = Math.min(alturaRows - 1, Math.max(0, Math.floor(alturaRows / 2)));
+
+  for (const aliado of aliados) {
+    if (jaPosicionados.has(aliado.id)) continue;
+
+    let chosenCol = 0;
+    let chosenRow = startRow;
+    let found = false;
+
+    for (let rOffset = 0; rOffset < alturaRows && !found; rOffset++) {
+      const candidateRows =
+        rOffset === 0
+          ? [startRow]
+          : [startRow + rOffset, startRow - rOffset].filter((r) => r >= 0 && r < alturaRows);
+      for (const r of candidateRows) {
+        for (let c = 1; c < larguraCols; c++) {
+          const key = `${c},${r}`;
+          if (!ocupadas.has(key)) {
+            chosenCol = c;
+            chosenRow = r;
+            found = true;
+            break;
+          }
+        }
+        if (found) break;
+      }
+    }
+
+    if (!found) {
+      for (let r = 0; r < alturaRows && !found; r++) {
+        for (let c = 0; c < larguraCols; c++) {
+          if (!ocupadas.has(`${c},${r}`)) {
+            chosenCol = c;
+            chosenRow = r;
+            found = true;
+            break;
+          }
+        }
+      }
+    }
+
+    ocupadas.add(`${chosenCol},${chosenRow}`);
+    await prisma.mesaMapaPosicao.create({
+      data: {
+        mapaId,
+        combatenteId: aliado.id,
+        col: chosenCol,
+        row: chosenRow,
+        tamanho: 1,
+        visivel: true,
+      },
+    });
+  }
+}
+
+export async function createMapa(
+  mesaId: string,
+  userId: string,
+  input: CreateMapaInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+
+  const totalExistentes = await prisma.mesaMapa.count({ where: { mesaId } });
+  const deveAtivar = input.ativar || totalExistentes === 0;
+
+  if (deveAtivar) {
+    await prisma.mesaMapa.updateMany({
+      where: { mesaId, ativo: true },
+      data: { ativo: false },
+    });
+  }
+
+  const created = await prisma.mesaMapa.create({
+    data: {
+      mesaId,
+      nome: input.nome,
+      presetId: input.presetId ?? 'preset_tavern',
+      larguraCols: input.larguraCols,
+      alturaRows: input.alturaRows,
+      escalaMetros: input.escalaMetros,
+      gridVisivel: input.gridVisivel,
+      gridOpacidade: input.gridOpacidade,
+      ativo: deveAtivar,
+    },
+  });
+
+  if (deveAtivar) {
+    await autoPosicionarAliadosNoMapa(mesaId, created.id, created.larguraCols, created.alturaRows);
+  }
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function updateMapa(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+  input: PatchMapaInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+
+  const novaLargura = input.larguraCols ?? mapa.larguraCols;
+  const novaAltura = input.alturaRows ?? mapa.alturaRows;
+  const mudouParaPreset = typeof input.presetId === 'string' && input.presetId.trim().length > 0;
+
+  await prisma.mesaMapa.update({
+    where: { id: mapa.id },
+    data: {
+      ...(input.nome !== undefined ? { nome: input.nome } : {}),
+      ...(input.presetId !== undefined ? { presetId: input.presetId } : {}),
+      ...(mudouParaPreset ? { imagemData: null, imagemMime: null } : {}),
+      ...(input.larguraCols !== undefined ? { larguraCols: novaLargura } : {}),
+      ...(input.alturaRows !== undefined ? { alturaRows: novaAltura } : {}),
+      ...(input.escalaMetros !== undefined ? { escalaMetros: input.escalaMetros } : {}),
+      ...(input.gridVisivel !== undefined ? { gridVisivel: input.gridVisivel } : {}),
+      ...(input.gridOpacidade !== undefined ? { gridOpacidade: input.gridOpacidade } : {}),
+    },
+  });
+
+  if (novaLargura < mapa.larguraCols || novaAltura < mapa.alturaRows) {
+    const posicoes = await prisma.mesaMapaPosicao.findMany({ where: { mapaId: mapa.id } });
+    for (const p of posicoes) {
+      const maxCol = Math.max(0, novaLargura - p.tamanho);
+      const maxRow = Math.max(0, novaAltura - p.tamanho);
+      if (p.col > maxCol || p.row > maxRow) {
+        await prisma.mesaMapaPosicao.update({
+          where: { id: p.id },
+          data: {
+            col: Math.min(p.col, maxCol),
+            row: Math.min(p.row, maxRow),
+          },
+        });
+      }
+    }
+  }
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+function isValidImageBuffer(buf: Buffer, mime: string): boolean {
+  if (mime === 'image/png') {
+    return buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  }
+  if (mime === 'image/jpeg') {
+    return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mime === 'image/webp') {
+    return (
+      buf.length >= 12 &&
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  return false;
+}
+
+export async function uploadMapaImagem(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+  input: UploadMapaImagemInput,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+
+  const match = /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(input.dataUrl);
+  if (!match) {
+    throw new AppError(400, 'Formato de imagem inválido');
+  }
+
+  const [, mime, base64Payload] = match;
+  const buffer = Buffer.from(base64Payload, 'base64');
+  if (buffer.length === 0 || buffer.length > 2_621_440 || !isValidImageBuffer(buffer, mime)) {
+    throw new AppError(400, 'Arquivo de imagem inválido ou acima do limite permitido');
+  }
+
+  await prisma.mesaMapa.update({
+    where: { id: mapa.id },
+    data: {
+      imagemData: base64Payload,
+      imagemMime: mime,
+      presetId: null,
+    },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function getMapaImagem(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+): Promise<{ buffer: Buffer; mime: string }> {
+  await assertMesaParticipant(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({
+    where: { id: mapaId, mesaId },
+    select: { imagemData: true, imagemMime: true },
+  });
+  if (!mapa || !mapa.imagemData || !mapa.imagemMime) {
+    throw new AppError(404, 'Imagem do mapa não encontrada');
+  }
+  return {
+    buffer: Buffer.from(mapa.imagemData, 'base64'),
+    mime: mapa.imagemMime,
+  };
+}
+
+export async function ativarMapa(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+
+  await prisma.$transaction([
+    prisma.mesaMapa.updateMany({ where: { mesaId, ativo: true }, data: { ativo: false } }),
+    prisma.mesaMapa.update({ where: { id: mapa.id }, data: { ativo: true } }),
+  ]);
+
+  await autoPosicionarAliadosNoMapa(mesaId, mapa.id, mapa.larguraCols, mapa.alturaRows);
+  await addEvento(mesaId, 'sistema', `🗺️ Mapa ativo: ${mapa.nome}`);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function deleteMapa(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+
+  await prisma.mesaMapa.delete({ where: { id: mapa.id } });
+
+  if (mapa.ativo) {
+    const proximo = await prisma.mesaMapa.findFirst({
+      where: { mesaId },
+      orderBy: { updatedAt: 'desc' },
+    });
+    if (proximo) {
+      await prisma.mesaMapa.update({ where: { id: proximo.id }, data: { ativo: true } });
+      await autoPosicionarAliadosNoMapa(mesaId, proximo.id, proximo.larguraCols, proximo.alturaRows);
+    }
+  }
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function upsertMapaPosicao(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+  combatenteId: string,
+  input: UpsertMapaPosicaoInput,
+): Promise<MesaAoVivoDto> {
+  const mesa = await findMesaOrThrow(mesaId);
+  const isOwner = mesa.ownerId === userId;
+  const membroJogador = isOwner
+    ? null
+    : await prisma.membro.findUnique({ where: { mesaId_userId: { mesaId, userId } } });
+
+  if (!isOwner && !membroJogador) {
+    throw new AppError(404, 'Mesa não encontrada');
+  }
+
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+
+  const combatente = await prisma.combatente.findFirst({ where: { id: combatenteId, mesaId } });
+  if (!combatente) {
+    throw new AppError(404, 'Combatente não encontrado');
+  }
+
+  const existing = await prisma.mesaMapaPosicao.findUnique({
+    where: { mapaId_combatenteId: { mapaId: mapa.id, combatenteId: combatente.id } },
+  });
+
+  if (!isOwner) {
+    if (!mapa.ativo) {
+      throw new AppError(403, 'Apenas o mapa ativo pode ser movimentado');
+    }
+    const pertenceAoJogador =
+      combatente.membroId === membroJogador!.id &&
+      (combatente.tipo === 'MEMBRO' || combatente.tipo === 'FAMILIAR');
+    if (!pertenceAoJogador) {
+      throw new AppError(403, 'Você só pode mover seu próprio personagem ou familiar');
+    }
+    if (input.tamanho !== undefined || input.visivel !== undefined) {
+      throw new AppError(403, 'Apenas o mestre pode alterar tamanho ou visibilidade no mapa');
+    }
+    if (existing && !existing.visivel) {
+      throw new AppError(403, 'Combatente oculto no mapa');
+    }
+  }
+
+  const tamanho = isOwner ? (input.tamanho ?? existing?.tamanho ?? 1) : (existing?.tamanho ?? 1);
+  const visivel = isOwner ? (input.visivel ?? existing?.visivel ?? true) : (existing?.visivel ?? true);
+
+  const maxCol = Math.max(0, mapa.larguraCols - tamanho);
+  const maxRow = Math.max(0, mapa.alturaRows - tamanho);
+  if (input.col > maxCol || input.row > maxRow) {
+    throw new AppError(400, 'Posição fora dos limites do mapa');
+  }
+
+  await prisma.mesaMapaPosicao.upsert({
+    where: { mapaId_combatenteId: { mapaId: mapa.id, combatenteId: combatente.id } },
+    create: {
+      mapaId: mapa.id,
+      combatenteId: combatente.id,
+      col: input.col,
+      row: input.row,
+      tamanho,
+      visivel,
+    },
+    update: {
+      col: input.col,
+      row: input.row,
+      tamanho,
+      visivel,
+    },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function removeMapaPosicao(
+  mesaId: string,
+  userId: string,
+  mapaId: string,
+  combatenteId: string,
+): Promise<MesaAoVivoDto> {
+  await requireMesaOwner(mesaId, userId);
+  const mapa = await prisma.mesaMapa.findFirst({ where: { id: mapaId, mesaId } });
+  if (!mapa) {
+    throw new AppError(404, 'Mapa não encontrado');
+  }
+
+  await prisma.mesaMapaPosicao.deleteMany({
+    where: { mapaId: mapa.id, combatenteId },
+  });
+
+  emitMesaUpdate(mesaId);
+  return getMesaAoVivo(mesaId, userId);
+}
+
+export async function updateMembroPixelAvatar(
+  mesaId: string,
+  userId: string,
+  membroId: string,
+  input: UpdateMembroPixelAvatarInput,
+): Promise<MesaAoVivoDto> {
+  const { membro } = await requireOwnerOrSelfMember(mesaId, userId, membroId);
+
+  let currentValues: Record<string, unknown> = {};
+  try {
+    currentValues = JSON.parse(membro.sheet.values) as Record<string, unknown>;
+  } catch {
+    currentValues = {};
+  }
+
+  const nextValues = {
+    ...currentValues,
+    pixelAvatar: input.pixelAvatar,
+  };
+
+  await prisma.sheet.update({
+    where: { id: membro.sheetId },
+    data: { values: JSON.stringify(nextValues) },
+  });
+
   emitMesaUpdate(mesaId);
   return getMesaAoVivo(mesaId, userId);
 }

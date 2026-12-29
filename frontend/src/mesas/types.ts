@@ -146,10 +146,45 @@ export interface MesaEventoDto {
   createdAt: string
 }
 
+export interface MesaMapaResumoDto {
+  id: string
+  nome: string
+  presetId: string | null
+  hasCustomImage: boolean
+  larguraCols: number
+  alturaRows: number
+  ativo: boolean
+  updatedAt: string
+}
+
+export interface MapaPosicaoDto {
+  combatenteId: string
+  col: number
+  row: number
+  tamanho: number
+  visivel: boolean
+}
+
+export interface MesaMapaDetalheDto {
+  id: string
+  nome: string
+  presetId: string | null
+  hasCustomImage: boolean
+  larguraCols: number
+  alturaRows: number
+  escalaMetros: number
+  gridVisivel: boolean
+  gridOpacidade: number
+  ativo: boolean
+  updatedAt: string
+  posicoes: MapaPosicaoDto[]
+}
+
 export interface MesaAoVivoDto {
   id: string
   name: string
   role: Papel
+  currentUserId?: string
   combateAtivo: boolean
   rodada: number
   turnoAtual: number
@@ -157,4 +192,6 @@ export interface MesaAoVivoDto {
   monstros: CombatenteDto[]
   iniciativa: CombatenteDto[]
   eventos: MesaEventoDto[]
+  mapas?: MesaMapaResumoDto[]
+  mapaAtivo?: MesaMapaDetalheDto | null
 }

@@ -101,6 +101,60 @@ export const patchMagiaSchema = z.object({
   lancar: z.boolean().optional(),
 });
 
+export const createMapaSchema = z.object({
+  nome: z.string().trim().min(1).max(80),
+  presetId: z.string().trim().min(1).max(60).optional().nullable(),
+  larguraCols: z.number().int().min(5).max(60).default(20),
+  alturaRows: z.number().int().min(5).max(60).default(15),
+  escalaMetros: z.number().min(0.5).max(100).default(1.5),
+  gridVisivel: z.boolean().default(true),
+  gridOpacidade: z.number().min(0).max(1).default(0.35),
+  ativar: z.boolean().default(true),
+});
+
+export const patchMapaSchema = z.object({
+  nome: z.string().trim().min(1).max(80).optional(),
+  presetId: z.string().trim().min(1).max(60).optional().nullable(),
+  larguraCols: z.number().int().min(5).max(60).optional(),
+  alturaRows: z.number().int().min(5).max(60).optional(),
+  escalaMetros: z.number().min(0.5).max(100).optional(),
+  gridVisivel: z.boolean().optional(),
+  gridOpacidade: z.number().min(0).max(1).optional(),
+});
+
+export const uploadMapaImagemSchema = z.object({
+  dataUrl: z
+    .string()
+    .min(30)
+    .max(3_600_000)
+    .regex(/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/, 'Formato de imagem inválido'),
+});
+
+export const upsertMapaPosicaoSchema = z.object({
+  col: z.number().int().min(0).max(59),
+  row: z.number().int().min(0).max(59),
+  tamanho: z.number().int().min(1).max(4).optional(),
+  visivel: z.boolean().optional(),
+});
+
+export const updateMembroPixelAvatarSchema = z.object({
+  pixelAvatar: z.object({
+    background: z.string().trim().min(1).max(60),
+    species: z.string().trim().min(1).max(60),
+    bodyShape: z.enum(['standard', 'slender', 'stout', 'muscular', 'tall', 'small', 'tiny']),
+    skinColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    expression: z.string().trim().min(1).max(60),
+    hair: z.string().trim().min(1).max(60),
+    hairColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    faceAccessory: z.string().trim().min(1).max(60),
+    facialHair: z.string().trim().min(1).max(60),
+    armor: z.string().trim().min(1).max(60),
+    hat: z.string().trim().min(1).max(60),
+    back: z.string().trim().min(1).max(60),
+    weapon: z.string().trim().min(1).max(60),
+  }),
+});
+
 export type DanoCuraInput = z.infer<typeof danoCuraSchema>;
 export type ToggleCondicaoInput = z.infer<typeof toggleCondicaoSchema>;
 export type DeathSaveInput = z.infer<typeof deathSaveSchema>;
@@ -115,3 +169,8 @@ export type CreateItemInput = z.infer<typeof createItemSchema>;
 export type PatchItemInput = z.infer<typeof patchItemSchema>;
 export type CreateMagiaInput = z.infer<typeof createMagiaSchema>;
 export type PatchMagiaInput = z.infer<typeof patchMagiaSchema>;
+export type CreateMapaInput = z.infer<typeof createMapaSchema>;
+export type PatchMapaInput = z.infer<typeof patchMapaSchema>;
+export type UploadMapaImagemInput = z.infer<typeof uploadMapaImagemSchema>;
+export type UpsertMapaPosicaoInput = z.infer<typeof upsertMapaPosicaoSchema>;
+export type UpdateMembroPixelAvatarInput = z.infer<typeof updateMembroPixelAvatarSchema>;

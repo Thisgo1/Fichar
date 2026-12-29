@@ -38,7 +38,19 @@ export function SheetFormPage() {
   const [parentId, setParentId] = useState('')
   const [systemFilter, setSystemFilter] = useState<string>('todos')
   const [showPixelBuilder, setShowPixelBuilder] = useState(false)
-  const [pixelAvatar, setPixelAvatar] = useState<CharacterBuild>(DEFAULT_CHARACTER_BUILD)
+  const [pixelAvatar, setPixelAvatar] = useState<CharacterBuild>(() => {
+    if (!id) {
+      try {
+        const saved = localStorage.getItem('fichar_pixel_creator_preset_v1')
+        if (saved) {
+          return { ...DEFAULT_CHARACTER_BUILD, ...(JSON.parse(saved) as Partial<CharacterBuild>) }
+        }
+      } catch {
+        // ignore invalid storage
+      }
+    }
+    return DEFAULT_CHARACTER_BUILD
+  })
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 

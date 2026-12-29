@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PixelAvatarCanvas } from '../components/pixel-avatar-canvas'
-import { MONSTER_PIXEL_PRESETS, type CharacterBuild } from '../data/pixel-creator-assets'
+import { PixelCharacterBuilder } from '../components/pixel-character-builder'
+import { MesaMapaCanvas, type MapaPecaInfo } from '../components/mesa-mapa-canvas'
+import { MesaMapaManagerDialog } from '../components/mesa-mapa-manager-dialog'
+import {
+  DEFAULT_CHARACTER_BUILD,
+  MONSTER_PIXEL_PRESETS,
+  type CharacterBuild,
+} from '../data/pixel-creator-assets'
 import {
   ArrowLeft,
   Backpack,
@@ -11,6 +18,9 @@ import {
   Dices,
   FlagOff,
   Heart,
+  Map as MapIcon,
+  MapPin,
+  Palette,
   PawPrint,
   Play,
   ScrollText,
@@ -23,6 +33,7 @@ import {
   Trash2,
   User,
   Wand2,
+  X,
 } from 'lucide-react'
 import {
   addMembroItem,
@@ -31,8 +42,11 @@ import {
   aplicarDanoCura,
   aplicarDescanso,
   atacar,
+  ativarMapa,
+  createMapa,
   createRecurso,
   cycleDeathSave,
+  deleteMapa,
   deleteMembroItem,
   deleteMembroMagia,
   deleteRecurso,
@@ -41,14 +55,19 @@ import {
   getMesaAoVivo,
   iniciarIniciativaManual,
   proximoTurno,
+  removeMapaPosicao,
   removeMonstro,
   rolarIniciativa,
   subscribeMesaAoVivo,
   toggleCondicao,
   toggleMonstroPosicionado,
+  updateMapa,
   updateMembroItem,
   updateMembroMagia,
+  updateMembroPixelAvatar,
   updateRecurso,
+  uploadMapaImagem,
+  upsertMapaPosicao,
 } from '../lib/mesa-ao-vivo-api'
 import type { CombatenteDto, MembroAoVivoDto, MesaAoVivoDto } from '../mesas/types'
 import {
@@ -121,6 +140,12 @@ export function MesaAoVivoPage() {
   const [customMonDex, setCustomMonDex] = useState<number>(12)
   const [customMonToken, setCustomMonToken] = useState<string>('')
   const [monsterTokens, setMonsterTokens] = useState<Record<string, string>>({})
+  const [mapaManagerOpen, setMapaManagerOpen] = useState<boolean>(false)
+  const [editingMemberToken, setEditingMemberToken] = useState<{
+    membroId: string
+    nome: string
+    draft: CharacterBuild
+  } | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -149,7 +174,7 @@ export function MesaAoVivoPage() {
   }
 
   function resolveAvatar(ref: SelectedRef): Partial<CharacterBuild> | null {
-    if (ref.kind === 'MEMBRO') return ref.membro.pixelAvatar ?? null
+    if (ref.kind === 'MEMBRO') return ref.membro.pixelAvatar ?? DEFAULT_CHARACTER_BUILD
     if (ref.combatente.pixelAvatar) return ref.combatente.pixelAvatar
     const presetId = monsterTokens[ref.combatente.id]
     return MONSTER_PIXEL_PRESETS.find((p) => p.id === presetId)?.build ?? null
@@ -217,6 +242,87 @@ export function MesaAoVivoPage() {
         iniByEntityKey.set(`COMBATENTE:${c.id}`, c)
       }
     }
+  }
+
+  const mapas = mesa.mapas ?? []
+  const mapaAtivo = mesa.mapaAtivo ?? null
+  const posicoesAtivas = new Set((mapaAtivo?.posicoes ?? []).map((p) => p.combatenteId))
+
+  const pecasCatalogo = new Map<string, MapaPecaInfo>()
+  for (const m of mesa.membros) {
+    if (m.combatenteId) {
+      pecasCatalogo.set(m.combatenteId, {
+        combatenteId: m.combatenteId,
+        entityKey: `MEMBRO:${m.id}`,
+        nome: m.nome,
+        tipo: 'MEMBRO',
+        hpAtual: m.hpAtual,
+        hpMax: m.hpMax,
+        ownerUserId: m.userId,
+        pixelAvatar: m.pixelAvatar ?? DEFAULT_CHARACTER_BUILD,
+      })
+    }
+    for (const f of m.familiares) {
+      pecasCatalogo.set(f.id, {
+        combatenteId: f.id,
+        entityKey: `COMBATENTE:${f.id}`,
+        nome: f.nome,
+        tipo: 'FAMILIAR',
+        hpAtual: f.hpAtual,
+        hpMax: f.hpMax,
+        ownerUserId: m.userId,
+        pixelAvatar: resolveAvatar({ kind: 'COMBATENTE', combatente: f, donoNome: m.nome }),
+      })
+    }
+  }
+  for (const g of mesa.monstros) {
+    pecasCatalogo.set(g.id, {
+      combatenteId: g.id,
+      entityKey: `COMBATENTE:${g.id}`,
+      nome: g.nome,
+      tipo: 'MONSTRO',
+      hpAtual: g.hpAtual,
+      hpMax: g.hpMax,
+      pixelAvatar: resolveAvatar({ kind: 'COMBATENTE', combatente: g }),
+    })
+  }
+
+  const currentMesaId = mesa.id
+
+  function handleMovePecaNoMapa(combatenteId: string, col: number, row: number): void {
+    if (!mapaAtivo) return
+    const activeMapId = mapaAtivo.id
+    setMesa((prev) => {
+      if (!prev?.mapaAtivo) return prev
+      return {
+        ...prev,
+        mapaAtivo: {
+          ...prev.mapaAtivo,
+          posicoes: prev.mapaAtivo.posicoes.map((p) =>
+            p.combatenteId === combatenteId ? { ...p, col, row } : p,
+          ),
+        },
+      }
+    })
+    void runAction(() => upsertMapaPosicao(currentMesaId, activeMapId, combatenteId, { col, row }))
+  }
+
+  function findNextFreeCellOnActiveMap(): { col: number; row: number } {
+    if (!mapaAtivo) return { col: 0, row: 0 }
+    const occupied = new Set<string>()
+    for (const p of mapaAtivo.posicoes) {
+      for (let dx = 0; dx < p.tamanho; dx++) {
+        for (let dy = 0; dy < p.tamanho; dy++) {
+          occupied.add(`${p.col + dx},${p.row + dy}`)
+        }
+      }
+    }
+    for (let r = 1; r < mapaAtivo.alturaRows; r++) {
+      for (let c = 1; c < mapaAtivo.larguraCols; c++) {
+        if (!occupied.has(`${c},${r}`)) return { col: c, row: r }
+      }
+    }
+    return { col: 0, row: 0 }
   }
 
   function handleArbitrario(e: React.FormEvent): void {
@@ -310,6 +416,14 @@ export function MesaAoVivoPage() {
               <Button
                 size="sm"
                 variant="outline"
+                onClick={() => setMapaManagerOpen(true)}
+              >
+                <MapIcon className="size-3.5" />
+                Mapas
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
                 onClick={() => runAction(() => aplicarDescanso(mesa.id, 'CURTO'))}
               >
                 <Coffee className="size-3.5" />
@@ -352,8 +466,8 @@ export function MesaAoVivoPage() {
         </div>
       )}
 
-      {/* 2-Column D&D Beyond Split: Left = Initiative & Combatants | Right = Inspector & Log */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr]">
+      {/* 3-Column VTT Split: Left = Initiative & Combatants | Center = Tactical Map | Right = Inspector & Log */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[340px_minmax(0,1fr)_370px]">
         {/* LEFT COLUMN */}
         <div className="flex flex-col gap-4">
           <Card>
@@ -694,6 +808,32 @@ export function MesaAoVivoPage() {
                             >
                               +5
                             </Button>
+                            {(() => {
+                              const combId =
+                                ref.kind === 'MEMBRO' ? ref.membro.combatenteId : ref.combatente.id
+                              if (!mapaAtivo || !combId || posicoesAtivas.has(combId)) return null
+                              return (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  title="Colocar este combatente no mapa ativo"
+                                  onClick={() => {
+                                    const cell = findNextFreeCellOnActiveMap()
+                                    void runAction(() =>
+                                      upsertMapaPosicao(mesa.id, mapaAtivo.id, combId, {
+                                        col: cell.col,
+                                        row: cell.row,
+                                        tamanho: 1,
+                                        visivel: true,
+                                      }),
+                                    )
+                                  }}
+                                >
+                                  <MapPin className="size-3" />
+                                  Mapa
+                                </Button>
+                              )
+                            })()}
                           </div>
                           {isMonstro && (
                             <div className="flex gap-1.5">
@@ -730,6 +870,39 @@ export function MesaAoVivoPage() {
               )}
             </CardContent>
           </Card>
+        </div>
+
+        {/* CENTER COLUMN: TACTICAL MAP */}
+        <div className="flex flex-col gap-4">
+          <MesaMapaCanvas
+            mesaId={mesa.id}
+            mapa={mapaAtivo}
+            mapas={mapas}
+            isMestre={isMestre}
+            currentUserId={mesa.currentUserId}
+            combatenteTurnoId={combatenteAtual?.id ?? null}
+            selectedEntityKey={selectedEntry?.key}
+            pecasCatalogo={pecasCatalogo}
+            onSelectEntity={(entityKey) => setSelectedKey(entityKey)}
+            onMovePeca={handleMovePecaNoMapa}
+            onAtivarMapa={(mapaId) => void runAction(() => ativarMapa(mesa.id, mapaId))}
+            onToggleGrid={(visivel) => {
+              if (!mapaAtivo) return
+              void runAction(() => updateMapa(mesa.id, mapaAtivo.id, { gridVisivel: visivel }))
+            }}
+            onOpenManager={() => setMapaManagerOpen(true)}
+            onQuickCreateDefaultMapa={() =>
+              void runAction(() =>
+                createMapa(mesa.id, {
+                  nome: 'Taverna do Javali',
+                  presetId: 'preset_tavern',
+                  larguraCols: 20,
+                  alturaRows: 15,
+                  ativar: true,
+                }),
+              )
+            }
+          />
         </div>
 
         {/* RIGHT COLUMN: INSPECTOR + LOG */}
@@ -772,16 +945,39 @@ export function MesaAoVivoPage() {
                         <Backpack className="size-3" />
                         Inventário ({selected.membro.inventario?.length ?? 0})
                       </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={inspectorTab === 'grimorio' ? 'default' : 'outline'}
-                        onClick={() => setInspectorTab('grimorio')}
-                      >
-                        <Wand2 className="size-3" />
-                        Grimório ({selected.membro.grimorio?.length ?? 0})
-                      </Button>
-                    </div>
+                       <Button
+                         type="button"
+                         size="sm"
+                         variant={inspectorTab === 'grimorio' ? 'default' : 'outline'}
+                         onClick={() => setInspectorTab('grimorio')}
+                       >
+                         <Wand2 className="size-3" />
+                         Grimório ({selected.membro.grimorio?.length ?? 0})
+                       </Button>
+                       {(isMestre ||
+                         (Boolean(mesa.currentUserId) &&
+                           selected.membro.userId === mesa.currentUserId)) && (
+                         <Button
+                           type="button"
+                           size="sm"
+                           variant="outline"
+                           title="Personalizar bonequinho do personagem (salva na ficha e atualiza o token no mapa)"
+                           onClick={() =>
+                             setEditingMemberToken({
+                               membroId: selected.membro.id,
+                               nome: selected.membro.nome,
+                               draft: {
+                                 ...DEFAULT_CHARACTER_BUILD,
+                                 ...(selected.membro.pixelAvatar ?? {}),
+                               },
+                             })
+                           }
+                         >
+                           <Palette className="size-3" />
+                           Token
+                         </Button>
+                       )}
+                     </div>
                   )}
                 </div>
               </CardHeader>
@@ -1465,6 +1661,95 @@ export function MesaAoVivoPage() {
           </Card>
         </div>
       </div>
+
+      {isMestre && (
+        <MesaMapaManagerDialog
+          open={mapaManagerOpen}
+          onClose={() => setMapaManagerOpen(false)}
+          mapas={mapas}
+          mapaAtivo={mapaAtivo}
+          pecasCatalogo={pecasCatalogo}
+          onCreateMapa={async (input) => {
+            await runAction(() => createMapa(mesa.id, input))
+          }}
+          onAtivarMapa={async (mapaId) => {
+            await runAction(() => ativarMapa(mesa.id, mapaId))
+          }}
+          onDeleteMapa={async (mapaId) => {
+            await runAction(() => deleteMapa(mesa.id, mapaId))
+          }}
+          onUpdateMapa={async (mapaId, input) => {
+            await runAction(() => updateMapa(mesa.id, mapaId, input))
+          }}
+          onUploadImagem={async (mapaId, dataUrl) => {
+            await runAction(() => uploadMapaImagem(mesa.id, mapaId, dataUrl))
+          }}
+          onUpsertPosicao={async (mapaId, combatenteId, input) => {
+            await runAction(() => upsertMapaPosicao(mesa.id, mapaId, combatenteId, input))
+          }}
+          onRemovePosicao={async (mapaId, combatenteId) => {
+            await runAction(() => removeMapaPosicao(mesa.id, mapaId, combatenteId))
+          }}
+        />
+      )}
+
+      {editingMemberToken && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Editar token de ${editingMemberToken.nome}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setEditingMemberToken(null)}
+        >
+          <Card
+            className="max-h-[92vh] w-full max-w-5xl overflow-y-auto shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b pb-3">
+              <div>
+                <CardTitle className="text-base font-bold">
+                  Token do Personagem · {editingMemberToken.nome}
+                </CardTitle>
+                <p className="text-xs text-muted-foreground">
+                  Personalize o bonequinho criado na ficha — ele aparecerá em pé no mapa tático para toda a mesa.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={async () => {
+                    const target = editingMemberToken
+                    setEditingMemberToken(null)
+                    await runAction(() =>
+                      updateMembroPixelAvatar(currentMesaId, target.membroId, target.draft),
+                    )
+                  }}
+                >
+                  Salvar na Ficha & Mapa
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  aria-label="Fechar editor de token"
+                  onClick={() => setEditingMemberToken(null)}
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <PixelCharacterBuilder
+                value={editingMemberToken.draft}
+                onChange={(next) =>
+                  setEditingMemberToken((prev) => (prev ? { ...prev, draft: next } : null))
+                }
+              />
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   )
 }
