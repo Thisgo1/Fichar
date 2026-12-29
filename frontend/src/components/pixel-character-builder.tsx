@@ -15,9 +15,15 @@ import {
   HAIR_OPTIONS,
   HAIR_SWATCHES,
   HAT_OPTIONS,
+  KENNEY_FACE_OPTIONS,
+  KENNEY_HAIR_OPTIONS,
+  KENNEY_PANTS_OPTIONS,
+  KENNEY_SHIRT_OPTIONS,
+  KENNEY_SHOES_OPTIONS,
   SKIN_SWATCHES,
   SPECIES_OPTIONS,
   WEAPON_OPTIONS,
+  type AvatarStyleId,
   type BodyShapeId,
   type CharacterBuild,
   type LayerCategory,
@@ -58,6 +64,7 @@ export function PixelCharacterBuilder({
 }: PixelCharacterBuilderProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [activeTab, setActiveTab] = useState<LayerCategory>('hair')
+  const [kenneyTab, setKenneyTab] = useState<'face' | 'hair' | 'shirt' | 'pants' | 'shoes' | 'skin' | 'background'>('hair')
   const [selectedSystem, setSelectedSystem] = useState<RpgSystemFilter>(lockedSystem ?? 'dnd')
   const activeSystem = lockedSystem ?? selectedSystem
 
@@ -72,6 +79,7 @@ export function PixelCharacterBuilder({
   })
 
   const build = value ?? internalBuild
+  const activeStyle: AvatarStyleId = build.style ?? 'chibi'
   const setBuild = (updater: CharacterBuild | ((prev: CharacterBuild) => CharacterBuild)) => {
     const next = typeof updater === 'function' ? updater(build) : updater
     if (!value) setInternalBuild(next)
@@ -127,7 +135,9 @@ export function PixelCharacterBuilder({
 
   function handleRandomize() {
     const pickedSpecies = pickRandom(speciesOptions)
-    setBuild({
+    setBuild((prev) => ({
+      ...prev,
+      style: prev.style ?? 'chibi',
       background: pickRandom(bgOptions).id,
       species: pickedSpecies.id,
       bodyShape: pickedSpecies.defaultBodyShape,
@@ -141,7 +151,12 @@ export function PixelCharacterBuilder({
       hat: pickRandom(hatOptions).id,
       back: pickRandom(backOptions).id,
       weapon: pickRandom(weaponOptions).id,
-    })
+      kenneyFace: pickRandom(KENNEY_FACE_OPTIONS).id,
+      kenneyHair: pickRandom(KENNEY_HAIR_OPTIONS).id,
+      kenneyShirt: pickRandom(KENNEY_SHIRT_OPTIONS).id,
+      kenneyPants: pickRandom(KENNEY_PANTS_OPTIONS).id,
+      kenneyShoes: pickRandom(KENNEY_SHOES_OPTIONS).id,
+    }))
   }
 
   function handleReset() {
@@ -257,7 +272,30 @@ export function PixelCharacterBuilder({
 
       {/* Category & Item Picker */}
       <div className="glass flex flex-col gap-4 rounded-2xl border p-3.5 sm:gap-5 sm:p-5 lg:col-span-7">
-        {!lockedSystem && (
+        <div className="flex flex-wrap items-center gap-1.5 border-b pb-3">
+          <span className="mr-1 text-xs font-semibold text-muted-foreground">Estilo:</span>
+          {(
+            [
+              { id: 'chibi', label: 'Chibi Pixel' },
+              { id: 'kenney', label: 'Cartoon Kenney (CC0)' },
+            ] as const
+          ).map((st) => (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => setBuild((prev) => ({ ...prev, style: st.id }))}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                activeStyle === st.id
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'bg-secondary/70 text-secondary-foreground hover:bg-secondary'
+              }`}
+            >
+              {st.label}
+            </button>
+          ))}
+        </div>
+
+        {!lockedSystem && activeStyle === 'chibi' && (
           <div className="flex flex-wrap items-center gap-1.5 border-b pb-3">
             <span className="mr-1 text-xs font-semibold text-muted-foreground">Sistema:</span>
             {(
@@ -283,6 +321,122 @@ export function PixelCharacterBuilder({
           </div>
         )}
 
+        {activeStyle === 'kenney' ? (
+          <>
+            <div className="flex flex-wrap gap-1.5 border-b pb-3 sm:gap-2">
+              {(
+                [
+                  { id: 'face', label: 'Rosto' },
+                  { id: 'hair', label: 'Cabelo' },
+                  { id: 'shirt', label: 'Camisa' },
+                  { id: 'pants', label: 'Calça' },
+                  { id: 'shoes', label: 'Sapato' },
+                  { id: 'skin', label: 'Pele' },
+                  { id: 'background', label: 'Fundo' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setKenneyTab(tab.id)}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
+                    kenneyTab === tab.id
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'bg-secondary/60 text-secondary-foreground hover:bg-secondary'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {kenneyTab === 'face' &&
+              renderSpriteGrid(KENNEY_FACE_OPTIONS, build.kenneyFace ?? 'kenney_face_1', (id) =>
+                setBuild((prev) => ({ ...prev, kenneyFace: id })),
+              )}
+
+            {kenneyTab === 'hair' && (
+              <div className="space-y-4">
+                <div>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Cor do Cabelo
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {HAIR_SWATCHES.map((swatch) => (
+                      <button
+                        key={swatch.id}
+                        type="button"
+                        title={swatch.label}
+                        onClick={() => setBuild((prev) => ({ ...prev, hairColor: swatch.hex }))}
+                        className={`h-8 w-8 rounded-full border-2 transition-transform hover:scale-110 ${
+                          build.hairColor === swatch.hex
+                            ? 'scale-110 border-primary ring-2 ring-primary/40'
+                            : 'border-border/80'
+                        }`}
+                        style={{ backgroundColor: swatch.hex }}
+                      />
+                    ))}
+                  </div>
+                </div>
+                {renderSpriteGrid(KENNEY_HAIR_OPTIONS, build.kenneyHair ?? 'kenney_hair_1', (id) =>
+                  setBuild((prev) => ({ ...prev, kenneyHair: id })),
+                )}
+              </div>
+            )}
+
+            {kenneyTab === 'shirt' &&
+              renderSpriteGrid(KENNEY_SHIRT_OPTIONS, build.kenneyShirt ?? 'kenney_shirt_blue', (id) =>
+                setBuild((prev) => ({ ...prev, kenneyShirt: id })),
+              )}
+
+            {kenneyTab === 'pants' &&
+              renderSpriteGrid(KENNEY_PANTS_OPTIONS, build.kenneyPants ?? 'kenney_pants_navy', (id) =>
+                setBuild((prev) => ({ ...prev, kenneyPants: id })),
+              )}
+
+            {kenneyTab === 'shoes' &&
+              renderSpriteGrid(KENNEY_SHOES_OPTIONS, build.kenneyShoes ?? 'kenney_shoes_black', (id) =>
+                setBuild((prev) => ({ ...prev, kenneyShoes: id })),
+              )}
+
+            {kenneyTab === 'skin' && (
+              <div className="space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Tom de Pele
+                </p>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {SKIN_SWATCHES.map((swatch) => {
+                    const active = build.skinColor === swatch.hex
+                    return (
+                      <button
+                        key={swatch.id}
+                        type="button"
+                        onClick={() => setBuild((prev) => ({ ...prev, skinColor: swatch.hex }))}
+                        className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-all ${
+                          active
+                            ? 'border-primary bg-primary/10 ring-2 ring-primary/30'
+                            : 'border-border/70 bg-background/60 hover:border-primary/40'
+                        }`}
+                      >
+                        <span
+                          className="h-7 w-7 shrink-0 rounded-full border border-black/20 shadow-inner"
+                          style={{ backgroundColor: swatch.hex }}
+                        />
+                        <span className="text-xs font-medium">{swatch.label}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {kenneyTab === 'background' &&
+              renderSpriteGrid(BACKGROUND_OPTIONS, build.background, (id) =>
+                setBuild((prev) => ({ ...prev, background: id })),
+              )}
+          </>
+        ) : (
+        <>
         <div className="flex flex-wrap gap-1.5 border-b pb-3 sm:gap-2">
           {CATEGORY_TABS.map((tab) => {
             const active = tab.id === activeTab
@@ -461,6 +615,8 @@ export function PixelCharacterBuilder({
           renderSpriteGrid(bgOptions, build.background, (id) =>
             setBuild((prev) => ({ ...prev, background: id })),
           )}
+        </>
+        )}
       </div>
     </div>
   )
