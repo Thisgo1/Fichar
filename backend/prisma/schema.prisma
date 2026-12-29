@@ -76,6 +76,7 @@ model Mesa {
   recursos     MesaRecurso[]
   itens        MembroItem[]
   magias       MembroMagia[]
+  mapas        MesaMapa[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime     @updatedAt
 }
@@ -119,9 +120,10 @@ model Combatente {
   ca          Int?
   dex         Int      @default(10)
   condicoes   String   @default("[]")
-  posicionado Boolean  @default(true)
-  ordem       Int      @default(0)
-  createdAt   DateTime @default(now())
+  posicionado  Boolean           @default(true)
+  ordem        Int               @default(0)
+  mapaPosicoes MesaMapaPosicao[]
+  createdAt    DateTime          @default(now())
 }
 
 model MesaEvento {
@@ -176,4 +178,38 @@ model MembroMagia {
   alcance   String?
   descricao String?
   createdAt DateTime @default(now())
+}
+
+model MesaMapa {
+  id            String            @id @default(cuid())
+  mesaId        String
+  mesa          Mesa              @relation(fields: [mesaId], references: [id], onDelete: Cascade)
+  nome          String
+  presetId      String?
+  imagemData    String?
+  imagemMime    String?
+  larguraCols   Int               @default(20)
+  alturaRows    Int               @default(15)
+  escalaMetros  Float             @default(1.5)
+  gridVisivel   Boolean           @default(true)
+  gridOpacidade Float             @default(0.35)
+  ativo         Boolean           @default(false)
+  posicoes      MesaMapaPosicao[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+}
+
+model MesaMapaPosicao {
+  id           String     @id @default(cuid())
+  mapaId       String
+  mapa         MesaMapa   @relation(fields: [mapaId], references: [id], onDelete: Cascade)
+  combatenteId String
+  combatente   Combatente @relation(fields: [combatenteId], references: [id], onDelete: Cascade)
+  col          Int
+  row          Int
+  tamanho      Int        @default(1)
+  visivel      Boolean    @default(true)
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([mapaId, combatenteId])
 }

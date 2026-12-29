@@ -11,6 +11,7 @@ import {
   atacarSchema,
   createItemSchema,
   createMagiaSchema,
+  createMapaSchema,
   createRecursoSchema,
   danoCuraSchema,
   deathSaveSchema,
@@ -18,9 +19,13 @@ import {
   editIniciativaSchema,
   patchItemSchema,
   patchMagiaSchema,
+  patchMapaSchema,
   patchMonstroSchema,
   patchRecursoSchema,
   toggleCondicaoSchema,
+  updateMembroPixelAvatarSchema,
+  uploadMapaImagemSchema,
+  upsertMapaPosicaoSchema,
 } from './mesa-ao-vivo.schemas';
 import * as service from './mesa-ao-vivo.service';
 
@@ -355,6 +360,174 @@ mesaAoVivoRouter.delete(
           req.params.id as string,
           req.userId!,
           req.params.magiaId as string,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.post(
+  '/mesas/:id/ao-vivo/mapas',
+  authGuard,
+  validateBody(createMapaSchema),
+  async (req, res, next) => {
+    try {
+      res.status(201).json(await service.createMapa(req.params.id as string, req.userId!, req.body));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.patch(
+  '/mesas/:id/ao-vivo/mapas/:mapaId',
+  authGuard,
+  validateBody(patchMapaSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.updateMapa(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+          req.body,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.put(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/imagem',
+  authGuard,
+  validateBody(uploadMapaImagemSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.uploadMapaImagem(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+          req.body,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.get(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/imagem',
+  authGuard,
+  async (req, res, next) => {
+    try {
+      const { buffer, mime } = await service.getMapaImagem(
+        req.params.id as string,
+        req.userId!,
+        req.params.mapaId as string,
+      );
+      res.setHeader('Content-Type', mime);
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.send(buffer);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.post(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/ativar',
+  authGuard,
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.ativarMapa(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.delete(
+  '/mesas/:id/ao-vivo/mapas/:mapaId',
+  authGuard,
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.deleteMapa(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.put(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/posicoes/:combatenteId',
+  authGuard,
+  validateBody(upsertMapaPosicaoSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.upsertMapaPosicao(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+          req.params.combatenteId as string,
+          req.body,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.delete(
+  '/mesas/:id/ao-vivo/mapas/:mapaId/posicoes/:combatenteId',
+  authGuard,
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.removeMapaPosicao(
+          req.params.id as string,
+          req.userId!,
+          req.params.mapaId as string,
+          req.params.combatenteId as string,
+        ),
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+mesaAoVivoRouter.patch(
+  '/mesas/:id/ao-vivo/membros/:membroId/pixel-avatar',
+  authGuard,
+  validateBody(updateMembroPixelAvatarSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await service.updateMembroPixelAvatar(
+          req.params.id as string,
+          req.userId!,
+          req.params.membroId as string,
+          req.body,
         ),
       );
     } catch (err) {

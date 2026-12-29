@@ -20,7 +20,15 @@ export function createApp(): express.Express {
       origin: env.corsOrigins.length > 0 ? env.corsOrigins : !env.isProduction,
     }),
   );
-  app.use(express.json());
+  const defaultJsonParser = express.json();
+  const mapImageJsonParser = express.json({ limit: '4mb' });
+  app.use((req, res, next) => {
+    if (req.method === 'PUT' && /^\/mesas\/[^/]+\/ao-vivo\/mapas\/[^/]+\/imagem$/.test(req.path)) {
+      mapImageJsonParser(req, res, next);
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
 
   app.use(healthRouter);
   app.use(authRouter);

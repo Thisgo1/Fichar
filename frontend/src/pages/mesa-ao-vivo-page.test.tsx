@@ -10,6 +10,7 @@ import {
   aplicarDanoCura,
   aplicarDescanso,
   atacar,
+  createMapa,
   createRecurso,
   editarIniciativa,
   getMesaAoVivo,
@@ -18,6 +19,7 @@ import {
   subscribeMesaAoVivo,
   updateMembroMagia,
   updateRecurso,
+  upsertMapaPosicao,
 } from '../lib/mesa-ao-vivo-api'
 import type { MesaAoVivoDto } from '../mesas/types'
 
@@ -45,6 +47,15 @@ vi.mock('../lib/mesa-ao-vivo-api', () => ({
   createRecurso: vi.fn(),
   updateRecurso: vi.fn(),
   deleteRecurso: vi.fn(),
+  createMapa: vi.fn(),
+  updateMapa: vi.fn(),
+  uploadMapaImagem: vi.fn(),
+  ativarMapa: vi.fn(),
+  deleteMapa: vi.fn(),
+  upsertMapaPosicao: vi.fn(),
+  removeMapaPosicao: vi.fn(),
+  updateMembroPixelAvatar: vi.fn(),
+  fetchMapaCustomImageUrl: vi.fn(),
   subscribeMesaAoVivo: vi.fn(() => () => {}),
 }))
 
@@ -62,6 +73,8 @@ const editarIniMock = vi.mocked(editarIniciativa)
 const addItemMock = vi.mocked(addMembroItem)
 const addMagiaMock = vi.mocked(addMembroMagia)
 const updateMagiaMock = vi.mocked(updateMembroMagia)
+const createMapaMock = vi.mocked(createMapa)
+const upsertPosicaoMock = vi.mocked(upsertMapaPosicao)
 
 function baseMesa(overrides: Partial<MesaAoVivoDto> = {}): MesaAoVivoDto {
   return {
@@ -141,6 +154,8 @@ describe('MesaAoVivoPage', () => {
     addItemMock.mockReset()
     addMagiaMock.mockReset()
     updateMagiaMock.mockReset()
+    createMapaMock.mockReset()
+    upsertPosicaoMock.mockReset()
     subMock.mockReturnValue(() => {})
   })
 
@@ -432,5 +447,125 @@ describe('MesaAoVivoPage', () => {
     const select = await screen.findByLabelText('Token Pixel Art do combatente')
     await user.selectOptions(select, 'orc_raider')
     expect(container.querySelectorAll('canvas').length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('permite ao Mestre criar mapa preset rápido na área central e mover peça', async () => {
+    const user = userEvent.setup()
+    const mesaComMapa = baseMesa({
+      currentUserId: 'mestre-1',
+      mapas: [
+        {
+          id: 'mapa-1',
+          nome: 'Taverna do Javali',
+          presetId: 'preset_tavern',
+          hasCustomImage: false,
+          larguraCols: 20,
+          alturaRows: 15,
+          ativo: true,
+          updatedAt: '2026-12-29T12:00:00.000Z',
+        },
+      ],
+      mapaAtivo: {
+        id: 'mapa-1',
+        nome: 'Taverna do Javali',
+        presetId: 'preset_tavern',
+        hasCustomImage: false,
+        larguraCols: 20,
+        alturaRows: 15,
+        escalaMetros: 1.5,
+        gridVisivel: true,
+        gridOpacidade: 0.35,
+        ativo: true,
+        updatedAt: '2026-12-29T12:00:00.000Z',
+        posicoes: [{ combatenteId: 'comb-1', col: 3, row: 4, tamanho: 1, visivel: true }],
+      },
+    })
+
+    getMock.mockResolvedValueOnce(baseMesa())
+    createMapaMock.mockResolvedValueOnce(mesaComMapa)
+    upsertPosicaoMock.mockResolvedValueOnce({
+      ...mesaComMapa,
+      mapaAtivo: {
+        ...mesaComMapa.mapaAtivo!,
+        posicoes: [{ combatenteId: 'comb-1', col: 4, row: 4, tamanho: 1, visivel: true }],
+      },
+    })
+
+    renderPage()
+    await screen.findByText('Nenhum mapa ativo na mesa')
+
+    await user.click(screen.getByRole('button', { name: /Abrir Taverna \(Preset Rápido\)/i }))
+    expect(createMapaMock).toHaveBeenCalledWith(
+      'mesa-1',
+      expect.objectContaining({ presetId: 'preset_tavern', ativar: true }),
+    )
+
+    const peca = await screen.findByTestId('mapa-peca-comb-1')
+    peca.focus()
+    await user.keyboard('{ArrowRight}')
+
+    await waitFor(() => {
+      expect(upsertPosicaoMock).toHaveBeenCalledWith('mesa-1', 'mapa-1', 'comb-1', { col: 4, row: 4 })
+    })
+  })
+
+  it('permite ao Jogador mover apenas o próprio personagem no mapa ativo', async () => {
+    const user = userEvent.setup()
+    const mesaJogador = baseMesa({
+      role: 'JOGADOR',
+      currentUserId: 'u-1',
+      monstros: [
+        {
+          id: 'mon-1',
+          tipo: 'MONSTRO',
+          membroId: null,
+          sheetId: null,
+          nome: 'Ogro',
+          iniciativa: 8,
+          hpMax: 59,
+          hpAtual: 59,
+          hpTemp: 0,
+          ca: 11,
+          dex: 8,
+          condicoes: [],
+          posicionado: true,
+          ordem: 1,
+        },
+      ],
+      mapaAtivo: {
+        id: 'mapa-1',
+        nome: 'Cripta Sombria',
+        presetId: 'preset_crypt',
+        hasCustomImage: false,
+        larguraCols: 20,
+        alturaRows: 15,
+        escalaMetros: 1.5,
+        gridVisivel: true,
+        gridOpacidade: 0.35,
+        ativo: true,
+        updatedAt: '2026-12-29T12:00:00.000Z',
+        posicoes: [
+          { combatenteId: 'comb-1', col: 2, row: 2, tamanho: 1, visivel: true },
+          { combatenteId: 'mon-1', col: 8, row: 8, tamanho: 2, visivel: true },
+        ],
+      },
+    })
+
+    getMock.mockResolvedValueOnce(mesaJogador)
+    upsertPosicaoMock.mockResolvedValueOnce(mesaJogador)
+
+    renderPage()
+    const pecaMonstro = await screen.findByTestId('mapa-peca-mon-1')
+    pecaMonstro.focus()
+    await user.keyboard('{ArrowLeft}')
+    expect(upsertPosicaoMock).not.toHaveBeenCalled()
+
+    const pecaHeroi = screen.getByTestId('mapa-peca-comb-1')
+    expect(pecaHeroi.querySelector('canvas')).not.toBeNull()
+    pecaHeroi.focus()
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => {
+      expect(upsertPosicaoMock).toHaveBeenCalledWith('mesa-1', 'mapa-1', 'comb-1', { col: 2, row: 3 })
+    })
   })
 })

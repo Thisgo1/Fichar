@@ -1,5 +1,6 @@
 import { apiFetch, API_URL } from './api'
 import { getToken } from '../auth/token-storage'
+import type { CharacterBuild } from '../data/pixel-creator-assets'
 import type { MesaAoVivoDto } from '../mesas/types'
 
 export function getMesaAoVivo(mesaId: string): Promise<MesaAoVivoDto> {
@@ -219,6 +220,134 @@ export function deleteMembroMagia(mesaId: string, magiaId: string): Promise<Mesa
   return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/magias/${magiaId}`, {
     method: 'DELETE',
   })
+}
+
+export function createMapa(
+  mesaId: string,
+  input: {
+    nome: string
+    presetId?: string | null
+    larguraCols?: number
+    alturaRows?: number
+    escalaMetros?: number
+    gridVisivel?: boolean
+    gridOpacidade?: number
+    ativar?: boolean
+  },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas`, {
+    method: 'POST',
+    body: input,
+  })
+}
+
+export function updateMapa(
+  mesaId: string,
+  mapaId: string,
+  input: {
+    nome?: string
+    presetId?: string | null
+    larguraCols?: number
+    alturaRows?: number
+    escalaMetros?: number
+    gridVisivel?: boolean
+    gridOpacidade?: number
+  },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}`, {
+    method: 'PATCH',
+    body: input,
+  })
+}
+
+export function uploadMapaImagem(
+  mesaId: string,
+  mapaId: string,
+  dataUrl: string,
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/imagem`, {
+    method: 'PUT',
+    body: { dataUrl },
+  })
+}
+
+export function ativarMapa(mesaId: string, mapaId: string): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/ativar`, {
+    method: 'POST',
+  })
+}
+
+export function deleteMapa(mesaId: string, mapaId: string): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}`, {
+    method: 'DELETE',
+  })
+}
+
+export function upsertMapaPosicao(
+  mesaId: string,
+  mapaId: string,
+  combatenteId: string,
+  input: { col: number; row: number; tamanho?: number; visivel?: boolean },
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/posicoes/${combatenteId}`, {
+    method: 'PUT',
+    body: input,
+  })
+}
+
+export function removeMapaPosicao(
+  mesaId: string,
+  mapaId: string,
+  combatenteId: string,
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/posicoes/${combatenteId}`, {
+    method: 'DELETE',
+  })
+}
+
+export function updateMembroPixelAvatar(
+  mesaId: string,
+  membroId: string,
+  pixelAvatar: CharacterBuild,
+): Promise<MesaAoVivoDto> {
+  return apiFetch<MesaAoVivoDto>(`/mesas/${mesaId}/ao-vivo/membros/${membroId}/pixel-avatar`, {
+    method: 'PATCH',
+    body: { pixelAvatar },
+  })
+}
+
+const mapImageCache = new Map<string, Promise<string>>()
+
+export function fetchMapaCustomImageUrl(
+  mesaId: string,
+  mapaId: string,
+  updatedAt: string,
+): Promise<string> {
+  const cacheKey = `${mapaId}:${updatedAt}`
+  const cached = mapImageCache.get(cacheKey)
+  if (cached) return cached
+
+  const promise = (async () => {
+    const token = getToken()
+    const headers: Record<string, string> = {}
+    if (token) {
+      headers.Authorization = `Bearer ${token}`
+    }
+    const res = await fetch(`${API_URL}/mesas/${mesaId}/ao-vivo/mapas/${mapaId}/imagem`, {
+      headers,
+    })
+    if (!res.ok) {
+      throw new Error('Não foi possível carregar a imagem do mapa')
+    }
+    const blob = await res.blob()
+    return URL.createObjectURL(blob)
+  })().catch((err) => {
+    mapImageCache.delete(cacheKey)
+    throw err
+  })
+
+  mapImageCache.set(cacheKey, promise)
+  return promise
 }
 
 export function subscribeMesaAoVivo(mesaId: string, onUpdate: () => void): () => void {

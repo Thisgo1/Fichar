@@ -73,3 +73,7 @@ _Avoid_: unidade, token, participante de combate
 **Descanso**:
 Ação na Mesa que restaura HP conforme as regras do sistema em uso (no D&D 5e, curto ou longo).
 _Avoid_: descanso de sessão
+
+**Mapa**:
+Tabuleiro tático em grade pertencente à Mesa (com uma cena ativa por vez), onde os Combatentes ocupam células posicionadas pelo Mestre ou pelos próprios Jogadores.
+_Avoid_: battlemap, cena de sessão
