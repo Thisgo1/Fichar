@@ -186,6 +186,12 @@ export function MesaAoVivoPage() {
     return MONSTER_PIXEL_PRESETS.find((p) => p.id === presetId)?.build ?? null
   }
 
+  function resolveAvatarImage(ref: SelectedRef): string | null {
+    if (ref.kind !== 'COMBATENTE' || ref.combatente.pixelAvatar) return null
+    const presetId = monsterTokens[ref.combatente.id]
+    return MONSTER_PIXEL_PRESETS.find((p) => p.id === presetId)?.imageSrc ?? null
+  }
+
   useEffect(() => {
     if (!id) return
     getMesaAoVivo(id)
@@ -634,7 +640,18 @@ export function MesaAoVivoPage() {
                     </select>
                     {customMonToken && (() => {
                       const preset = MONSTER_PIXEL_PRESETS.find((p) => p.id === customMonToken)
-                      return preset ? (
+                      if (!preset) return null
+                      if (preset.imageSrc) {
+                        return (
+                          <img
+                            src={preset.imageSrc}
+                            alt={preset.label}
+                            className="size-7 shrink-0 rounded border border-border/60 bg-slate-950/30 object-cover"
+                            style={{ imageRendering: 'pixelated' }}
+                          />
+                        )
+                      }
+                      return preset.build ? (
                         <PixelAvatarCanvas
                           build={preset.build}
                           className="size-7 shrink-0 rounded border border-border/60 bg-slate-950/30"
@@ -690,19 +707,26 @@ export function MesaAoVivoPage() {
                             {isTurn && <Play className="size-3 fill-rose-500 text-rose-500" />}
                             {(() => {
                               const avatar = resolveAvatar(ref)
-                              if (avatar) {
+                              const avatarImg = resolveAvatarImage(ref)
+                              const tokenClass = `size-9 shrink-0 rounded-lg border bg-slate-950/30 transition-all ${
+                                hpAtual === 0
+                                  ? 'border-rose-500/60 opacity-50 grayscale'
+                                  : isTurn
+                                    ? 'border-rose-500 ring-2 ring-rose-500/70'
+                                    : 'border-border/60'
+                              }`
+                              if (avatarImg) {
                                 return (
-                                  <PixelAvatarCanvas
-                                    build={avatar}
-                                    className={`size-9 shrink-0 rounded-lg border bg-slate-950/30 transition-all ${
-                                      hpAtual === 0
-                                        ? 'border-rose-500/60 opacity-50 grayscale'
-                                        : isTurn
-                                          ? 'border-rose-500 ring-2 ring-rose-500/70'
-                                          : 'border-border/60'
-                                    }`}
+                                  <img
+                                    src={avatarImg}
+                                    alt={nome}
+                                    className={`${tokenClass} object-cover`}
+                                    style={{ imageRendering: 'pixelated' }}
                                   />
                                 )
+                              }
+                              if (avatar) {
+                                return <PixelAvatarCanvas build={avatar} className={tokenClass} />
                               }
                               if (isMonstro) return <Skull className="size-3.5 text-rose-500" />
                               if (isFamiliar) return <PawPrint className="size-3.5 text-amber-500" />
@@ -936,6 +960,17 @@ export function MesaAoVivoPage() {
                   <CardTitle className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
                     {(() => {
                       const avatar = resolveAvatar(selected)
+                      const avatarImg = resolveAvatarImage(selected)
+                      if (avatarImg) {
+                        return (
+                          <img
+                            src={avatarImg}
+                            alt={selected.kind === 'MEMBRO' ? selected.membro.nome : selected.combatente.nome}
+                            className="size-9 shrink-0 rounded-lg border border-border/60 bg-slate-950/30 object-cover"
+                            style={{ imageRendering: 'pixelated' }}
+                          />
+                        )
+                      }
                       return avatar ? (
                         <PixelAvatarCanvas
                           build={avatar}

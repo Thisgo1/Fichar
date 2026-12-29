@@ -65,6 +65,7 @@ describe('PixelCharacterBuilder', () => {
     await user.click(screen.getByRole('button', { name: 'Arma' }))
     expect(screen.getByText('Besta Pesada')).toBeInTheDocument()
     expect(screen.getByText('Mosquete')).toBeInTheDocument()
+    expect(screen.getByText('Alabarda')).toBeInTheDocument()
 
     // Switch to Call of Cthulhu 7e
     await user.click(screen.getByRole('button', { name: 'Chamado de Cthulhu 7e' }))
@@ -91,6 +92,7 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Tomo & Lanterna')).toBeInTheDocument()
     expect(screen.getByText('Espingarda Cal. 12')).toBeInTheDocument()
     expect(screen.getByText('Câmera Vintage')).toBeInTheDocument()
+    expect(screen.getByText('Lupa de Investigador')).toBeInTheDocument()
     expect(screen.queryByText('Machado Grande')).not.toBeInTheDocument()
     expect(screen.queryByText('Besta Pesada')).not.toBeInTheDocument()
     expect(screen.queryByText('Mosquete')).not.toBeInTheDocument()
