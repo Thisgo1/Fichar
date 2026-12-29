@@ -28,6 +28,16 @@ export const env = {
   port: Number(process.env.PORT ?? 3000),
   jwtSecret: resolveJwtSecret(),
   bcryptRounds: isTest ? 4 : 10,
+  isTest,
   isProduction,
   corsOrigins: parseCorsOrigins(process.env.CORS_ORIGIN),
+  appUrl: process.env.APP_URL?.trim() || 'http://localhost:5173',
+  smtp: {
+    host: process.env.SMTP_HOST?.trim() || '',
+    port: Number(process.env.SMTP_PORT ?? 587),
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER?.trim() || '',
+    pass: process.env.SMTP_PASS?.trim() || '',
+    from: process.env.SMTP_FROM?.trim() || 'Fichar <no-reply@fichar.local>',
+  },
 };

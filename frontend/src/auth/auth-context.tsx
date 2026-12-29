@@ -6,6 +6,7 @@ export interface PublicUser {
   id: string
   name: string
   email: string
+  emailVerified?: boolean
   createdAt: string
 }
 
@@ -20,6 +21,11 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>
   register: (name: string, email: string, password: string) => Promise<void>
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
+  updateProfile: (name: string) => Promise<PublicUser>
+  logoutAll: () => Promise<void>
+  resendVerification: () => Promise<{ alreadyVerified: boolean }>
+  deleteAccount: (password: string) => Promise<void>
+  refreshUser: () => Promise<void>
   logout: () => void
 }
 
@@ -66,13 +72,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  async function updateProfile(name: string): Promise<PublicUser> {
+    const updated = await apiFetch<PublicUser>('/auth/me', {
+      method: 'PATCH',
+      body: { name },
+    })
+    setUser(updated)
+    return updated
+  }
+
+  async function logoutAll(): Promise<void> {
+    await apiFetch<void>('/auth/logout-all', { method: 'POST' })
+    clearToken()
+    setUser(null)
+  }
+
+  async function resendVerification(): Promise<{ alreadyVerified: boolean }> {
+    return apiFetch<{ alreadyVerified: boolean }>('/auth/verify-email/resend', {
+      method: 'POST',
+    })
+  }
+
+  async function deleteAccount(password: string): Promise<void> {
+    await apiFetch<void>('/auth/me', {
+      method: 'DELETE',
+      body: { password },
+    })
+    clearToken()
+    setUser(null)
+  }
+
+  async function refreshUser(): Promise<void> {
+    if (!getToken()) return
+    const fresh = await apiFetch<PublicUser>('/auth/me')
+    setUser(fresh)
+  }
+
   function logout(): void {
     clearToken()
     setUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, changePassword, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        register,
+        changePassword,
+        updateProfile,
+        logoutAll,
+        resendVerification,
+        deleteAccount,
+        refreshUser,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )

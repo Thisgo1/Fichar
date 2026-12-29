@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
 import { ApiError } from '../lib/api'
+import { PasswordInput, PasswordStrengthIndicator } from '@/components/password-input'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -20,12 +21,24 @@ export function RegisterPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+
+    if (password !== confirmPassword) {
+      setError('As senhas não coincidem')
+      return
+    }
+    if (!acceptedTerms) {
+      setError('Você precisa aceitar os Termos de Uso e a Política de Privacidade')
+      return
+    }
+
     setSubmitting(true)
     try {
       await register(name, email, password)
@@ -38,7 +51,7 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>Criar conta</CardTitle>
@@ -51,6 +64,7 @@ export function RegisterPage() {
               <Input
                 id="name"
                 required
+                minLength={2}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Seu nome de jogador"
@@ -69,15 +83,44 @@ export function RegisterPage() {
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="password">Senha</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 required
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              <PasswordStrengthIndicator password={password} />
             </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="confirm-password">Confirmar senha</Label>
+              <PasswordInput
+                id="confirm-password"
+                required
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </div>
+            <label className="flex items-start gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-0.5 accent-primary"
+              />
+              <span>
+                Li e aceito os{' '}
+                <Link to="/termos" className="text-primary underline">
+                  Termos de Uso
+                </Link>{' '}
+                e a{' '}
+                <Link to="/privacidade" className="text-primary underline">
+                  Política de Privacidade
+                </Link>
+                .
+              </span>
+            </label>
             {error && <p className="text-sm text-destructive">{error}</p>}
           </CardContent>
           <CardFooter className="flex flex-col gap-3">

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
 import { ApiError } from '../lib/api'
+import { PasswordInput } from '@/components/password-input'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -37,7 +38,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>Entrar no Fichar</CardTitle>
@@ -57,10 +58,17 @@ export function LoginPage() {
               />
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="password">Senha</Label>
-              <Input
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Senha</Label>
+                <Link
+                  to="/forgot-password"
+                  className="text-xs text-primary hover:underline"
+                >
+                  Esqueci minha senha
+                </Link>
+              </div>
+              <PasswordInput
                 id="password"
-                type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -81,6 +89,16 @@ export function LoginPage() {
           </CardFooter>
         </form>
       </Card>
+
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <Link to="/termos" className="hover:underline">
+          Termos de Uso
+        </Link>
+        <span>·</span>
+        <Link to="/privacidade" className="hover:underline">
+          Política de Privacidade
+        </Link>
+      </div>
     </div>
   )
 }
