@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PixelAvatarCanvas } from '../components/pixel-avatar-canvas'
+import { MONSTER_PIXEL_PRESETS, type CharacterBuild } from '../data/pixel-creator-assets'
 import {
   ArrowLeft,
   Backpack,
@@ -118,6 +119,40 @@ export function MesaAoVivoPage() {
   const [customMonHp, setCustomMonHp] = useState<number>(20)
   const [customMonCa, setCustomMonCa] = useState<number>(13)
   const [customMonDex, setCustomMonDex] = useState<number>(12)
+  const [monsterTokens, setMonsterTokens] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    if (!id) return
+    try {
+      const raw = localStorage.getItem(`fichar:mesa:${id}:monster-tokens`)
+      if (raw) setMonsterTokens(JSON.parse(raw) as Record<string, string>)
+    } catch {
+      // ignore storage errors
+    }
+  }, [id])
+
+  function setCombatantPresetToken(combatenteId: string, presetId: string) {
+    setMonsterTokens((prev) => {
+      const next = { ...prev }
+      if (!presetId) delete next[combatenteId]
+      else next[combatenteId] = presetId
+      if (id) {
+        try {
+          localStorage.setItem(`fichar:mesa:${id}:monster-tokens`, JSON.stringify(next))
+        } catch {
+          // ignore
+        }
+      }
+      return next
+    })
+  }
+
+  function resolveAvatar(ref: SelectedRef): Partial<CharacterBuild> | null {
+    if (ref.kind === 'MEMBRO') return ref.membro.pixelAvatar ?? null
+    if (ref.combatente.pixelAvatar) return ref.combatente.pixelAvatar
+    const presetId = monsterTokens[ref.combatente.id]
+    return MONSTER_PIXEL_PRESETS.find((p) => p.id === presetId)?.build ?? null
+  }
 
   useEffect(() => {
     if (!id) return
@@ -497,18 +532,20 @@ export function MesaAoVivoPage() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="inline-flex items-center gap-2 font-semibold">
                             {isTurn && <Play className="size-3 fill-rose-500 text-rose-500" />}
-                            {ref.kind === 'MEMBRO' && ref.membro.pixelAvatar ? (
-                              <PixelAvatarCanvas
-                                build={ref.membro.pixelAvatar}
-                                className="size-9 shrink-0 rounded-lg border border-border/60 bg-slate-950/30"
-                              />
-                            ) : isMonstro ? (
-                              <Skull className="size-3.5 text-rose-500" />
-                            ) : isFamiliar ? (
-                              <PawPrint className="size-3.5 text-amber-500" />
-                            ) : (
-                              <User className="size-3.5 text-sky-500" />
-                            )}
+                            {(() => {
+                              const avatar = resolveAvatar(ref)
+                              if (avatar) {
+                                return (
+                                  <PixelAvatarCanvas
+                                    build={avatar}
+                                    className="size-9 shrink-0 rounded-lg border border-border/60 bg-slate-950/30"
+                                  />
+                                )
+                              }
+                              if (isMonstro) return <Skull className="size-3.5 text-rose-500" />
+                              if (isFamiliar) return <PawPrint className="size-3.5 text-amber-500" />
+                              return <User className="size-3.5 text-sky-500" />
+                            })()}
                             {nome}
                           </span>
                           {ca !== null && (
@@ -660,14 +697,17 @@ export function MesaAoVivoPage() {
               <CardHeader className="pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                    {selected.kind === 'MEMBRO' && selected.membro.pixelAvatar ? (
-                      <PixelAvatarCanvas
-                        build={selected.membro.pixelAvatar}
-                        className="size-9 shrink-0 rounded-lg border border-border/60 bg-slate-950/30"
-                      />
-                    ) : (
-                      <Crosshair className="size-4 text-sky-500" />
-                    )}
+                    {(() => {
+                      const avatar = resolveAvatar(selected)
+                      return avatar ? (
+                        <PixelAvatarCanvas
+                          build={avatar}
+                          className="size-9 shrink-0 rounded-lg border border-border/60 bg-slate-950/30"
+                        />
+                      ) : (
+                        <Crosshair className="size-4 text-sky-500" />
+                      )
+                    })()}
                     Inspetor · {selected.kind === 'MEMBRO' ? selected.membro.nome : selected.combatente.nome}
                   </CardTitle>
                   {selected.kind === 'MEMBRO' && (
@@ -738,6 +778,24 @@ export function MesaAoVivoPage() {
                       {CONDICOES_5E.map((c) => (
                         <option key={c} value={c}>
                           {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {isMestre && selected.kind === 'COMBATENTE' && !selected.combatente.pixelAvatar && (
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/30 px-2.5 py-1.5">
+                    <span className="font-medium text-muted-foreground">Token Pixel Art</span>
+                    <select
+                      aria-label="Token Pixel Art do combatente"
+                      className="rounded border bg-background px-2 py-1 text-xs"
+                      value={monsterTokens[selected.combatente.id] ?? ''}
+                      onChange={(e) => setCombatantPresetToken(selected.combatente.id, e.target.value)}
+                    >
+                      <option value="">Ícone padrão</option>
+                      {MONSTER_PIXEL_PRESETS.map((preset) => (
+                        <option key={preset.id} value={preset.id}>
+                          {preset.label}
                         </option>
                       ))}
                     </select>

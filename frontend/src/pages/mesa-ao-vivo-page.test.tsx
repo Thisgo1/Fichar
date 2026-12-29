@@ -400,4 +400,37 @@ describe('MesaAoVivoPage', () => {
     await screen.findByText('Mina de Phandelver — Ao Vivo')
     expect(container.querySelectorAll('canvas').length).toBeGreaterThanOrEqual(1)
   })
+
+  it('permite escolher token pixel art para monstro no Inspetor', async () => {
+    const user = userEvent.setup()
+    getMock.mockResolvedValueOnce(
+      baseMesa({
+        monstros: [
+          {
+            id: 'mon-1',
+            tipo: 'MONSTRO',
+            membroId: null,
+            sheetId: null,
+            nome: 'Orc Saqueador',
+            iniciativa: 10,
+            hpMax: 15,
+            hpAtual: 15,
+            hpTemp: 0,
+            ca: 13,
+            dex: 12,
+            condicoes: [],
+            posicionado: true,
+            ordem: 1,
+          },
+        ],
+      }),
+    )
+
+    const { container } = renderPage()
+    await screen.findByText('Mina de Phandelver — Ao Vivo')
+    await user.click(screen.getByText('Orc Saqueador'))
+    const select = await screen.findByLabelText('Token Pixel Art do combatente')
+    await user.selectOptions(select, 'orc_raider')
+    expect(container.querySelectorAll('canvas').length).toBeGreaterThanOrEqual(1)
+  })
 })

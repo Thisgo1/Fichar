@@ -30,6 +30,7 @@ describe('PixelCharacterBuilder', () => {
     expect(screen.getByText('Assustado')).toBeInTheDocument()
     expect(screen.getByText('Olhos Arcanos')).toBeInTheDocument()
     expect(screen.getByText('Óculos Redondos')).toBeInTheDocument()
+    expect(screen.getByText('Máscara de Ladino')).toBeInTheDocument()
     expect(screen.getByText('Cicatriz de Batalha')).toBeInTheDocument()
     expect(screen.getByText('Bigode Clássico')).toBeInTheDocument()
     expect(screen.getByText('Barba Curta')).toBeInTheDocument()
@@ -40,6 +41,8 @@ describe('PixelCharacterBuilder', () => {
     await user.click(screen.getByRole('button', { name: 'Capa' }))
     expect(screen.getByText('Capa Vermelha')).toBeInTheDocument()
     expect(screen.getByText('Mochila de Aventureiro')).toBeInTheDocument()
+    expect(screen.getByText('Manto Élfico')).toBeInTheDocument()
+    expect(screen.getByText('Aljava de Flechas')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Roupa' }))
     expect(screen.getByText('Camisa de Botão & Calça')).toBeInTheDocument()
@@ -80,6 +83,7 @@ describe('PixelCharacterBuilder', () => {
     await user.click(screen.getByRole('button', { name: 'Fundo' }))
     expect(screen.getByText('Biblioteca Miskatonic')).toBeInTheDocument()
     expect(screen.getByText('Beco de Arkham')).toBeInTheDocument()
+    expect(screen.getByText('Mansão Vitoriana')).toBeInTheDocument()
     expect(screen.queryByText('Taverna')).not.toBeInTheDocument()
   })
 
