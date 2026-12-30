@@ -7,6 +7,7 @@ import type { ConvitePreviewDto } from '../mesas/types'
 import type { SheetDto } from '../sheets/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { LoadingStatus, SkeletonContainer } from '@/components/ui/skeleton'
 
 export function EntrarMesaPage() {
   const { code } = useParams<{ code: string }>()
@@ -53,7 +54,36 @@ export function EntrarMesaPage() {
   }
 
   if (!preview) {
-    return <p className="text-muted-foreground">Carregando...</p>
+    return (
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-4 p-6">
+        <LoadingStatus loading message="Carregando convite da mesa..." />
+        <SkeletonContainer>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Nome da mesa</h2>
+              </CardTitle>
+              <CardDescription>
+                <p data-skeleton-lines="1">Mesa de Mestre · 3 membros</p>
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <p data-skeleton-lines="1" className="text-sm">
+                Com qual ficha você quer entrar?
+              </p>
+              <ul className="flex flex-col gap-2">
+                {[0, 1].map((idx) => (
+                  <li key={idx} className="text-sm">
+                    <span>Personagem disponível</span>
+                  </li>
+                ))}
+              </ul>
+              <Button type="button">Entrar na mesa</Button>
+            </CardContent>
+          </Card>
+        </SkeletonContainer>
+      </div>
+    )
   }
 
   const joinable =

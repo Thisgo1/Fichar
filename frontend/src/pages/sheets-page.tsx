@@ -9,6 +9,7 @@ import { SHEET_KIND_LABELS, type SheetDto, type SheetKind } from '../sheets/type
 import { SheetShareDialog } from '@/components/sheet-share-dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { CardGridSkeleton, LoadingStatus, SkeletonContainer } from '@/components/ui/skeleton'
 
 function summary(sheet: SheetDto): string {
   const { race, class: cls, level } = sheet.values as {
@@ -44,14 +45,17 @@ export function SheetsPage() {
     setSheets(await listSheets())
   }
 
-  if (sheets === null) {
-    return <p className="mx-auto max-w-6xl p-6 text-muted-foreground">Carregando...</p>
-  }
-
-  const visiveis = kindFilter === 'TODAS' ? sheets : sheets.filter((s) => s.kind === kindFilter)
+  const isLoading = sheets === null
+  const visiveis =
+    sheets === null
+      ? []
+      : kindFilter === 'TODAS'
+        ? sheets
+        : sheets.filter((s) => s.kind === kindFilter)
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
+      <LoadingStatus loading={isLoading} message="Carregando fichas..." />
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">Minhas fichas</h2>
         <Link to="/sheets/new" className={buttonVariants()}>
@@ -66,13 +70,18 @@ export function SheetsPage() {
             size="sm"
             variant={kindFilter === tab.value ? 'default' : 'outline'}
             onClick={() => setKindFilter(tab.value)}
+            disabled={isLoading}
           >
             {tab.label}
           </Button>
         ))}
       </div>
 
-      {sheets.length === 0 ? (
+      {isLoading ? (
+        <SkeletonContainer>
+          <CardGridSkeleton count={6} showAvatar />
+        </SkeletonContainer>
+      ) : sheets.length === 0 ? (
         <p className="text-muted-foreground">
           Nenhuma ficha ainda. Crie sua primeira ficha de personagem!
         </p>

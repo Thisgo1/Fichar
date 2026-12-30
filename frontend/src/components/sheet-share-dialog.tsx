@@ -6,6 +6,7 @@ import type { SheetShareDto } from '@/sheets/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { LoadingStatus, SkeletonContainer } from '@/components/ui/skeleton'
 
 interface SheetShareDialogProps {
   sheet: { id: string; name: string } | null
@@ -151,8 +152,17 @@ export function SheetShareDialog({ sheet, onClose }: SheetShareDialogProps) {
             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Com quem está compartilhada
             </h4>
+            <LoadingStatus loading={loading} message="Carregando compartilhamentos..." />
             {loading ? (
-              <p className="text-xs text-muted-foreground">Carregando...</p>
+              <SkeletonContainer>
+                <ul className="divide-y rounded-xl border bg-background/60">
+                  {[0, 1].map((idx) => (
+                    <li key={idx} className="px-3 py-2.5 text-xs">
+                      <span>Usuário compartilhado</span>
+                    </li>
+                  ))}
+                </ul>
+              </SkeletonContainer>
             ) : shares.length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 Esta ficha ainda não foi compartilhada com ninguém.

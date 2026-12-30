@@ -1,12 +1,13 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
 import { AppHeader } from './app-header'
+import { AppShellSkeleton } from './ui/skeleton'
 
 export function ProtectedRoute() {
   const { user, loading } = useAuth()
 
   if (loading) {
-    return <p className="p-8 text-muted-foreground">Carregando...</p>
+    return <AppShellSkeleton />
   }
 
   if (!user) {

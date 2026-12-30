@@ -91,6 +91,7 @@ import { MAGIAS_DETALHES } from '@/data/compendio-5e-detalhes'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { LoadingStatus, SkeletonContainer } from '@/components/ui/skeleton'
 
 function hpBarColor(hp: number, hpMax: number): string {
   const pct = Math.round((hp / hpMax) * 100)
@@ -226,7 +227,87 @@ export function MesaAoVivoPage() {
     return <p className="text-sm text-destructive">{error}</p>
   }
   if (!mesa) {
-    return <p className="text-muted-foreground">Carregando mesa ao vivo...</p>
+    return (
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 sm:p-6">
+        <LoadingStatus loading message="Carregando mesa ao vivo..." />
+        <SkeletonContainer className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Button type="button" variant="outline" size="sm">
+                Voltar
+              </Button>
+              <h2 className="w-44 text-xl font-bold">Mesa ao Vivo</h2>
+            </div>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" size="sm">
+                Descanso curto
+              </Button>
+              <Button type="button" size="sm">
+                Rolar iniciativa
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <Card className="lg:col-span-3">
+              <CardHeader>
+                <CardTitle className="text-base">
+                  <h3>Combatentes</h3>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="flex flex-col gap-2.5">
+                  {[0, 1, 2, 3].map((idx) => (
+                    <li key={idx} className="text-sm">
+                      <span>Combatente da mesa</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-6">
+              <CardHeader>
+                <CardTitle className="text-base">
+                  <h3>Mapa tático</h3>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div data-skeleton-media="" className="aspect-video w-full rounded-xl" />
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-3">
+              <CardHeader>
+                <CardTitle className="text-base">
+                  <h3>Inspetor</h3>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <div data-skeleton-media="" className="avatar h-12 w-12 shrink-0" />
+                  <div className="flex flex-1 flex-col gap-1">
+                    <h4 className="text-sm font-semibold">Personagem selecionado</h4>
+                    <p data-skeleton-lines="1" className="text-xs">HP e Classe de Armadura</p>
+                  </div>
+                </div>
+                <p data-skeleton-lines="3" className="text-sm">
+                  Atributos, ações e recursos do combatente selecionado
+                </p>
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" size="sm">
+                    Atacar
+                  </Button>
+                  <Button type="button" variant="outline" size="sm">
+                    Curar
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </SkeletonContainer>
+      </div>
+    )
   }
 
   const isMestre = mesa.role === 'MESTRE'

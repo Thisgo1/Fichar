@@ -12,6 +12,7 @@ import type { CharacterBuild } from '@/data/pixel-creator-assets'
 import { SheetShareDialog } from '@/components/sheet-share-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { LoadingStatus, SkeletonContainer } from '@/components/ui/skeleton'
 
 function displayValue(value: unknown): string {
   if (value === undefined || value === null || value === '') return '—'
@@ -51,7 +52,49 @@ export function SheetViewPage() {
   }
 
   if (!sheet) {
-    return <p className="text-muted-foreground">Carregando...</p>
+    return (
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
+        <LoadingStatus loading message="Carregando ficha..." />
+        <SkeletonContainer className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div data-skeleton-media="" className="h-16 w-16 shrink-0 rounded-xl" />
+              <div className="flex flex-col gap-1.5">
+                <span data-skeleton-chip="" className="w-24 rounded px-2 py-0.5 text-xs">
+                  Personagem
+                </span>
+                <h2 className="w-48 text-xl font-bold">Nome da ficha</h2>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button type="button" variant="outline" size="sm">
+                Compartilhar
+              </Button>
+              <Button type="button" variant="outline" size="sm">
+                Editar ficha
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {[0, 1].map((idx) => (
+              <Card key={idx}>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    <h3>Seção da ficha</h3>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <p data-skeleton-lines="1">Campo principal</p>
+                  <p data-skeleton-lines="2">Detalhes e atributos do personagem</p>
+                  <p data-skeleton-lines="1">Valor secundário</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </SkeletonContainer>
+      </div>
+    )
   }
 
   return (
