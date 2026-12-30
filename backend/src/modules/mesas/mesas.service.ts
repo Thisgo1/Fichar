@@ -26,6 +26,7 @@ export interface MembroDto {
 export interface MesaDto {
   id: string;
   name: string;
+  nivel: number | null;
   ownerId: string;
   inviteCode?: string;
   role: PapelMembro;
@@ -37,6 +38,7 @@ export interface MesaDto {
 export interface MesaSummaryDto {
   id: string;
   name: string;
+  nivel: number | null;
   role: PapelMembro;
   memberCount: number;
   updatedAt: Date;
@@ -103,12 +105,13 @@ async function generateUniqueInviteCode(): Promise<string> {
 export async function createMesa(userId: string, input: CreateMesaInput): Promise<MesaDto> {
   const inviteCode = await generateUniqueInviteCode();
   const mesa = await prisma.mesa.create({
-    data: { name: input.name, ownerId: userId, inviteCode },
+    data: { name: input.name, nivel: input.nivel ?? null, ownerId: userId, inviteCode },
   });
 
   return {
     id: mesa.id,
     name: mesa.name,
+    nivel: mesa.nivel ?? null,
     ownerId: mesa.ownerId,
     inviteCode: mesa.inviteCode,
     role: 'MESTRE',
@@ -116,6 +119,38 @@ export async function createMesa(userId: string, input: CreateMesaInput): Promis
     createdAt: mesa.createdAt,
     updatedAt: mesa.updatedAt,
   };
+}
+
+async function syncSheetLevel(sheetId: string, nivel: number): Promise<void> {
+  const sheet = await prisma.sheet.findUnique({
+    where: { id: sheetId },
+    include: { template: { select: { system: true } } },
+  });
+  if (!sheet || sheet.template.system === 'Chamado de Cthulhu 7e') return;
+  try {
+    const parsed = JSON.parse(sheet.values) as Record<string, unknown>;
+    const updated = {
+      ...parsed,
+      level: nivel,
+      proficiencyBonus: Math.ceil(nivel / 4) + 1,
+    };
+    await prisma.sheet.update({
+      where: { id: sheetId },
+      data: { values: JSON.stringify(updated) },
+    });
+  } catch {
+    // ignora valores malformados
+  }
+}
+
+async function syncMesaMembersLevel(mesaId: string, nivel: number): Promise<void> {
+  const members = await prisma.membro.findMany({
+    where: { mesaId },
+    select: { sheetId: true },
+  });
+  for (const m of members) {
+    await syncSheetLevel(m.sheetId, nivel);
+  }
 }
 
 export async function listMyMesas(userId: string): Promise<MesaSummaryDto[]> {
@@ -128,6 +163,7 @@ export async function listMyMesas(userId: string): Promise<MesaSummaryDto[]> {
   return mesas.map((mesa) => ({
     id: mesa.id,
     name: mesa.name,
+    nivel: mesa.nivel ?? null,
     role: mesa.ownerId === userId ? ('MESTRE' as const) : ('JOGADOR' as const),
     memberCount: mesa._count.members,
     updatedAt: mesa.updatedAt,
@@ -180,6 +216,7 @@ export async function getMesaLobby(mesaId: string, userId: string): Promise<Mesa
   return {
     id: mesa.id,
     name: mesa.name,
+    nivel: mesa.nivel ?? null,
     ownerId: mesa.ownerId,
     inviteCode: isOwner ? mesa.inviteCode : undefined,
     role: isOwner ? 'MESTRE' : 'JOGADOR',
@@ -215,6 +252,9 @@ export async function joinMesa(mesaId: string, userId: string, input: JoinMesaIn
   const stats = extractSheetStats(sheet);
 
   try {
+    if (mesa.nivel !== null) {
+      await syncSheetLevel(sheet.id, mesa.nivel);
+    }
     const membro = await prisma.membro.create({
       data: { mesaId: mesa.id, userId, sheetId: sheet.id, hpAtual: stats.hpMax },
       include: { user: true, sheet: true },
@@ -264,7 +304,14 @@ export async function renameMesa(mesaId: string, userId: string, input: RenameMe
   const mesa = await findMesa(mesaId);
   requireOwner(mesa, userId);
 
-  await prisma.mesa.update({ where: { id: mesaId }, data: { name: input.name } });
+  const data: { name?: string; nivel?: number | null } = {};
+  if (input.name !== undefined) data.name = input.name;
+  if (input.nivel !== undefined) data.nivel = input.nivel;
+
+  await prisma.mesa.update({ where: { id: mesaId }, data });
+  if (input.nivel !== undefined && input.nivel !== null) {
+    await syncMesaMembersLevel(mesaId, input.nivel);
+  }
   return getMesaLobby(mesaId, userId);
 }
 

@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Check, Layers, Sparkles, Wand2 } from 'lucide-react'
 import { ItemMagiaCard } from '@/components/item-magia-card'
 import { Button } from '@/components/ui/button'
 import { CLASSES_DETALHES } from '@/data/classes-5e-detalhes'
 import { ITENS_PRESETS, MAGIAS_PRESETS } from '@/data/compendio-5e'
 import { MAGIAS_DETALHES } from '@/data/compendio-5e-detalhes'
+import { KITS_INICIAIS_CLASSE } from '@/data/kits-iniciais-5e'
 import { RPG_ILLUSTRATIONS, RPG_PIXEL_ICONS } from '@/data/rpg-card-illustrations'
 import { SUBCLASSES_DETALHES } from '@/data/subclasses-5e-detalhes'
 
@@ -17,7 +18,8 @@ export interface ClassDeckPreset {
 interface ClassMiniDeckProps {
   presets: ClassDeckPreset[]
   selectedClass: string
-  onSelectClass: (className: string) => void
+  onSelectClass: (className: string, resolvedPreset: ClassDeckPreset) => void
+  onSelectKit?: (className: string, items: string[]) => void
   onApplyDeck: (preset: ClassDeckPreset, mode: 'full' | 'class-kit') => void
   appliedFeedback?: string | null
   disabled?: boolean
@@ -44,10 +46,20 @@ export function ClassMiniDeck({
   presets,
   selectedClass,
   onSelectClass,
+  onSelectKit,
   onApplyDeck,
   appliedFeedback,
   disabled = false,
 }: ClassMiniDeckProps) {
+  const [selectedKitByClass, setSelectedKitByClass] = useState<Record<string, 'A' | 'B' | 'C'>>({})
+  const [lastAppliedMode, setLastAppliedMode] = useState<'full' | 'class-kit' | null>(null)
+
+  useEffect(() => {
+    if (!lastAppliedMode) return
+    const timer = window.setTimeout(() => setLastAppliedMode(null), 2500)
+    return () => window.clearTimeout(timer)
+  }, [lastAppliedMode])
+
   const activePreset = useMemo(() => {
     if (presets.length === 0) return null
     return (
@@ -61,7 +73,19 @@ export function ClassMiniDeck({
   const classDetails = CLASSES_DETALHES[className]
   const subclassName = activePreset.values.subclass
   const subclassDetails = subclassName ? SUBCLASSES_DETALHES[subclassName] : undefined
-  const equipmentItems = splitCommaList(activePreset.values.equipment)
+  const classKits = KITS_INICIAIS_CLASSE[className] ?? []
+  const selectedKitId = selectedKitByClass[className] ?? classKits[0]?.id
+  const activeKit = classKits.find((k) => k.id === selectedKitId)
+  const equipmentItems = activeKit ? activeKit.items : splitCommaList(activePreset.values.equipment)
+  const resolvedPreset: ClassDeckPreset = activeKit
+    ? {
+        ...activePreset,
+        values: {
+          ...activePreset.values,
+          equipment: activeKit.items.join(', '),
+        },
+      }
+    : activePreset
   const spellItems = splitCommaList(activePreset.values.spells)
   const speciesLabel = activePreset.values.species || activePreset.values.race
 
@@ -97,6 +121,18 @@ export function ClassMiniDeck({
           const artKey = det?.ilustracao ?? 'espada'
           const art = RPG_ILLUSTRATIONS[artKey]
           const pixelIcon = RPG_PIXEL_ICONS[artKey]
+          const presetKits = KITS_INICIAIS_CLASSE[clsKey] ?? []
+          const presetKitId = selectedKitByClass[clsKey] ?? presetKits[0]?.id
+          const presetKit = presetKits.find((k) => k.id === presetKitId)
+          const presetWithKit: ClassDeckPreset = presetKit
+            ? {
+                ...preset,
+                values: {
+                  ...preset.values,
+                  equipment: presetKit.items.join(', '),
+                },
+              }
+            : preset
 
           return (
             <button
@@ -104,7 +140,7 @@ export function ClassMiniDeck({
               type="button"
               disabled={disabled}
               aria-pressed={isActive}
-              onClick={() => onSelectClass(clsKey)}
+              onClick={() => onSelectClass(clsKey, presetWithKit)}
               className={`group relative flex flex-col items-center gap-1 rounded-xl border p-2 text-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                 isActive
                   ? 'border-primary bg-primary/10 ring-2 ring-primary/60 shadow-sm'
@@ -157,24 +193,66 @@ export function ClassMiniDeck({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {appliedFeedback && (
+              <span
+                role="status"
+                aria-live="polite"
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                {appliedFeedback}
+              </span>
+            )}
             <Button
               type="button"
               size="sm"
               variant="outline"
               disabled={disabled}
-              onClick={() => onApplyDeck(activePreset, 'class-kit')}
+              className={
+                lastAppliedMode === 'class-kit'
+                  ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : undefined
+              }
+              onClick={() => {
+                setLastAppliedMode('class-kit')
+                onApplyDeck(resolvedPreset, 'class-kit')
+              }}
             >
-              Atribuir só kit da classe
+              {lastAppliedMode === 'class-kit' ? (
+                <>
+                  <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  Kit atribuído!
+                </>
+              ) : (
+                'Atribuir só kit da classe'
+              )}
             </Button>
             <Button
               type="button"
               size="sm"
               variant="default"
               disabled={disabled}
-              onClick={() => onApplyDeck(activePreset, 'full')}
+              className={
+                lastAppliedMode === 'full'
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-600'
+                  : undefined
+              }
+              onClick={() => {
+                setLastAppliedMode('full')
+                onApplyDeck(resolvedPreset, 'full')
+              }}
             >
-              <Wand2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              Atribuir Mini Deck completo
+              {lastAppliedMode === 'full' ? (
+                <>
+                  <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  Mini Deck atribuído!
+                </>
+              ) : (
+                <>
+                  <Wand2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  Atribuir Mini Deck completo
+                </>
+              )}
             </Button>
           </div>
         </div>
@@ -197,6 +275,40 @@ export function ClassMiniDeck({
             </span>
           ))}
         </div>
+
+        {/* Opções de kit inicial do livro (Opção A / B / Ouro) */}
+        {classKits.length > 0 && (
+          <div className="mb-3 flex flex-col gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Kit de Equipamento Inicial (Livro)
+            </span>
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3" role="group" aria-label="Escolher kit inicial do livro">
+              {classKits.map((kit) => {
+                const isKitActive = kit.id === selectedKitId
+                return (
+                  <button
+                    key={kit.id}
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={isKitActive}
+                    onClick={() => {
+                      setSelectedKitByClass((prev) => ({ ...prev, [className]: kit.id }))
+                      onSelectKit?.(className, kit.items)
+                    }}
+                    className={`flex flex-col items-start rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                      isKitActive
+                        ? 'border-primary bg-primary/10 ring-1 ring-primary/60'
+                        : 'border-border/70 bg-background/60 hover:border-primary/40'
+                    }`}
+                  >
+                    <span className="text-xs font-semibold text-foreground">{kit.label}</span>
+                    <span className="text-[11px] text-muted-foreground">{kit.subtitle}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Cartas agrupadas do Mini Deck */}
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

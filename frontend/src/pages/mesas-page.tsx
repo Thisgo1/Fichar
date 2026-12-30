@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { CardGridSkeleton, LoadingStatus, SkeletonContainer } from '@/components/ui/skeleton'
 
 function normalizeCode(raw: string): string {
   return raw.trim().toUpperCase()
@@ -16,6 +17,8 @@ export function MesasPage() {
   const navigate = useNavigate()
   const [mesas, setMesas] = useState<MesaSummaryDto[] | null>(null)
   const [nome, setNome] = useState('')
+  const [usarNivelMesa, setUsarNivelMesa] = useState(false)
+  const [nivelInicial, setNivelInicial] = useState(1)
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
 
@@ -28,7 +31,9 @@ export function MesasPage() {
     if (!nome.trim()) return
     setError(null)
     try {
-      const mesa = await createMesa({ name: nome.trim() })
+      const mesa = await createMesa(
+        usarNivelMesa ? { name: nome.trim(), nivel: nivelInicial } : { name: nome.trim() },
+      )
       navigate(`/mesas/${mesa.id}`)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível criar a mesa')
@@ -56,6 +61,33 @@ export function MesasPage() {
               <div className="flex flex-col gap-2">
                 <Label htmlFor="nova-mesa">Nome da mesa</Label>
                 <Input id="nova-mesa" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Dragon Heist" />
+              </div>
+              <div className="flex flex-col gap-2 rounded-lg border bg-background/50 p-2.5">
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-primary"
+                    checked={usarNivelMesa}
+                    onChange={(e) => setUsarNivelMesa(e.target.checked)}
+                  />
+                  Definir nível da mesa (opcional)
+                </label>
+                {usarNivelMesa && (
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="nivel-inicial-mesa" className="text-xs text-muted-foreground">
+                      Nível inicial:
+                    </Label>
+                    <Input
+                      id="nivel-inicial-mesa"
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={nivelInicial}
+                      onChange={(e) => setNivelInicial(Math.min(20, Math.max(1, Number(e.target.value) || 1)))}
+                      className="h-8 w-20 text-xs"
+                    />
+                  </div>
+                )}
               </div>
               {error && <p className="text-sm text-destructive">{error}</p>}
               <Button type="submit" disabled={!nome.trim()}>Criar mesa</Button>
@@ -85,8 +117,11 @@ export function MesasPage() {
         </Card>
       </div>
 
+      <LoadingStatus loading={mesas === null} message="Carregando mesas..." />
       {mesas === null ? (
-        <p className="text-muted-foreground">Carregando...</p>
+        <SkeletonContainer>
+          <CardGridSkeleton count={3} />
+        </SkeletonContainer>
       ) : mesas.length === 0 ? (
         <p className="text-muted-foreground">Nenhuma mesa ainda. Crie uma ou entre com um código.</p>
       ) : (
@@ -98,7 +133,8 @@ export function MesasPage() {
               </CardHeader>
               <CardContent className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">
-                  {mesa.role === 'MESTRE' ? 'Mestre' : 'Jogador'} · {mesa.memberCount} membro
+                  {mesa.role === 'MESTRE' ? 'Mestre' : 'Jogador'}
+                  {mesa.nivel != null ? ` · Nível ${mesa.nivel}` : ''} · {mesa.memberCount} membro
                   {mesa.memberCount === 1 ? '' : 's'}
                 </span>
                 <Link to={`/mesas/${mesa.id}`} className="text-sm text-primary underline">

@@ -28,6 +28,12 @@ const validators: Record<string, z.ZodType> = {
   'Chamado de Cthulhu 7e:MAGIA': dnd5eMagiaSchema,
 };
 
+export interface SheetMesaNivelDto {
+  mesaId: string;
+  mesaName: string;
+  nivel: number;
+}
+
 export interface SheetDto {
   id: string;
   kind: SheetKind;
@@ -38,6 +44,7 @@ export interface SheetDto {
   owner: boolean;
   canEdit: boolean;
   sharedByName: string | null;
+  mesaNivel?: SheetMesaNivelDto | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -70,6 +77,7 @@ function toSheetDto(
   owner = true,
   canEdit = owner,
   sharedByName: string | null = null,
+  mesaNivel: SheetMesaNivelDto | null = null,
 ): SheetDto {
   return {
     id: sheet.id,
@@ -81,6 +89,7 @@ function toSheetDto(
     owner,
     canEdit,
     sharedByName,
+    ...(mesaNivel ? { mesaNivel } : {}),
     createdAt: sheet.createdAt,
     updatedAt: sheet.updatedAt,
   };
@@ -190,6 +199,11 @@ export async function getSheet(userId: string, id: string): Promise<SheetDto> {
     include: {
       user: { select: { name: true } },
       shares: { where: { userId }, select: { canEdit: true } },
+      memberships: {
+        where: { mesa: { nivel: { not: null } } },
+        include: { mesa: { select: { id: true, name: true, nivel: true } } },
+        take: 1,
+      },
     },
   });
   if (!sheet) {
@@ -202,11 +216,22 @@ export async function getSheet(userId: string, id: string): Promise<SheetDto> {
     throw new AppError(404, 'Ficha não encontrada');
   }
 
+  const membershipWithLevel = sheet.memberships[0];
+  const mesaNivel: SheetMesaNivelDto | null =
+    membershipWithLevel && membershipWithLevel.mesa.nivel !== null
+      ? {
+          mesaId: membershipWithLevel.mesa.id,
+          mesaName: membershipWithLevel.mesa.name,
+          nivel: membershipWithLevel.mesa.nivel,
+        }
+      : null;
+
   return toSheetDto(
     sheet,
     isOwner,
     isOwner || Boolean(share?.canEdit),
     isOwner ? null : sheet.user.name,
+    mesaNivel,
   );
 }
 

@@ -9,6 +9,7 @@ import { PixelCharacterBuilder } from '@/components/pixel-character-builder'
 import { DEFAULT_CHARACTER_BUILD, type CharacterBuild } from '@/data/pixel-creator-assets'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { LoadingStatus, SkeletonContainer } from '@/components/ui/skeleton'
 import { Label } from '@/components/ui/label'
 
 function kindIcon(kind: SheetKind) {
@@ -132,18 +133,78 @@ export function SheetFormPage() {
   }
 
   if (!templates) {
+    if (error) {
+      return (
+        <div className="min-h-screen p-6 text-foreground">
+          <p className="text-sm text-destructive">{error}</p>
+        </div>
+      )
+    }
     return (
-      <div className="min-h-screen p-6 text-foreground">
-        <p className="text-muted-foreground">{error ?? 'Carregando templates...'}</p>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
+        <LoadingStatus loading message="Carregando templates..." />
+        <SkeletonContainer className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h2 className="w-40 text-xl font-bold">Nova ficha</h2>
+              <p data-skeleton-lines="1" className="w-64 text-sm">
+                Escolha o modelo da ficha para começar
+              </p>
+            </div>
+            <div className="flex gap-1.5">
+              <Button type="button" size="sm">Todos</Button>
+              <Button type="button" size="sm" variant="outline">D&amp;D 5e</Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {[0, 1, 2, 3].map((idx) => (
+              <Card key={idx}>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    <h3>Template de Ficha</h3>
+                  </CardTitle>
+                  <CardDescription>
+                    <p data-skeleton-lines="1">Tipo · Sistema</p>
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </SkeletonContainer>
       </div>
     )
   }
 
   // Modo edição sem template resolvido: erro, não catálogo
   if (id && !template) {
+    if (error) {
+      return (
+        <div className="min-h-screen p-6 text-foreground">
+          <p className="text-sm text-destructive">{error}</p>
+        </div>
+      )
+    }
     return (
-      <div className="min-h-screen p-6 text-foreground">
-        <p className="text-sm text-destructive">{error ?? 'Carregando ficha...'}</p>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
+        <LoadingStatus loading message="Carregando ficha..." />
+        <SkeletonContainer className="flex flex-col gap-4">
+          <h2 className="w-52 text-xl font-bold">Editando ficha</h2>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">
+                <h3>Informações básicas</h3>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <p data-skeleton-lines="1">Nome da ficha</p>
+              <p data-skeleton-lines="2">Atributos e campos da ficha</p>
+              <div className="flex gap-2">
+                <Button type="button">Salvar</Button>
+                <Button type="button" variant="outline">Cancelar</Button>
+              </div>
+            </CardContent>
+          </Card>
+        </SkeletonContainer>
       </div>
     )
   }
@@ -313,6 +374,7 @@ export function SheetFormPage() {
           template={template}
           initialName={sheet?.name}
           initialValues={sheet?.values}
+          mesaNivel={sheet?.mesaNivel}
           onSubmit={handleSubmit}
           disabled={saving}
         />

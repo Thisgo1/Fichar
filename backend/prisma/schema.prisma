@@ -69,6 +69,7 @@ model Mesa {
   id           String       @id @default(cuid())
   name         String
   inviteCode   String       @unique
+  nivel        Int?
   ownerId      String
   owner        User         @relation("MesaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   combateAtivo Boolean      @default(false)

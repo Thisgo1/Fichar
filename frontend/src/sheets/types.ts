@@ -37,12 +37,19 @@ export interface SheetTemplateDto {
   fields: TemplateFields
 }
 
+export interface SheetMesaNivelDto {
+  mesaId: string
+  mesaName: string
+  nivel: number
+}
+
 export interface SheetDto {
   id: string
   kind: SheetKind
   name: string
   templateId: string
   parentId?: string | null
+  mesaNivel?: SheetMesaNivelDto | null
   values: Record<string, unknown>
   owner?: boolean
   canEdit?: boolean
