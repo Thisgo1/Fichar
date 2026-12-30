@@ -582,6 +582,40 @@ const ARQUETIPOS: ArquetipoPreset[] = [
 
 const MAGIC_SCHOOL_MAP = new Map(MAGIAS_PRESETS.map((m) => [m.nome.toLowerCase(), m]))
 
+const RACE_ILLUSTRATION_MAP: Record<string, string> = {
+  Aasimar: 'cura',
+  Anão: 'martelo',
+  Draconato: 'fogo',
+  Elfo: 'arco',
+  Gnomo: 'arcano',
+  Golias: 'machado',
+  Halfling: 'adaga',
+  Humano: 'espada',
+  'Meio-Elfo': 'varinha',
+  'Meio-Orc': 'machado',
+  Orc: 'machado',
+  Tiefling: 'necromancia',
+}
+
+const BG_ILLUSTRATION_MAP: Record<string, string> = {
+  Acólito: 'cura',
+  Andarilho: 'mochila',
+  Artesão: 'martelo',
+  Artista: 'varinha',
+  Charlatão: 'adaga',
+  Criminoso: 'adaga',
+  Eremita: 'gelo',
+  Escriba: 'pergaminho',
+  Fazendeiro: 'machado',
+  Guarda: 'escudo',
+  Guia: 'arco',
+  Marinheiro: 'lanca',
+  Mercador: 'anel',
+  Nobre: 'anel',
+  Sábio: 'pergaminho',
+  Soldado: 'espada',
+}
+
 export interface SheetFormSubmit {
   name: string
   values: Record<string, unknown>
@@ -2007,7 +2041,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                     const isLegacy = Boolean(currentVal) && !raceOptions.includes(currentVal)
                     const raceInfo = RACAS_DETALHES[currentVal]
                     return (
-                      <div key={field.key} className="flex flex-col gap-2">
+                      <div key={field.key} className="flex flex-col gap-2 sm:col-span-2">
                         <div className="flex items-center justify-between gap-2">
                           <Label htmlFor={`field-${field.key}`} className="text-xs font-medium text-muted-foreground">
                             {field.label}
@@ -2043,7 +2077,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                         </select>
                         {showSpeciesCards && (
                           <div
-                            className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
                             role="group"
                             aria-label={`Escolher ${field.label.toLowerCase()} por card`}
                           >
@@ -2058,7 +2092,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                                   selected={isSelected}
                                   kind="ITEM"
                                   name={info.nome}
-                                  illustration="mochila"
+                                  illustration={RACE_ILLUSTRATION_MAP[opt] ?? 'espada'}
                                   damage={info.deslocamento}
                                   badgeLabel="Desl."
                                   subtitle={info.tamanho}
@@ -2075,7 +2109,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                             selected
                             kind="ITEM"
                             name={raceInfo.nome}
-                            illustration="mochila"
+                            illustration={RACE_ILLUSTRATION_MAP[raceInfo.nome] ?? 'espada'}
                             damage={raceInfo.deslocamento}
                             badgeLabel="Desl."
                             subtitle={raceInfo.tamanho}
@@ -2104,7 +2138,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                     const isLegacy = Boolean(currentVal) && !bgOptions.includes(currentVal)
                     const bgInfo = ANTECEDENTES_2024_DETALHES[currentVal]
                     return (
-                      <div key={field.key} className="flex flex-col gap-2">
+                      <div key={field.key} className="flex flex-col gap-2 sm:col-span-2">
                         <div className="flex items-center justify-between gap-2">
                           <Label htmlFor="field-background" className="text-xs font-medium text-muted-foreground">
                             {field.label}
@@ -2138,7 +2172,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                         </select>
                         {showBackgroundCards && (
                           <div
-                            className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
                             role="group"
                             aria-label="Escolher antecedente por card"
                           >
@@ -2153,7 +2187,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                                   selected={isSelected}
                                   kind="ITEM"
                                   name={info.nome}
-                                  illustration="pergaminho"
+                                  illustration={BG_ILLUSTRATION_MAP[opt] ?? 'pergaminho'}
                                   damage={info.talentoOrigem}
                                   badgeLabel="Talento"
                                   subtitle={info.atributos.join(' · ')}
@@ -2170,7 +2204,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                             selected
                             kind="ITEM"
                             name={bgInfo.nome}
-                            illustration="pergaminho"
+                            illustration={BG_ILLUSTRATION_MAP[bgInfo.nome] ?? 'pergaminho'}
                             damage={bgInfo.talentoOrigem}
                             badgeLabel="Talento"
                             subtitle={`Atributos: ${bgInfo.atributos.join(', ')}`}
