@@ -87,4 +87,27 @@ describe('ItemMagiaCard', () => {
     expect(inferRpgIllustration({ name: 'Bola de Fogo', kind: 'MAGIA', typeOrSchool: 'Evocação' })).toBe('fogo')
     expect(inferRpgIllustration({ name: 'Item Misterioso', illustration: 'anel' })).toBe('anel')
   })
+
+  it('abre e fecha o modal rápido com o mínimo de informação do card', async () => {
+    const user = userEvent.setup()
+    render(
+      <ItemMagiaCard
+        compact
+        kind="ITEM"
+        name="Cota de Malha"
+        subtitle="Armadura · Comum"
+        rarity="Comum"
+        description="Armadura Pesada · CA 16 · FOR 13 · Desvantagem em Furtividade."
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Ver informações de Cota de Malha/i }))
+    const dialog = screen.getByRole('dialog', { name: /Detalhes de Cota de Malha/i })
+    expect(dialog).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('Armadura · Comum')
+    expect(dialog).toHaveTextContent('Armadura Pesada · CA 16 · FOR 13 · Desvantagem em Furtividade.')
+
+    await user.click(screen.getByRole('button', { name: /Fechar detalhes de Cota de Malha/i }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })

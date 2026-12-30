@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fichar — Explorador de Designs (Mesa ao Vivo)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; transition: background .2s, color .2s; }
+
+  /* ================= THEME VARIABLES ================= */
+  body.opt-beyond {
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --accent: #e11d48;
+    --accent-soft: #ffe4e6;
+    --ok: #16a34a;
+    --warn: #d97706;
+    --info: #2563eb;
+    --radius: 10px;
+    --font-head: system-ui, sans-serif;
+  }
+
+  body.opt-hud {
+    --bg: #0b0f17;
+    --surface: #131a26;
+    --surface-2: #1a2333;
+    --ink: #e2e8f0;
+    --muted: #94a3b8;
+    --line: #273449;
+    --accent: #f43f5e;
+    --accent-soft: rgba(244, 63, 94, 0.16);
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --info: #38bdf8;
+    --radius: 8px;
+    --font-head: system-ui, sans-serif;
+  }
+
+  body.opt-grimoire {
+    --bg: #f4efe6;
+    --surface: #fcfaf5;
+    --surface-2: #f7f1e3;
+    --ink: #292018;
+    --muted: #7a6a58;
+    --line: #dfd3c0;
+    --accent: #991b1b;
+    --accent-soft: #fee2e2;
+    --ok: #15803d;
+    --warn: #b45309;
+    --info: #1d4ed8;
+    --radius: 6px;
+    --font-head: Georgia, "Times New Roman", serif;
+  }
+
+  body { background: var(--bg); color: var(--ink); }
+
+  /* Top Switcher Bar */
+  .design-bar {
+    background: #111827;
+    color: #f9fafb;
+    padding: 8px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+  }
+  .design-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .design-pills button {
+    border: 1px solid #374151;
+    background: #1f2937;
+    color: #d1d5db;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .design-pills button.active {
+    background: #e11d48;
+    border-color: #e11d48;
+    color: #fff;
+  }
+
+  /* Header & Combat Strip */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-family: var(--font-head);
+    font-size: 19px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .turn-chip {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  /* Controls */
+  button.btn {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  button.btn:hover:not(:disabled) { filter: brightness(0.95); }
+  button.btn:disabled { opacity: .4; cursor: not-allowed; }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.btn.sm { padding: 3px 7px; font-size: 11px; }
+  button.btn.dmg { color: var(--accent); border-color: var(--accent-soft); }
+  button.btn.heal { color: var(--ok); }
+
+  input, select {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  /* Layout Grids per Option */
+  .workspace {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 16px 20px 40px;
+    display: grid;
+    gap: 16px;
+    align-items: start;
+  }
+  body.opt-beyond .workspace { grid-template-columns: 1.35fr 1fr; }
+  body.opt-hud .workspace { grid-template-columns: 1fr 1.25fr 0.95fr; }
+  body.opt-grimoire .workspace { grid-template-columns: 1.4fr 1fr; }
+  @media (max-width: 1020px) {
+    body.opt-beyond .workspace,
+    body.opt-hud .workspace,
+    body.opt-grimoire .workspace { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  body.opt-grimoire .card { border-top: 3px solid var(--accent); }
+  .card h2 {
+    margin: 0 0 10px;
+    font-family: var(--font-head);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Combatant Rows & Cards */
+  .row-list { display: flex; flex-direction: column; gap: 8px; }
+  .comb-row {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 11px;
+    background: var(--surface-2);
+    cursor: pointer;
+    transition: border-color .12s;
+  }
+  .comb-row.active-turn { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .comb-row.selected { outline: 2px solid var(--info); }
+  .comb-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .comb-name { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
+  .pill {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+  }
+  .pill.ca { color: var(--info); }
+  .pill.cond { color: var(--warn); }
+  .pill.down { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+
+  .hpbar { height: 7px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 6px 0; }
+  .hpbar > div { height: 100%; background: var(--ok); transition: width .2s; }
+  .hpbar > div.mid { background: var(--warn); }
+  .hpbar > div.low { background: var(--accent); }
+
+  .res-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .res-chip {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .events { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; font-size: 12px; }
+  .events li { padding: 5px 0; border-bottom: 1px dotted var(--line); }
+  .events .dano { color: var(--accent); font-weight: 600; }
+  .events .cura { color: var(--ok); font-weight: 600; }
+  .events .alerta { color: var(--warn); font-weight: 700; }
+  .events .sistema { color: var(--muted); }
+
+  .hint { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+</style>
+</head>
+<body class="opt-beyond">
+
+<div class="design-bar">
+  <div><strong>Explorador de Designs — Fichar</strong> · compare 3 referências reais de VTTs</div>
+  <div class="design-pills">
+    <button id="pill-beyond" class="active" onclick="setDesign('beyond')">1. Estilo D&amp;D Beyond (Clean)</button>
+    <button id="pill-hud" onclick="setDesign('hud')">2. Tactical Dark HUD (3 Colunas)</button>
+    <button id="pill-grimoire" onclick="setDesign('grimoire')">3. Grimório Clássico (Pergaminho)</button>
+  </div>
+</div>
+
+<div class="topbar">
+  <div>
+    <h1>
+      <span>Mina Perdida de Phandelver</span>
+      <span class="turn-chip" id="turn-chip">Fora de combate</span>
+    </h1>
+    <div class="hint" id="design-desc" style="margin:2px 0 0"></div>
+  </div>
+  <div class="toolbar">
+    <button class="btn" onclick="rolar()">🎲 Rolar Iniciativa</button>
+    <button class="btn primary" id="btn-next" onclick="proximo()">Próximo Turno ▶</button>
+    <button class="btn" onclick="descanso('CURTO')">☕ Desc. Curto</button>
+    <button class="btn" onclick="descanso('LONGO')">🏕️ Desc. Longo</button>
+  </div>
+</div>
+
+<div class="workspace" id="workspace"></div>
+
+<script>
+let design = 'beyond';
+let selectedId = 'm1';
+
+const state = {
+  combate: { ativa: true, rodada: 2, turno: 0 },
+  combatentes: [
+    {
+      id: 'm1', tipo: 'MEMBRO', nome: 'Thorin', ca: 17, hp: 22, hpMax: 28, hpTemp: 5, ini: 18,
+      condicoes: [], recursos: [{ nome: 'Action Surge', atual: 1, max: 1, desc: 'C' }, { nome: 'Dados de Vida', atual: 2, max: 3, desc: 'L' }],
+      ataques: [{ nome: 'Machado Grande', bonus: 6, dano: '1d12+4' }, { nome: 'Azagaia', bonus: 6, dano: '1d6+4' }],
+      itens: 'Machado Grande +1, Cota de Malha, Poção de Cura (2)', magias: []
+    },
+    {
+      id: 'g1', tipo: 'MONSTRO', nome: 'Ogro', ca: 11, hp: 38, hpMax: 59, hpTemp: 0, ini: 14,
+      condicoes: ['Caído'], recursos: [],
+      ataques: [{ nome: 'Clava Grande', bonus: 6, dano: '2d8+4' }, { nome: 'Azagaia', bonus: 6, dano: '2d6+4' }],
+      itens: 'Clava Grande, Saco com 14 po', magias: []
+    },
+    {
+      id: 'm2', tipo: 'MEMBRO', nome: 'Alice', ca: 14, hp: 19, hpMax: 25, hpTemp: 0, ini: 12,
+      condicoes: ['Concentrando'], recursos: [{ nome: 'Espaços 1º', atual: 2, max: 4, desc: 'L' }, { nome: 'Espaços 2º', atual: 1, max: 2, desc: 'L' }],
+      ataques: [{ nome: 'Raio de Fogo', bonus: 5, dano: '1d10' }, { nome: 'Adaga', bonus: 4, dano: '1d4+2' }],
+      itens: 'Cajado Arcano, Pergaminho de Escudo', magias: ['Mísseis Mágicos (1º)', 'Escudo (1º)', 'Passo Nebuloso (2º)']
+    },
+    {
+      id: 'f1', tipo: 'FAMILIAR', nome: 'Imp (Thorin)', ca: 13, hp: 7, hpMax: 7, hpTemp: 0, ini: 11,
+      condicoes: [], recursos: [],
+      ataques: [{ nome: 'Ferrão', bonus: 5, dano: '1d4+3' }],
+      itens: 'Invisibilidade à vontade', magias: []
+    }
+  ],
+  eventos: [
+    { tipo: 'dano', texto: '⚔️ Thorin ataca Ogro (Machado Grande): 19 vs CA 11 — Acerto! 13 de dano (1d12+4)' },
+    { tipo: 'alerta', texto: '⚠️ Alice precisa testar Concentração (CD 10)' },
+    { tipo: 'cura', texto: 'Alice recebeu 5 de Cura (Palavra Curativa)' },
+    { tipo: 'sistema', texto: '— Rodada 2 —' }
+  ]
+};
+
+const DESIGNS = {
+  beyond: 'Insp. D&D Beyond: lista de iniciativa limpa à esquerda + Inspetor do selecionado e rolador à direita.',
+  hud: 'Insp. Improved Initiative / Foundry: 3 colunas (Iniciativa | Inspetor & Ataque | Log & Mesa) em modo escuro tático.',
+  grimoire: 'Insp. Grimório Clássico: estética pergaminho e tinta carmesim, foco nos cards de grupo e turno.'
+};
+
+function setDesign(d) {
+  design = d;
+  document.body.className = `opt-${d}`;
+  ['beyond', 'hud', 'grimoire'].forEach((k) => {
+    document.getElementById(`pill-${k}`).classList.toggle('active', k === d);
+  });
+  render();
+}
+
+function selectEntity(id) { selectedId = id; render(); }
+
+function dano(id, val) {
+  const c = state.combatentes.find((x) => x.id === id);
+  if (!c) return;
+  let rem = val;
+  if (c.hpTemp > 0) { const abs = Math.min(c.hpTemp, rem); c.hpTemp -= abs; rem -= abs; }
+  c.hp = Math.max(0, c.hp - rem);
+  state.eventos.unshift({ tipo: 'dano', texto: `Mestre causa ${val} de dano em ${c.nome}` });
+  if (c.condicoes.includes('Concentrando') && c.hp > 0) {
+    state.eventos.unshift({ tipo: 'alerta', texto: `⚠️ ${c.nome} testa Concentração (CD ${Math.max(10, Math.floor(val / 2))})` });
+  }
+  render();
+}
+
+function cura(id, val) {
+  const c = state.combatentes.find((x) => x.id === id);
+  if (!c) return;
+  c.hp = Math.min(c.hpMax, c.hp + val);
+  state.eventos.unshift({ tipo: 'cura', texto: `${c.nome} recuperou ${val} PV` });
+  render();
+}
+
+function gastarRec(id, idx, delta) {
+  const c = state.combatentes.find((x) => x.id === id);
+  if (!c) return;
+  const r = c.recursos[idx];
+  r.atual = Math.min(r.max, Math.max(0, r.atual + delta));
+  render();
+}
+
+function rolarAtaque(atorId, atkIdx) {
+  const ator = state.combatentes.find((x) => x.id === atorId);
+  const alvo = state.combatentes.find((x) => x.id === selectedId) || state.combatentes[1];
+  const atk = ator.ataques[atkIdx];
+  const d20 = 1 + Math.floor(Math.random() * 20);
+  const tot = d20 + atk.bonus;
+  const hit = d20 === 20 || (d20 !== 1 && tot >= alvo.ca);
+  if (hit) {
+    const dmg = 4 + Math.floor(Math.random() * 8);
+    state.eventos.unshift({ tipo: 'dano', texto: `⚔️ ${ator.nome} -> ${alvo.nome} (${atk.nome}): ${tot} vs CA ${alvo.ca} — Acerto! ${dmg} de dano` });
+    dano(alvo.id, dmg);
+  } else {
+    state.eventos.unshift({ tipo: 'sistema', texto: `⚔️ ${ator.nome} -> ${alvo.nome} (${atk.nome}): ${tot} vs CA ${alvo.ca} — Errou!` });
+    render();
+  }
+}
+
+function rolar() {
+  state.combatentes.forEach((c) => (c.ini = 1 + Math.floor(Math.random() * 20)));
+  state.combatentes.sort((a, b) => b.ini - a.ini);
+  state.combate = { ativa: true, rodada: 1, turno: 0 };
+  state.eventos.unshift({ tipo: 'sistema', texto: '🎲 Iniciativa rolada!' });
+  render();
+}
+
+function proximo() {
+  state.combate.turno++;
+  if (state.combate.turno >= state.combatentes.length) {
+    state.combate.turno = 0;
+    state.combate.rodada++;
+    state.eventos.unshift({ tipo: 'sistema', texto: `— Rodada ${state.combate.rodada} —` });
+  }
+  render();
+}
+
+function descanso(tipo) {
+  state.combatentes.forEach((c) => {
+    if (tipo === 'LONGO' && c.tipo !== 'MONSTRO') { c.hp = c.hpMax; c.hpTemp = 0; c.condicoes = []; }
+    c.recursos.forEach((r) => { if (tipo === 'LONGO' || r.desc === 'C') r.atual = r.max; });
+  });
+  state.eventos.unshift({ tipo: 'sistema', texto: tipo === 'CURTO' ? '☕ Descanso curto aplicado' : '🏕️ Descanso longo aplicado' });
+  render();
+}
+
+function renderCardIniciativa() {
+  return `
+    <div class="card">
+      <h2><span>Ordem de Iniciativa</span><span>Rodada ${state.combate.rodada}</span></h2>
+      <p class="hint">Clique em um combatente para abrir no Inspetor / mirar ataque.</p>
+      <div class="row-list">
+        ${state.combatentes.map((c, idx) => {
+          const pct = Math.round((c.hp / c.hpMax) * 100);
+          const barCls = pct < 35 ? 'low' : pct < 65 ? 'mid' : '';
+          const icon = c.tipo === 'MONSTRO' ? '👹' : c.tipo === 'FAMILIAR' ? '🐾' : '⚔️';
+          return `
+            <div class="comb-row ${idx === state.combate.turno ? 'active-turn' : ''} ${c.id === selectedId ? 'selected' : ''}" onclick="selectEntity('${c.id}')">
+              <div class="comb-top">
+                <div class="comb-name">
+                  <span>${idx === state.combate.turno ? '▶' : ''} ${icon} ${c.nome}</span>
+                  <span class="pill ca">CA ${c.ca}</span>
+                  ${c.hp === 0 ? '<span class="pill down">CAÍDO</span>' : ''}
+                  ${c.condicoes.map((cd) => `<span class="pill cond">${cd}</span>`).join('')}
+                </div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <strong style="font-size:12.5px">${c.hp}/${c.hpMax}${c.hpTemp ? ` (+${c.hpTemp})` : ''} PV</strong>
+                  <span class="pill">Ini ${c.ini}</span>
+                </div>
+              </div>
+              <div class="hpbar"><div class="${barCls}" style="width:${pct}%"></div></div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap" onclick="event.stopPropagation()">
+                <button class="btn sm dmg" onclick="dano('${c.id}', 5)">−5</button>
+                <button class="btn sm dmg" onclick="dano('${c.id}', 10)">−10</button>
+                <button class="btn sm heal" onclick="cura('${c.id}', 5)">+5</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+function renderCardInspetor() {
+  const sel = state.combatentes.find((x) => x.id === selectedId) || state.combatentes[0];
+  const atual = state.combatentes[state.combate.turno];
+  return `
+    <div class="card">
+      <h2><span>Inspetor · ${sel.nome}</span><span class="pill ca">CA ${sel.ca}</span></h2>
+      <p class="hint">Vez atual: <strong>${atual.nome}</strong> · Alvo selecionado: <strong>${sel.nome}</strong></p>
+
+      ${sel.recursos.length ? `
+        <div style="margin-bottom:10px">
+          <strong style="font-size:11.5px;color:var(--muted)">RECURSOS &amp; ESPAÇOS</strong>
+          <div class="res-strip">
+            ${sel.recursos.map((r, i) => `
+              <span class="res-chip">
+                <strong>${r.nome}:</strong> ${r.atual}/${r.max} (${r.desc})
+                <button class="btn sm" onclick="gastarRec('${sel.id}', ${i}, -1)">−</button>
+                <button class="btn sm" onclick="gastarRec('${sel.id}', ${i}, 1)">+</button>
+              </span>
+            `).join('')}
+          </div>
+        </div>` : ''}
+
+      <div style="margin-bottom:10px">
+        <strong style="font-size:11.5px;color:var(--muted)">ATAQUES DE ${atual.nome.toUpperCase()} → ${sel.nome.toUpperCase()}</strong>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+          ${atual.ataques.map((a, idx) => `
+            <button class="btn primary sm" onclick="rolarAtaque('${atual.id}', ${idx})">
+              ⚔️ ${a.nome} (+${a.bonus} · ${a.dano})
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div style="font-size:12px;border-top:1px solid var(--line);padding-top:8px">
+        <div><strong>Equipamentos:</strong> ${sel.itens || '—'}</div>
+        ${sel.magias.length ? `<div style="margin-top:4px"><strong>Magias:</strong> ${sel.magias.join(', ')}</div>` : ''}
+      </div>
+    </div>`;
+}
+
+function renderCardLog() {
+  return `
+    <div class="card">
+      <h2><span>Log da Mesa</span><span>${state.eventos.length} eventos</span></h2>
+      <ul class="events">
+        ${state.eventos.map((e) => `<li class="${e.tipo}">${e.texto}</li>`).join('')}
+      </ul>
+    </div>`;
+}
+
+function render() {
+  const atual = state.combatentes[state.combate.turno];
+  document.getElementById('turn-chip').textContent = `Rodada ${state.combate.rodada} · Vez de ${atual.nome}`;
+  document.getElementById('design-desc').textContent = DESIGNS[design];
+
+  const ws = document.getElementById('workspace');
+  if (design === 'hud') {
+    ws.innerHTML = `
+      <div>${renderCardIniciativa()}</div>
+      <div>${renderCardInspetor()}</div>
+      <div>${renderCardLog()}</div>
+    `;
+  } else {
+    ws.innerHTML = `
+      <div>${renderCardIniciativa()}</div>
+      <div>${renderCardInspetor()}${renderCardLog()}</div>
+    `;
+  }
+}
+
+render();
+</script>
+</body>
+</html>
