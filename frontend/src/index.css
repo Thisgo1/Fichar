@@ -32,7 +32,7 @@
   --accent-foreground: oklch(0.22 0.03 260);
   --destructive: oklch(0.56 0.23 25);
   --border: oklch(0.89 0.015 255);
-  --input: oklch(0.88 0.016 255);
+  --input: oklch(0.62 0.02 255);
   --ring: oklch(0.55 0.20 15);
   --chart-1: oklch(0.53 0.21 15);
   --chart-2: oklch(0.58 0.18 250);
@@ -144,7 +144,10 @@ h1, h2, h3 {
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-pop-in,
-  .animate-card-in {
+  .animate-card-in,
+  .animate-ping,
+  .animate-pulse,
+  .animate-bounce {
     animation: none;
   }
 }
@@ -229,7 +232,7 @@ h1, h2, h3 {
   --card-foreground: oklch(0.97 0.006 255);
   --popover: oklch(0.18 0.022 260);
   --popover-foreground: oklch(0.97 0.006 255);
-  --primary: oklch(0.64 0.21 16);
+  --primary: oklch(0.58 0.21 16);
   --primary-foreground: oklch(0.99 0.003 15);
   --secondary: oklch(0.24 0.025 260);
   --secondary-foreground: oklch(0.95 0.01 255);
@@ -239,7 +242,7 @@ h1, h2, h3 {
   --accent-foreground: oklch(0.97 0.006 255);
   --destructive: oklch(0.66 0.21 22);
   --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
+  --input: oklch(0.50 0.02 260);
   --ring: oklch(0.64 0.21 16);
   --chart-1: oklch(0.64 0.21 16);
   --chart-2: oklch(0.65 0.18 250);
@@ -248,7 +251,7 @@ h1, h2, h3 {
   --chart-5: oklch(0.64 0.20 300);
   --sidebar: oklch(0.17 0.022 260);
   --sidebar-foreground: oklch(0.97 0.006 255);
-  --sidebar-primary: oklch(0.64 0.21 16);
+  --sidebar-primary: oklch(0.58 0.21 16);
   --sidebar-primary-foreground: oklch(0.99 0.003 15);
   --sidebar-accent: oklch(0.24 0.025 260);
   --sidebar-accent-foreground: oklch(0.97 0.006 255);
