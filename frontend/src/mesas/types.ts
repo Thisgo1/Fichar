@@ -21,6 +21,7 @@ export interface MembroDto {
 export interface MesaDto {
   id: string
   name: string
+  nivel?: number | null
   ownerId: string
   inviteCode?: string
   role: Papel
@@ -32,6 +33,7 @@ export interface MesaDto {
 export interface MesaSummaryDto {
   id: string
   name: string
+  nivel?: number | null
   role: Papel
   memberCount: number
   updatedAt: string

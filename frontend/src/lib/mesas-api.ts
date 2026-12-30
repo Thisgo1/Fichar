@@ -1,7 +1,7 @@
 import { apiFetch } from './api'
 import type { ConvitePreviewDto, MembroDto, MesaDto, MesaSummaryDto } from '../mesas/types'
 
-export function createMesa(input: { name: string }): Promise<MesaDto> {
+export function createMesa(input: { name: string; nivel?: number | null }): Promise<MesaDto> {
   return apiFetch<MesaDto>('/mesas', { method: 'POST', body: input })
 }
 
@@ -31,6 +31,10 @@ export function removeMember(mesaId: string, userId: string): Promise<void> {
 
 export function renameMesa(id: string, name: string): Promise<MesaDto> {
   return apiFetch<MesaDto>(`/mesas/${id}`, { method: 'PATCH', body: { name } })
+}
+
+export function updateMesaNivel(id: string, nivel: number | null): Promise<MesaDto> {
+  return apiFetch<MesaDto>(`/mesas/${id}`, { method: 'PATCH', body: { nivel } })
 }
 
 export function deleteMesa(id: string): Promise<void> {

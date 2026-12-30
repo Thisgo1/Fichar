@@ -458,3 +458,46 @@ describe('mesma ficha em mesas diferentes', () => {
     expect(b.status).toBe(201);
   });
 });
+
+describe('nível opcional da mesa e sincronização de fichas', () => {
+  it('mestre cria mesa com nível 3, jogador entra e sobe para nível 5 sincronizando a ficha', async () => {
+    const mestre = await authHeader('mestre-nivel@test.com');
+    const jogador = await authHeader('jogador-nivel@test.com');
+
+    const created = await request(app)
+      .post('/mesas')
+      .set('Authorization', mestre)
+      .send({ name: 'Campanha Épica', nivel: 3 });
+
+    expect(created.status).toBe(201);
+    expect(created.body.nivel).toBe(3);
+
+    const fichaId = await createSheet(jogador, 'Aventureiro Nv1');
+    const joinRes = await request(app)
+      .post(`/mesas/${created.body.id}/membros`)
+      .set('Authorization', jogador)
+      .send({ sheetId: fichaId, code: created.body.inviteCode });
+
+    expect(joinRes.status).toBe(201);
+    expect(joinRes.body.sheet.level).toBe(3);
+
+    const levelUp = await request(app)
+      .patch(`/mesas/${created.body.id}`)
+      .set('Authorization', mestre)
+      .send({ nivel: 5 });
+
+    expect(levelUp.status).toBe(200);
+    expect(levelUp.body.nivel).toBe(5);
+    expect(levelUp.body.members[0].sheet.level).toBe(5);
+
+    const sheetRes = await request(app).get(`/sheets/${fichaId}`).set('Authorization', jogador);
+    expect(sheetRes.status).toBe(200);
+    expect(sheetRes.body.values.level).toBe(5);
+    expect(sheetRes.body.values.proficiencyBonus).toBe(3);
+    expect(sheetRes.body.mesaNivel).toEqual({
+      mesaId: created.body.id,
+      mesaName: 'Campanha Épica',
+      nivel: 5,
+    });
+  });
+});
