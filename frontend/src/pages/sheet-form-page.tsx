@@ -219,7 +219,7 @@ export function SheetFormPage() {
       )
     }
     return (
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
+      <main className="mx-auto flex w-full max-w-[1480px] flex-col gap-4 px-3 py-4 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-bold">Nova ficha</h2>
@@ -277,7 +277,7 @@ export function SheetFormPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
+    <main className="mx-auto flex w-full max-w-[1480px] flex-col gap-4 px-3 py-4 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button
