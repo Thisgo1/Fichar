@@ -132,8 +132,9 @@ export function ItemMagiaCard({
             {onCardClick ? (
               <button
                 type="button"
+                aria-pressed={selected}
                 onClick={onCardClick}
-                className="text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline after:absolute after:inset-0 after:content-['']"
+                className="cursor-pointer text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline after:absolute after:inset-0 after:content-['']"
               >
                 {name}
               </button>
@@ -141,7 +142,7 @@ export function ItemMagiaCard({
               <button
                 type="button"
                 onClick={() => setInfoOpen(true)}
-                className="text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline after:absolute after:inset-0 after:content-['']"
+                className="cursor-pointer text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline after:absolute after:inset-0 after:content-['']"
               >
                 {name}
               </button>

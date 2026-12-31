@@ -265,12 +265,18 @@ describe('SheetForm', () => {
     expect(within(feedback).getByText('1d10')).toBeInTheDocument()
     expect(within(feedback).getByText('Retomar o Fôlego:')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /Escolher classe por cards/i }))
+    // Os cards de classe já vêm visíveis por padrão na criação
     const cardGroup = screen.getByRole('group', { name: /Escolher classe por card/i })
     await userEvent.click(within(cardGroup).getByRole('button', { name: 'Mago' }))
 
     expect(screen.getByLabelText(/^Classe/)).toHaveValue('Mago')
     expect(within(screen.getByTestId('class-visual-feedback')).getByText('1d6')).toBeInTheDocument()
+
+    // Permite alternar para apenas lista e voltar para cards
+    await userEvent.click(screen.getByRole('button', { name: /Ocultar cards de classe/i }))
+    expect(screen.queryByRole('group', { name: /Escolher classe por card/i })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Escolher classe por cards/i }))
+    expect(screen.getByRole('group', { name: /Escolher classe por card/i })).toBeInTheDocument()
   })
 
   it('permite visualizar o Mini Deck da classe e atribuir tudo junto na ficha', async () => {
@@ -520,7 +526,7 @@ describe('SheetForm', () => {
     expect(within(masteryCards).getByText('Espada Longa (Drenar)')).toBeInTheDocument()
     expect(within(masteryCards).getByText(/Desvantagem na próxima jogada de ataque/i)).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /Guia das 8 maestrias/i }))
+    // O guia das 8 maestrias já vem visível por padrão
     const guide = screen.getByTestId('weapon-mastery-guide')
     expect(within(guide).getByText('Trespassar')).toBeInTheDocument()
     await userEvent.click(within(guide).getByRole('button', { name: 'Adicionar Trespassar' }))
@@ -528,5 +534,65 @@ describe('SheetForm', () => {
     expect(
       within(screen.getByTestId('weapon-mastery-cards')).getByRole('heading', { name: 'Trespassar' }),
     ).toBeInTheDocument()
+  })
+
+  it('exibe cards por padrão em raça, antecedente, subclasse, talento de origem, magias e equipamentos', async () => {
+    const fullTemplate = {
+      ...dnd5eTemplate,
+      fields: {
+        sections: [
+          {
+            key: 'identity',
+            label: 'Identidade',
+            fields: [
+              { key: 'species', label: 'Espécie', type: 'select' as const, required: true, options: ['Elfo', 'Humano'] },
+              { key: 'class', label: 'Classe', type: 'select' as const, required: true, options: ['Guerreiro', 'Mago'] },
+              { key: 'subclass', label: 'Subclasse', type: 'select' as const, options: [] },
+              { key: 'background', label: 'Origem / Antecedente', type: 'select' as const, options: ['Artesão', 'Acólito'] },
+              { key: 'originFeat', label: 'Talento de Origem', type: 'select' as const, options: ['Artifista', 'Sortudo'] },
+            ],
+          },
+          {
+            key: 'gear',
+            label: 'Equipamentos e Magias',
+            fields: [
+              { key: 'equipment', label: 'Equipamentos', type: 'textarea' as const },
+              { key: 'spells', label: 'Magias', type: 'textarea' as const },
+            ],
+          },
+        ],
+      },
+    }
+
+    render(<SheetForm template={fullTemplate} onSubmit={vi.fn()} />)
+
+    // Espécie, Classe, Antecedente, Equipamentos e Magias já exibem cards por padrão
+    const speciesGroup = screen.getByRole('group', { name: /Escolher espécie por card/i })
+    await userEvent.click(within(speciesGroup).getByRole('button', { name: 'Humano' }))
+    expect(screen.getByLabelText(/^Espécie/)).toHaveValue('Humano')
+
+    const classGroup = screen.getByRole('group', { name: /Escolher classe por card/i })
+    await userEvent.click(within(classGroup).getByRole('button', { name: 'Guerreiro' }))
+    expect(screen.getByLabelText(/^Classe/)).toHaveValue('Guerreiro')
+
+    // Subclasse aparece por cards automaticamente após escolher a classe
+    const subclassGroup = screen.getByRole('group', { name: /Escolher subclasse de Guerreiro por card/i })
+    await userEvent.click(within(subclassGroup).getByRole('button', { name: 'Campeão' }))
+    expect(screen.getByLabelText(/^Subclasse/)).toHaveValue('Campeão')
+
+    const bgGroup = screen.getByRole('group', { name: /Escolher antecedente por card/i })
+    await userEvent.click(within(bgGroup).getByRole('button', { name: 'Artesão' }))
+    expect(screen.getByLabelText(/^Origem \/ Antecedente/)).toHaveValue('Artesão')
+
+    // Como é Humano, Talento de Origem também exibe cards por padrão
+    const featGroup = screen.getByRole('group', { name: /Escolher talento de origem por card/i })
+    await userEvent.click(within(featGroup).getByRole('button', { name: 'Sortudo' }))
+    expect(screen.getByLabelText(/^Talento de Origem/)).toHaveValue('Sortudo')
+
+    // Compêndio de magias e equipamentos por cards
+    const spellCatalogGroup = screen.getByRole('group', { name: /Escolher magias do compêndio por card/i })
+    expect(spellCatalogGroup).toBeInTheDocument()
+    const equipCatalogGroup = screen.getByRole('group', { name: /Escolher equipamentos do compêndio por card/i })
+    expect(equipCatalogGroup).toBeInTheDocument()
   })
 })
