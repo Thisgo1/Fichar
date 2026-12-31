@@ -626,24 +626,48 @@ export function MesaAoVivoPage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[340px_minmax(0,1fr)_370px]">
         {/* LEFT COLUMN */}
         <div className={`${mobileSection === 'iniciativa' ? 'flex' : 'hidden'} flex-col gap-4 xl:flex`}>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <Card className="overflow-hidden">
+            <CardHeader className="flex flex-col items-stretch gap-2.5 pb-3">
               <CardTitle className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                <Swords className="size-4 text-rose-500" />
-                Combatentes & Iniciativa {mesa.combateAtivo ? `· Rodada ${mesa.rodada}` : ''}
+                <Swords className="size-4 shrink-0 text-rose-500" />
+                <span className="truncate">
+                  Combatentes & Iniciativa {mesa.combateAtivo ? `· Rodada ${mesa.rodada}` : ''}
+                </span>
               </CardTitle>
               {isMestre && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Input
-                    aria-label="Filtrar bestiário"
-                    className="h-7 w-28 text-xs"
-                    placeholder="Buscar monstro..."
-                    value={buscaBestiario}
-                    onChange={(e) => setBuscaBestiario(e.target.value)}
-                  />
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <Input
+                      aria-label="Filtrar bestiário"
+                      className="h-8 min-w-0 flex-1 text-xs"
+                      placeholder="Buscar monstro..."
+                      value={buscaBestiario}
+                      onChange={(e) => setBuscaBestiario(e.target.value)}
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 shrink-0 px-2.5 text-xs"
+                      onClick={() =>
+                        runAction(() => addMonstro(mesa.id, { nome: 'Ogro', hpMax: 59, ca: 11, dex: 8 }))
+                      }
+                    >
+                      + Ogro
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 shrink-0 px-2.5 text-xs"
+                      onClick={() =>
+                        runAction(() => addMonstro(mesa.id, { nome: 'Goblin', hpMax: 7, ca: 15, dex: 14 }))
+                      }
+                    >
+                      + Goblin
+                    </Button>
+                  </div>
                   <select
                     aria-label="Bestiário rápido"
-                    className="max-w-[210px] rounded-md border bg-background px-2 py-1 text-xs"
+                    className="h-8 w-full min-w-0 truncate rounded-md border border-input bg-background px-2 text-xs text-foreground"
                     value=""
                     onChange={(e) => {
                       const preset = MONSTROS_PRESETS.find((m) => m.nome === e.target.value)
@@ -680,24 +704,6 @@ export function MesaAoVivoPage() {
                       )
                     })()}
                   </select>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      runAction(() => addMonstro(mesa.id, { nome: 'Ogro', hpMax: 59, ca: 11, dex: 8 }))
-                    }
-                  >
-                    + Ogro
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      runAction(() => addMonstro(mesa.id, { nome: 'Goblin', hpMax: 7, ca: 15, dex: 14 }))
-                    }
-                  >
-                    + Goblin
-                  </Button>
                 </div>
               )}
             </CardHeader>
