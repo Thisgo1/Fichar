@@ -798,11 +798,16 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
     toInputString(initialValues.class) || 'Guerreiro',
   )
   const [deckFeedback, setDeckFeedback] = useState<string | null>(null)
-  const [showClassCards, setShowClassCards] = useState(false)
-  const [showSpeciesCards, setShowSpeciesCards] = useState(false)
-  const [showBackgroundCards, setShowBackgroundCards] = useState(false)
-  const [showSubclassCards, setShowSubclassCards] = useState(false)
-  const [showAllMasteries, setShowAllMasteries] = useState(false)
+  const [showClassCards, setShowClassCards] = useState(true)
+  const [showSpeciesCards, setShowSpeciesCards] = useState(true)
+  const [showBackgroundCards, setShowBackgroundCards] = useState(true)
+  const [showOriginFeatCards, setShowOriginFeatCards] = useState(true)
+  const [showSubclassCards, setShowSubclassCards] = useState(true)
+  const [showAllMasteries, setShowAllMasteries] = useState(true)
+  const [showSpellCatalogCards, setShowSpellCatalogCards] = useState(true)
+  const [showMoreSpells, setShowMoreSpells] = useState(false)
+  const [showEquipmentCatalogCards, setShowEquipmentCatalogCards] = useState(true)
+  const [showMoreEquipment, setShowMoreEquipment] = useState(false)
   const [newMastery, setNewMastery] = useState('')
   const [actionFlash, setActionFlash] = useState<string | null>(null)
 
@@ -1855,14 +1860,73 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                             type="button"
                             size="sm"
                             variant="ghost"
-                            aria-label="Escolher classe por cards"
+                            aria-pressed={showClassCards}
+                            aria-label={showClassCards ? 'Ocultar cards de classe' : 'Escolher classe por cards'}
                             className="h-6 px-2 text-xs text-primary"
                             onClick={() => setShowClassCards((prev) => !prev)}
                           >
                             <Layers className="mr-1 h-3.5 w-3.5" />
-                            {showClassCards ? 'Ocultar cards de classe' : 'Escolher por cards'}
+                            {showClassCards ? 'Usar apenas lista' : 'Escolher por cards'}
                           </Button>
                         </div>
+
+                        {showClassCards && (
+                          <div
+                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                            role="group"
+                            aria-label="Escolher classe por card"
+                          >
+                            {classOptions.map((opt) => {
+                              const det = CLASSES_DETALHES[opt]
+                              if (!det) return null
+                              const isSelected = currentVal === opt
+                              const optSubCount = SUBCLASSES_2024[opt]?.length ?? 0
+                              const selectClassByCard = () => {
+                                if (disabled) return
+                                const preset = ARQUETIPOS.find((a) => (a.values.class || a.label) === opt)
+                                if (preset) {
+                                  applyClassKit(preset)
+                                } else {
+                                  setField('class', opt)
+                                }
+                              }
+                              return (
+                                <ItemMagiaCard
+                                  key={opt}
+                                  compact
+                                  selected={isSelected}
+                                  kind="ITEM"
+                                  name={det.nome}
+                                  illustration={det.ilustracao}
+                                  damage={det.dadoVida}
+                                  badgeLabel="Dado Vida"
+                                  subtitle={`${det.atributoPrincipal} · ${optSubCount} subclasses`}
+                                  description={det.resumo}
+                                  onCardClick={selectClassByCard}
+                                  footer={
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      disabled={disabled}
+                                      variant={isSelected ? 'default' : 'outline'}
+                                      className="ml-auto h-7 px-2.5 text-xs"
+                                      onClick={selectClassByCard}
+                                    >
+                                      {isSelected ? (
+                                        <>
+                                          <Check className="mr-1 h-3.5 w-3.5" />
+                                          Selecionada
+                                        </>
+                                      ) : (
+                                        'Escolher classe'
+                                      )}
+                                    </Button>
+                                  }
+                                />
+                              )
+                            })}
+                          </div>
+                        )}
 
                         <select
                           id="field-class"
@@ -1880,68 +1944,6 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                           ))}
                           {isLegacy && <option value={currentVal}>{currentVal} (legado)</option>}
                         </select>
-
-                        {showClassCards && (
-                          <div
-                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
-                            role="group"
-                            aria-label="Escolher classe por card"
-                          >
-                            {classOptions.map((opt) => {
-                              const det = CLASSES_DETALHES[opt]
-                              if (!det) return null
-                              const isSelected = currentVal === opt
-                              const optSubCount = SUBCLASSES_2024[opt]?.length ?? 0
-                              return (
-                                <ItemMagiaCard
-                                  key={opt}
-                                  compact
-                                  selected={isSelected}
-                                  kind="ITEM"
-                                  name={det.nome}
-                                  illustration={det.ilustracao}
-                                  damage={det.dadoVida}
-                                  badgeLabel="Dado Vida"
-                                  subtitle={`${det.atributoPrincipal} · ${optSubCount} subclasses`}
-                                  description={det.resumo}
-                                  onCardClick={() => {
-                                    const preset = ARQUETIPOS.find((a) => (a.values.class || a.label) === opt)
-                                    if (preset) {
-                                      applyClassKit(preset)
-                                    } else {
-                                      setField('class', opt)
-                                    }
-                                  }}
-                                  footer={
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant={isSelected ? 'default' : 'outline'}
-                                      className="ml-auto h-7 px-2.5 text-xs"
-                                      onClick={() => {
-                                        const preset = ARQUETIPOS.find((a) => (a.values.class || a.label) === opt)
-                                        if (preset) {
-                                          applyClassKit(preset)
-                                        } else {
-                                          setField('class', opt)
-                                        }
-                                      }}
-                                    >
-                                      {isSelected ? (
-                                        <>
-                                          <Check className="mr-1 h-3.5 w-3.5" />
-                                          Selecionada
-                                        </>
-                                      ) : (
-                                        'Escolher classe'
-                                      )}
-                                    </Button>
-                                  }
-                                />
-                              )
-                            })}
-                          </div>
-                        )}
 
                         {classDetails && (
                           <div
@@ -2051,30 +2053,19 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                             type="button"
                             size="sm"
                             variant="ghost"
-                            aria-label={`Escolher ${field.label.toLowerCase()} por cards`}
+                            aria-pressed={showSpeciesCards}
+                            aria-label={
+                              showSpeciesCards
+                                ? `Ocultar cards de ${field.label.toLowerCase()}`
+                                : `Escolher ${field.label.toLowerCase()} por cards`
+                            }
                             className="h-6 px-2 text-xs text-primary"
                             onClick={() => setShowSpeciesCards((prev) => !prev)}
                           >
                             <Layers className="mr-1 h-3.5 w-3.5" />
-                            {showSpeciesCards ? 'Ocultar cards' : 'Escolher por cards'}
+                            {showSpeciesCards ? 'Usar apenas lista' : 'Escolher por cards'}
                           </Button>
                         </div>
-                        <select
-                          id={`field-${field.key}`}
-                          required={field.required}
-                          disabled={disabled}
-                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground"
-                          value={currentVal}
-                          onChange={(e) => setField(field.key, e.target.value)}
-                        >
-                          <option value="">Selecione {field.label.toLowerCase()}...</option>
-                          {raceOptions.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                          {isLegacy && <option value={currentVal}>{currentVal} (legado)</option>}
-                        </select>
                         {showSpeciesCards && (
                           <div
                             className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
@@ -2097,12 +2088,47 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                                   badgeLabel="Desl."
                                   subtitle={info.tamanho}
                                   description={info.resumo}
-                                  onCardClick={() => setField(field.key, opt)}
+                                  onCardClick={() => !disabled && setField(field.key, opt)}
+                                  footer={
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      disabled={disabled}
+                                      variant={isSelected ? 'default' : 'outline'}
+                                      className="ml-auto h-7 px-2.5 text-xs"
+                                      onClick={() => setField(field.key, opt)}
+                                    >
+                                      {isSelected ? (
+                                        <>
+                                          <Check className="mr-1 h-3.5 w-3.5" />
+                                          Selecionada
+                                        </>
+                                      ) : (
+                                        'Escolher'
+                                      )}
+                                    </Button>
+                                  }
                                 />
                               )
                             })}
                           </div>
                         )}
+                        <select
+                          id={`field-${field.key}`}
+                          required={field.required}
+                          disabled={disabled}
+                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground"
+                          value={currentVal}
+                          onChange={(e) => setField(field.key, e.target.value)}
+                        >
+                          <option value="">Selecione {field.label.toLowerCase()}...</option>
+                          {raceOptions.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                          {isLegacy && <option value={currentVal}>{currentVal} (legado)</option>}
+                        </select>
                         {raceInfo && (
                           <ItemMagiaCard
                             compact
@@ -2147,29 +2173,15 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                             type="button"
                             size="sm"
                             variant="ghost"
-                            aria-label="Escolher antecedente por cards"
+                            aria-pressed={showBackgroundCards}
+                            aria-label={showBackgroundCards ? 'Ocultar cards de antecedente' : 'Escolher antecedente por cards'}
                             className="h-6 px-2 text-xs text-primary"
                             onClick={() => setShowBackgroundCards((prev) => !prev)}
                           >
                             <Layers className="mr-1 h-3.5 w-3.5" />
-                            {showBackgroundCards ? 'Ocultar cards' : 'Escolher por cards'}
+                            {showBackgroundCards ? 'Usar apenas lista' : 'Escolher por cards'}
                           </Button>
                         </div>
-                        <select
-                          id="field-background"
-                          disabled={disabled}
-                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground"
-                          value={currentVal}
-                          onChange={(e) => setField('background', e.target.value)}
-                        >
-                          <option value="">Selecione o antecedente...</option>
-                          {bgOptions.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                          {isLegacy && <option value={currentVal}>{currentVal} (legado)</option>}
-                        </select>
                         {showBackgroundCards && (
                           <div
                             className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
@@ -2192,12 +2204,46 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                                   badgeLabel="Talento"
                                   subtitle={info.atributos.join(' · ')}
                                   description={`Perícias: ${info.pericias.join(', ')} · ${info.ferramenta}`}
-                                  onCardClick={() => setField('background', opt)}
+                                  onCardClick={() => !disabled && setField('background', opt)}
+                                  footer={
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      disabled={disabled}
+                                      variant={isSelected ? 'default' : 'outline'}
+                                      className="ml-auto h-7 px-2.5 text-xs"
+                                      onClick={() => setField('background', opt)}
+                                    >
+                                      {isSelected ? (
+                                        <>
+                                          <Check className="mr-1 h-3.5 w-3.5" />
+                                          Selecionada
+                                        </>
+                                      ) : (
+                                        'Escolher'
+                                      )}
+                                    </Button>
+                                  }
                                 />
                               )
                             })}
                           </div>
                         )}
+                        <select
+                          id="field-background"
+                          disabled={disabled}
+                          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground"
+                          value={currentVal}
+                          onChange={(e) => setField('background', e.target.value)}
+                        >
+                          <option value="">Selecione o antecedente...</option>
+                          {bgOptions.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                          {isLegacy && <option value={currentVal}>{currentVal} (legado)</option>}
+                        </select>
                         {bgInfo && (
                           <ItemMagiaCard
                             compact
@@ -2231,11 +2277,80 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                     const featDetails = currentVal ? TALENTOS_ORIGEM_DETALHES[currentVal] : undefined
                     const lockedByBackground = Boolean(bgInfo) && !isHumano
 
+                    const canPickOriginFeat = !lockedByBackground && (Boolean(bgInfo) || isHumano)
+
                     return (
-                      <div key={field.key} className="flex flex-col gap-2">
-                        <Label htmlFor="field-originFeat" className="text-xs font-medium text-muted-foreground">
-                          {field.label}
-                        </Label>
+                      <div key={field.key} className="flex flex-col gap-2 sm:col-span-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <Label htmlFor="field-originFeat" className="text-xs font-medium text-muted-foreground">
+                            {field.label}
+                          </Label>
+                          {canPickOriginFeat && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              aria-pressed={showOriginFeatCards}
+                              aria-label={
+                                showOriginFeatCards
+                                  ? 'Ocultar cards de talento de origem'
+                                  : 'Escolher talento de origem por cards'
+                              }
+                              className="h-6 px-2 text-xs text-primary"
+                              onClick={() => setShowOriginFeatCards((prev) => !prev)}
+                            >
+                              <Layers className="mr-1 h-3.5 w-3.5" />
+                              {showOriginFeatCards ? 'Usar apenas lista' : 'Escolher por cards'}
+                            </Button>
+                          )}
+                        </div>
+                        {showOriginFeatCards && canPickOriginFeat && (
+                          <div
+                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                            role="group"
+                            aria-label="Escolher talento de origem por card"
+                          >
+                            {featOptions.map((opt) => {
+                              const info = TALENTOS_ORIGEM_DETALHES[opt]
+                              if (!info) return null
+                              const isSelected = currentVal === opt
+                              return (
+                                <ItemMagiaCard
+                                  key={opt}
+                                  compact
+                                  selected={isSelected}
+                                  kind="ITEM"
+                                  name={info.nome}
+                                  illustration="anel"
+                                  damage={info.repetivel ? 'Repetível' : 'Origem'}
+                                  badgeLabel="Talento"
+                                  subtitle="Talento de Origem · PHB 2024"
+                                  description={info.resumo}
+                                  onCardClick={() => !disabled && setField('originFeat', opt)}
+                                  footer={
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      disabled={disabled}
+                                      variant={isSelected ? 'default' : 'outline'}
+                                      className="ml-auto h-7 px-2.5 text-xs"
+                                      onClick={() => setField('originFeat', opt)}
+                                    >
+                                      {isSelected ? (
+                                        <>
+                                          <Check className="mr-1 h-3.5 w-3.5" />
+                                          Selecionada
+                                        </>
+                                      ) : (
+                                        'Escolher'
+                                      )}
+                                    </Button>
+                                  }
+                                />
+                              )
+                            })}
+                          </div>
+                        )}
                         <select
                           id="field-originFeat"
                           disabled={disabled || (!bgInfo && !isHumano) || lockedByBackground}
@@ -2322,12 +2437,13 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                                 type="button"
                                 size="sm"
                                 variant="ghost"
-                                aria-label="Escolher subclasse por cards"
+                                aria-pressed={showSubclassCards}
+                                aria-label={showSubclassCards ? 'Ocultar cards de subclasse' : 'Escolher subclasse por cards'}
                                 className="h-6 px-2 text-xs text-primary"
                                 onClick={() => setShowSubclassCards((prev) => !prev)}
                               >
                                 <Layers className="mr-1 h-3.5 w-3.5" />
-                                {showSubclassCards ? 'Ocultar cards' : 'Escolher por cards'}
+                                {showSubclassCards ? 'Usar apenas lista' : 'Escolher por cards'}
                               </Button>
                               <Button
                                 type="button"
@@ -2348,6 +2464,53 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                             </div>
                           )}
                         </div>
+                        {showSubclassCards && selectedClass && options.length > 0 && (
+                          <div
+                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                            role="group"
+                            aria-label={`Escolher subclasse de ${selectedClass} por card`}
+                          >
+                            {options.map((sub) => {
+                              const subInfo = SUBCLASSES_DETALHES[sub]
+                              if (!subInfo) return null
+                              const isSelected = currentVal === sub
+                              return (
+                                <ItemMagiaCard
+                                  key={sub}
+                                  compact
+                                  selected={isSelected}
+                                  kind="MAGIA"
+                                  name={subInfo.nome}
+                                  illustration={classArt}
+                                  damage={`Nv ${subInfo.nivelDesbloqueio}+`}
+                                  badgeLabel="Desbloqueio"
+                                  subtitle={`${subInfo.classe} · ${subInfo.papel}`}
+                                  description={subInfo.resumo}
+                                  onCardClick={() => !disabled && setField('subclass', sub)}
+                                  footer={
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      disabled={disabled}
+                                      variant={isSelected ? 'default' : 'outline'}
+                                      className="ml-auto h-7 px-2.5 text-xs"
+                                      onClick={() => setField('subclass', sub)}
+                                    >
+                                      {isSelected ? (
+                                        <>
+                                          <Check className="mr-1 h-3.5 w-3.5" />
+                                          Selecionada
+                                        </>
+                                      ) : (
+                                        'Escolher'
+                                      )}
+                                    </Button>
+                                  }
+                                />
+                              )
+                            })}
+                          </div>
+                        )}
                         <select
                           id="field-subclass"
                           disabled={disabled || !selectedClass}
@@ -2371,34 +2534,6 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                           <p className="text-[11px] text-muted-foreground">
                             Selecione a classe acima para visualizar e escolher a subclasse.
                           </p>
-                        )}
-                        {showSubclassCards && selectedClass && options.length > 0 && (
-                          <div
-                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
-                            role="group"
-                            aria-label={`Escolher subclasse de ${selectedClass} por card`}
-                          >
-                            {options.map((sub) => {
-                              const subInfo = SUBCLASSES_DETALHES[sub]
-                              if (!subInfo) return null
-                              const isSelected = currentVal === sub
-                              return (
-                                <ItemMagiaCard
-                                  key={sub}
-                                  compact
-                                  selected={isSelected}
-                                  kind="MAGIA"
-                                  name={subInfo.nome}
-                                  illustration={classArt}
-                                  damage={`Nv ${subInfo.nivelDesbloqueio}+`}
-                                  badgeLabel="Desbloqueio"
-                                  subtitle={`${subInfo.classe} · ${subInfo.papel}`}
-                                  description={subInfo.resumo}
-                                  onCardClick={() => setField('subclass', sub)}
-                                />
-                              )
-                            })}
-                          </div>
                         )}
                         {details && (
                           <div className="flex flex-col gap-2.5 rounded-xl border border-primary/25 bg-primary/5 p-3 text-xs">
@@ -2484,6 +2619,18 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                             <Sparkles className="h-3.5 w-3.5 text-violet-500" />
                             {field.label} ({spellList.length})
                           </Label>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            aria-pressed={showSpellCatalogCards}
+                            aria-label={showSpellCatalogCards ? 'Ocultar cards de magias do compêndio' : 'Escolher magias por cards'}
+                            className="h-6 px-2 text-xs text-primary"
+                            onClick={() => setShowSpellCatalogCards((prev) => !prev)}
+                          >
+                            <Layers className="mr-1 h-3.5 w-3.5" />
+                            {showSpellCatalogCards ? 'Ocultar cards do compêndio' : 'Escolher por cards'}
+                          </Button>
                         </div>
 
                         {spellProg.casterType !== 'none' && (
@@ -2551,6 +2698,63 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                         </div>
 
                         <input id="field-spells" type="hidden" value={values.spells ?? ''} />
+
+                        {showSpellCatalogCards && filteredSpells.length > 0 && (
+                          <div className="flex flex-col gap-2 rounded-xl border border-violet-500/20 bg-violet-500/5 p-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Compêndio de Magias (clique para adicionar)
+                              </span>
+                              {filteredSpells.length > 6 && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-6 px-2 text-xs text-primary"
+                                  onClick={() => setShowMoreSpells((prev) => !prev)}
+                                >
+                                  {showMoreSpells ? 'Mostrar menos' : `Ver mais (${Math.min(filteredSpells.length, 18)})`}
+                                </Button>
+                              )}
+                            </div>
+                            <div
+                              className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                              role="group"
+                              aria-label="Escolher magias do compêndio por card"
+                            >
+                              {filteredSpells.slice(0, showMoreSpells ? 18 : 6).map((mg) => {
+                                const det = MAGIAS_DETALHES[mg.nome]
+                                const isAdded = spellList.some((s) => s.toLowerCase() === mg.nome.toLowerCase())
+                                return (
+                                  <ItemMagiaCard
+                                    key={`catalog-spell-${mg.nome}`}
+                                    compact
+                                    selected={isAdded}
+                                    kind="MAGIA"
+                                    name={mg.nome}
+                                    level={mg.nivel}
+                                    damage={det?.danoOuCura ?? null}
+                                    subtitle={`${mg.nivel === 0 ? 'Truque' : `${mg.nivel}º Círculo`} · ${mg.escola}`}
+                                    description={det?.descricao ?? [mg.tempo && `Tempo: ${mg.tempo}`, mg.alcance && `Alcance: ${mg.alcance}`].filter(Boolean).join(' · ')}
+                                    onCardClick={() => !disabled && addSpell(mg.nome)}
+                                    footer={
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        disabled={disabled}
+                                        variant={isAdded ? 'secondary' : 'outline'}
+                                        className="ml-auto h-7 px-2.5 text-xs"
+                                        onClick={() => addSpell(mg.nome)}
+                                      >
+                                        {isAdded ? '✓ Na ficha' : '+ Adicionar'}
+                                      </Button>
+                                    }
+                                  />
+                                )
+                              })}
+                            </div>
+                          </div>
+                        )}
 
                         {spellList.length === 0 ? (
                           <p className="text-xs text-muted-foreground">
@@ -3047,12 +3251,26 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                             <Backpack className="h-3.5 w-3.5 text-amber-500" />
                             {field.label} ({items.length})
                           </Label>
-                          {actionFlash === 'add-equipment' && lastAddedFeedback && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                              <Check className="h-3 w-3" />
-                              {lastAddedFeedback}
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1.5">
+                            {actionFlash === 'add-equipment' && lastAddedFeedback && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                <Check className="h-3 w-3" />
+                                {lastAddedFeedback}
+                              </span>
+                            )}
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              aria-pressed={showEquipmentCatalogCards}
+                              aria-label={showEquipmentCatalogCards ? 'Ocultar cards de equipamentos do compêndio' : 'Escolher equipamentos por cards'}
+                              className="h-6 px-2 text-xs text-primary"
+                              onClick={() => setShowEquipmentCatalogCards((prev) => !prev)}
+                            >
+                              <Layers className="mr-1 h-3.5 w-3.5" />
+                              {showEquipmentCatalogCards ? 'Ocultar cards do compêndio' : 'Escolher por cards'}
+                            </Button>
+                          </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Input
@@ -3082,6 +3300,61 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                           </select>
                         </div>
                         <input id="field-equipment" type="hidden" value={values.equipment ?? ''} />
+
+                        {showEquipmentCatalogCards && filteredItems.length > 0 && (
+                          <div className="flex flex-col gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Compêndio de Equipamentos (clique para adicionar)
+                              </span>
+                              {filteredItems.length > 6 && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-6 px-2 text-xs text-primary"
+                                  onClick={() => setShowMoreEquipment((prev) => !prev)}
+                                >
+                                  {showMoreEquipment ? 'Mostrar menos' : `Ver mais (${Math.min(filteredItems.length, 18)})`}
+                                </Button>
+                              )}
+                            </div>
+                            <div
+                              className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                              role="group"
+                              aria-label="Escolher equipamentos do compêndio por card"
+                            >
+                              {filteredItems.slice(0, showMoreEquipment ? 18 : 6).map((it) => {
+                                const isAdded = items.some((i) => i.toLowerCase() === it.nome.toLowerCase())
+                                return (
+                                  <ItemMagiaCard
+                                    key={`catalog-item-${it.nome}`}
+                                    compact
+                                    selected={isAdded}
+                                    kind="ITEM"
+                                    name={it.nome}
+                                    rarity={it.raridade ?? null}
+                                    subtitle={[it.tipo, it.raridade].filter(Boolean).join(' · ')}
+                                    description={it.detalhes ?? 'Item do compêndio.'}
+                                    onCardClick={() => !disabled && addItem(it.nome)}
+                                    footer={
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        disabled={disabled}
+                                        variant={isAdded ? 'secondary' : 'outline'}
+                                        className="ml-auto h-7 px-2.5 text-xs"
+                                        onClick={() => addItem(it.nome)}
+                                      >
+                                        {isAdded ? '✓ Na ficha' : '+ Adicionar'}
+                                      </Button>
+                                    }
+                                  />
+                                )
+                              })}
+                            </div>
+                          </div>
+                        )}
 
                         {selectedClassKits.length > 0 && (
                           <div className="flex flex-col gap-1.5 rounded-xl border border-amber-500/25 bg-amber-500/5 p-2.5">
