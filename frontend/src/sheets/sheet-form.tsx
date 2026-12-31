@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeftRight, Backpack, BookOpen, Calculator, Check, Dices, Footprints, Heart, Info, Languages, Layers, Minus, Plus, Shield, Sparkles, Star, Swords, Trash2, User, Wand2 } from 'lucide-react'
 import { ClassMiniDeck } from '@/components/class-mini-deck'
 import { ItemMagiaCard } from '@/components/item-magia-card'
@@ -46,6 +46,39 @@ const ABILITY_META: Record<string, { abbr: string; color: string }> = {
 }
 
 const ABILITY_KEYS = new Set(Object.keys(ABILITY_META))
+
+const PT_ABILITY_TO_KEY: Record<string, AbilityKey> = {
+  Força: 'strength',
+  Destreza: 'dexterity',
+  Constituição: 'constitution',
+  Inteligência: 'intelligence',
+  Sabedoria: 'wisdom',
+  Carisma: 'charisma',
+}
+
+function getRaceAbilityBonuses(raceName?: string): Partial<Record<AbilityKey, number>> {
+  if (!raceName) return {}
+  return RACAS_DETALHES[raceName]?.bonusAtributos ?? {}
+}
+
+function getBackgroundAbilityBonuses(bgName?: string): Partial<Record<AbilityKey, number>> {
+  if (!bgName) return {}
+  const bg = ANTECEDENTES_2024_DETALHES[bgName]
+  if (!bg) return {}
+  const result: Partial<Record<AbilityKey, number>> = {}
+  for (const attr of bg.atributos) {
+    const key = PT_ABILITY_TO_KEY[attr]
+    if (key) result[key] = (result[key] ?? 0) + 1
+  }
+  return result
+}
+
+function formatBonusSummary(bonuses: Partial<Record<AbilityKey, number>>): string {
+  return (Object.entries(bonuses) as Array<[AbilityKey, number]>)
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => `+${v} ${ABILITY_META[k]?.abbr ?? k}`)
+    .join(', ')
+}
 
 const MULTICLASS_OPTIONS = [
   'Bárbaro',
@@ -825,6 +858,12 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
     Array<{ key: AbilityKey; abbr: string; total: number; dice: number[]; droppedIndex: number }> | null
   >(null)
   const [swapSourceKey, setSwapSourceKey] = useState<AbilityKey | null>(null)
+  const appliedRaceBonusesRef = useRef<Partial<Record<AbilityKey, number>>>(
+    getRaceAbilityBonuses(toInputString(initialValues.species) || toInputString(initialValues.race)),
+  )
+  const appliedBgBonusesRef = useRef<Partial<Record<AbilityKey, number>>>(
+    getBackgroundAbilityBonuses(toInputString(initialValues.background)),
+  )
   const [values, setValues] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {}
     for (const section of template.fields.sections) {
@@ -835,7 +874,68 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
     return initial
   })
 
+  function applyBonusDelta(
+    next: Record<string, string>,
+    prevBonuses: Partial<Record<AbilityKey, number>>,
+    nextBonuses: Partial<Record<AbilityKey, number>>,
+  ): void {
+    if (isCoC) return
+    for (const key of Object.keys(ABILITY_META) as AbilityKey[]) {
+      const prevB = prevBonuses[key] ?? 0
+      const nextB = nextBonuses[key] ?? 0
+      if (prevB === nextB) continue
+      const raw = next[key]
+      if (raw === undefined || raw === '') continue
+      const num = Number(raw)
+      if (Number.isNaN(num)) continue
+      const updated = Math.max(1, Math.min(20, num - prevB + nextB))
+      next[key] = String(updated)
+    }
+  }
+
+  function hasFieldInTemplate(key: string): boolean {
+    return template.fields.sections.some((s) => s.fields.some((f) => f.key === key))
+  }
+
   function setField(key: string, value: string): void {
+    if (key === 'species' || key === 'race') {
+      const nextRaceBonuses = getRaceAbilityBonuses(value)
+      const prevRaceBonuses = appliedRaceBonusesRef.current
+      appliedRaceBonusesRef.current = nextRaceBonuses
+      setValues((prev) => {
+        const next: Record<string, string> = { ...prev, [key]: value }
+        applyBonusDelta(next, prevRaceBonuses, nextRaceBonuses)
+        if (value !== 'Humano') {
+          const bg = prev.background ? ANTECEDENTES_2024_DETALHES[prev.background] : undefined
+          if (bg) {
+            next.originFeat = bg.talentoOrigem
+          }
+        }
+        const raceDet = RACAS_DETALHES[value]
+        if (raceDet && hasFieldInTemplate('speed')) {
+          next.speed = raceDet.deslocamento
+        }
+        return applyDefenseFormulas(next)
+      })
+      return
+    }
+
+    if (key === 'background') {
+      const nextBgBonuses = getBackgroundAbilityBonuses(value)
+      const prevBgBonuses = appliedBgBonusesRef.current
+      appliedBgBonusesRef.current = nextBgBonuses
+      setValues((prev) => {
+        const next: Record<string, string> = { ...prev, [key]: value }
+        applyBonusDelta(next, prevBgBonuses, nextBgBonuses)
+        const bg = ANTECEDENTES_2024_DETALHES[value]
+        if (bg) {
+          next.originFeat = bg.talentoOrigem
+        }
+        return applyDefenseFormulas(next)
+      })
+      return
+    }
+
     setValues((prev) => {
       const next = { ...prev, [key]: value }
       if (key === 'class') {
@@ -846,26 +946,25 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
         if (prev.subclass && !validSubs.includes(prev.subclass)) {
           next.subclass = ''
         }
+        return applyDefenseFormulas(next)
       }
-      if (key === 'background') {
-        const bg = ANTECEDENTES_2024_DETALHES[value]
-        if (bg) {
-          next.originFeat = bg.talentoOrigem
-        }
-      }
-      if ((key === 'species' || key === 'race') && value !== 'Humano') {
-        const bg = prev.background ? ANTECEDENTES_2024_DETALHES[prev.background] : undefined
-        if (bg) {
-          next.originFeat = bg.talentoOrigem
-        }
-      }
-      if (key === 'level' && template.system !== 'Chamado de Cthulhu 7e') {
+      if (key === 'level' && !isCoC) {
         const prevLevel = Number(prev.level) || 1
         const nextLevel = Number(value) || 1
         const prevAutoProf = String(Math.ceil(prevLevel / 4) + 1)
         if (!prev.proficiencyBonus || prev.proficiencyBonus === prevAutoProf) {
           next.proficiencyBonus = String(Math.ceil(nextLevel / 4) + 1)
         }
+        return applyDefenseFormulas(next)
+      }
+      if (
+        key === 'subclass' ||
+        key === 'originFeat' ||
+        key === 'constitution' ||
+        key === 'dexterity' ||
+        key === 'wisdom'
+      ) {
+        return applyDefenseFormulas(next)
       }
       return next
     })
@@ -937,6 +1036,8 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
 
   function applyArquetipo(preset: ArquetipoPreset): void {
     if (!name.trim()) setName(preset.name)
+    appliedRaceBonusesRef.current = getRaceAbilityBonuses(preset.values.species || preset.values.race)
+    appliedBgBonusesRef.current = getBackgroundAbilityBonuses(preset.values.background)
     setValues((prev) => {
       const next = { ...prev }
       for (const [k, v] of Object.entries(preset.values)) {
@@ -980,17 +1081,28 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
   function applyStandardArray(): void {
     setRolledBreakdown(null)
     setActionFlash('standard-array')
-    setValues((prev) => ({
-      ...prev,
-      strength: '15',
-      dexterity: '14',
-      constitution: '13',
-      intelligence: '12',
-      wisdom: '10',
-      charisma: '8',
-      level: prev.level || '1',
-      proficiencyBonus: prev.proficiencyBonus || '2',
-    }))
+    setValues((prev) => {
+      const raceBonuses = getRaceAbilityBonuses(prev.species || prev.race)
+      const bgBonuses = getBackgroundAbilityBonuses(prev.background)
+      appliedRaceBonusesRef.current = raceBonuses
+      appliedBgBonusesRef.current = bgBonuses
+      const base: Record<AbilityKey, number> = {
+        strength: 15,
+        dexterity: 14,
+        constitution: 13,
+        intelligence: 12,
+        wisdom: 10,
+        charisma: 8,
+      }
+      const next = { ...prev }
+      for (const k of Object.keys(base) as AbilityKey[]) {
+        const total = Math.min(20, base[k] + (raceBonuses[k] ?? 0) + (bgBonuses[k] ?? 0))
+        next[k] = String(total)
+      }
+      next.level = prev.level || '1'
+      next.proficiencyBonus = prev.proficiencyBonus || '2'
+      return applyDefenseFormulas(next)
+    })
   }
 
   function rollAllAbilities(): void {
@@ -1007,11 +1119,16 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
     setActionFlash('roll-all')
     setRolledBreakdown(rolls)
     setValues((prev) => {
+      const raceBonuses = getRaceAbilityBonuses(prev.species || prev.race)
+      const bgBonuses = getBackgroundAbilityBonuses(prev.background)
+      appliedRaceBonusesRef.current = raceBonuses
+      appliedBgBonusesRef.current = bgBonuses
       const next = { ...prev }
       for (const r of rolls) {
-        next[r.key] = String(r.total)
+        const total = Math.min(20, r.total + (raceBonuses[r.key] ?? 0) + (bgBonuses[r.key] ?? 0))
+        next[r.key] = String(total)
       }
-      return next
+      return applyDefenseFormulas(next)
     })
   }
 
@@ -1616,6 +1733,9 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                     const abilityKey = field.key as AbilityKey
                     const isSwapSource = swapSourceKey === abilityKey
                     const isSwapTarget = Boolean(swapSourceKey) && swapSourceKey !== abilityKey
+                    const activeRaceName = values.species || values.race
+                    const raceBonusVal = !isCoC ? (getRaceAbilityBonuses(activeRaceName)[abilityKey] ?? 0) : 0
+                    const bgBonusVal = !isCoC ? (getBackgroundAbilityBonuses(values.background)[abilityKey] ?? 0) : 0
                     return (
                       <div
                         key={field.key}
@@ -1637,6 +1757,20 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                           {field.label}
                           {field.required && <span className="text-destructive"> *</span>}
                         </Label>
+                        {(raceBonusVal > 0 || bgBonusVal > 0) && (
+                          <div className="flex flex-wrap items-center justify-center gap-1">
+                            {raceBonusVal > 0 && (
+                              <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                                +{raceBonusVal} {activeRaceName}
+                              </span>
+                            )}
+                            {bgBonusVal > 0 && (
+                              <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                                +{bgBonusVal} {values.background}
+                              </span>
+                            )}
+                          </div>
+                        )}
                         <div
                           className={`flex h-12 items-center justify-center rounded-full border-2 border-primary/30 bg-primary/10 font-extrabold text-primary ${
                             isCoC ? 'min-w-[4.5rem] px-2 text-xs' : 'w-12 text-lg'
@@ -2076,6 +2210,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                               const info = RACAS_DETALHES[opt]
                               if (!info) return null
                               const isSelected = currentVal === opt
+                              const bonusText = formatBonusSummary(info.bonusAtributos)
                               return (
                                 <ItemMagiaCard
                                   key={opt}
@@ -2086,7 +2221,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                                   illustration={RACE_ILLUSTRATION_MAP[opt] ?? 'espada'}
                                   damage={info.deslocamento}
                                   badgeLabel="Desl."
-                                  subtitle={info.tamanho}
+                                  subtitle={bonusText ? `${info.tamanho} · ${bonusText}` : info.tamanho}
                                   description={info.resumo}
                                   onCardClick={() => !disabled && setField(field.key, opt)}
                                   footer={

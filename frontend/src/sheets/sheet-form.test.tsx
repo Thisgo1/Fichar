@@ -595,4 +595,64 @@ describe('SheetForm', () => {
     const equipCatalogGroup = screen.getByRole('group', { name: /Escolher equipamentos do compêndio por card/i })
     expect(equipCatalogGroup).toBeInTheDocument()
   })
+
+  it('soma e reverte automaticamente bônus de atributos ao selecionar raça e antecedente', async () => {
+    const fullTemplate = {
+      ...dnd5eTemplate,
+      fields: {
+        sections: [
+          {
+            key: 'identity',
+            label: 'Identidade',
+            fields: [
+              { key: 'species', label: 'Espécie', type: 'select' as const, required: true, options: ['Golias', 'Elfo'] },
+              { key: 'class', label: 'Classe', type: 'select' as const, required: true, options: ['Bárbaro'] },
+              { key: 'background', label: 'Origem / Antecedente', type: 'select' as const, options: ['Artesão'] },
+              { key: 'speed', label: 'Deslocamento', type: 'text' as const },
+            ],
+          },
+          {
+            key: 'abilities',
+            label: 'Atributos',
+            fields: [
+              { key: 'strength', label: 'Força', type: 'number' as const },
+              { key: 'dexterity', label: 'Destreza', type: 'number' as const },
+              { key: 'constitution', label: 'Constituição', type: 'number' as const },
+              { key: 'intelligence', label: 'Inteligência', type: 'number' as const },
+              { key: 'wisdom', label: 'Sabedoria', type: 'number' as const },
+              { key: 'charisma', label: 'Carisma', type: 'number' as const },
+            ],
+          },
+        ],
+      },
+    }
+
+    render(<SheetForm template={fullTemplate} onSubmit={vi.fn()} />)
+
+    // Aplica Standard Array (15, 14, 13, 12, 10, 8)
+    await userEvent.click(screen.getAllByRole('button', { name: /Standard Array/i })[0])
+    expect(screen.getByLabelText(/^Força/)).toHaveValue(15)
+    expect(screen.getByLabelText(/^Constituição/)).toHaveValue(13)
+
+    // Seleciona Golias (+2 FOR, +1 CON, 10,5m)
+    const speciesGroup = screen.getByRole('group', { name: /Escolher espécie por card/i })
+    await userEvent.click(within(speciesGroup).getByRole('button', { name: 'Golias' }))
+    expect(screen.getByLabelText(/^Força/)).toHaveValue(17)
+    expect(screen.getByLabelText(/^Constituição/)).toHaveValue(14)
+    expect(screen.getByLabelText(/^Deslocamento/)).toHaveValue('10,5m (35 pés)')
+
+    // Troca para Elfo (+2 DES, +1 SAB) -> reverte Golias e aplica Elfo
+    await userEvent.click(within(speciesGroup).getByRole('button', { name: 'Elfo' }))
+    expect(screen.getByLabelText(/^Força/)).toHaveValue(15)
+    expect(screen.getByLabelText(/^Constituição/)).toHaveValue(13)
+    expect(screen.getByLabelText(/^Destreza/)).toHaveValue(16)
+    expect(screen.getByLabelText(/^Sabedoria/)).toHaveValue(11)
+
+    // Seleciona Antecedente Artesão (+1 FOR, +1 DES, +1 INT)
+    const bgGroup = screen.getByRole('group', { name: /Escolher antecedente por card/i })
+    await userEvent.click(within(bgGroup).getByRole('button', { name: 'Artesão' }))
+    expect(screen.getByLabelText(/^Força/)).toHaveValue(16)
+    expect(screen.getByLabelText(/^Destreza/)).toHaveValue(17)
+    expect(screen.getByLabelText(/^Inteligência/)).toHaveValue(13)
+  })
 })

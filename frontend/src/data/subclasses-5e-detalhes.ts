@@ -13,12 +13,15 @@ export interface SubclasseDetalhes {
   habilidades: SubclasseHabilidade[]
 }
 
+export type AbilityBonusKey = 'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wisdom' | 'charisma'
+
 export interface RacaDetalhes {
   nome: string
   tamanho: string
   deslocamento: string
   resumo: string
   tracos: string[]
+  bonusAtributos: Partial<Record<AbilityBonusKey, number>>
 }
 
 export const RACAS_5E_LISTA = [
@@ -43,6 +46,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '9m (30 pés)',
     resumo: 'Portadores de uma centelha celestial, capazes de canalizar luz curativa ou radiância angelical.',
     tracos: ['Resistência Celestial (Necrótico e Radiante)', 'Visão no Escuro', 'Mãos Curativas', 'Revelação Celestial (Nv 3)'],
+    bonusAtributos: { charisma: 2, wisdom: 1 },
   },
   Anão: {
     nome: 'Anão',
@@ -50,6 +54,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '9m (30 pés)',
     resumo: 'Resilientes e forjados na pedra, com vigor lendário contra venenos e ferimentos.',
     tracos: ['Visão no Escuro (36m)', 'Resiliência Anã (Veneno)', 'Tenacidade Anã (+1 PV por nível)', 'Sentido de Pedra'],
+    bonusAtributos: { constitution: 2, wisdom: 1 },
   },
   Draconato: {
     nome: 'Draconato',
@@ -57,6 +62,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '9m (30 pés)',
     resumo: 'Descendentes de linhagens dracônicas com sopro elemental e resistência inata.',
     tracos: ['Ancestralidade Dracônica', 'Arma de Sopro', 'Resistência a Dano Elemental', 'Visão no Escuro', 'Voo Dracônico (Nv 5)'],
+    bonusAtributos: { strength: 2, charisma: 1 },
   },
   Elfo: {
     nome: 'Elfo',
@@ -64,6 +70,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '9m (30 pés)',
     resumo: 'Seres longevos de linhagem feérica, ágeis, perceptivos e ligados à magia.',
     tracos: ['Visão no Escuro', 'Linhagem Élfica (Drow, Alto Elfo ou Elfo da Floresta)', 'Ancestral Feérico', 'Sentidos Aguçados', 'Transe'],
+    bonusAtributos: { dexterity: 2, wisdom: 1 },
   },
   Gnomo: {
     nome: 'Gnomo',
@@ -71,6 +78,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '9m (30 pés)',
     resumo: 'Inventivos e curiosos, dotados de astúcia mental excepcional contra magias.',
     tracos: ['Visão no Escuro (18m)', 'Astúcia Gnômica (Vantagem em INT/SAB/CAR vs magia)', 'Linhagem Gnômica (Floresta ou Rocha)'],
+    bonusAtributos: { intelligence: 2, dexterity: 1 },
   },
   Golias: {
     nome: 'Golias',
@@ -78,6 +86,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '10,5m (35 pés)',
     resumo: 'Descendentes de gigantes, imponentes em força física e resistência elemental.',
     tracos: ['Ancestralidade Gigante (Nuvens, Fogo, Gelo, Colina, Pedra ou Tempestade)', 'Forma Grande (Nv 5)', 'Constituição Poderosa'],
+    bonusAtributos: { strength: 2, constitution: 1 },
   },
   Halfling: {
     nome: 'Halfling',
@@ -85,6 +94,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '9m (30 pés)',
     resumo: 'Pequenos, otimistas e surpreendentemente sortudos mesmo diante do maior perigo.',
     tracos: ['Sortudo (rerrola 1 natural)', 'Bravura (vantagem vs Amedrontado)', 'Agilidade Halfling', 'Furtividade Natural'],
+    bonusAtributos: { dexterity: 2, charisma: 1 },
   },
   Humano: {
     nome: 'Humano',
@@ -92,6 +102,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '9m (30 pés)',
     resumo: 'Versáteis e determinados, capazes de se adaptar rapidamente a qualquer caminho.',
     tracos: ['Engenhoso (Inspiração Heroica após Descanso Longo)', 'Habilidoso (1 perícia extra)', 'Versátil (1 Talento de Origem extra)'],
+    bonusAtributos: { strength: 1, dexterity: 1, constitution: 1, intelligence: 1, wisdom: 1, charisma: 1 },
   },
   'Meio-Elfo': {
     nome: 'Meio-Elfo',
@@ -99,6 +110,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '9m (30 pés)',
     resumo: 'Unem a adaptabilidade humana à graça feérica, destacando-se como diplomatas e viajantes.',
     tracos: ['Visão no Escuro (18m)', 'Ancestral Feérico', 'Versatilidade em Perícias (2 perícias extras)'],
+    bonusAtributos: { charisma: 2, dexterity: 1, constitution: 1 },
   },
   'Meio-Orc': {
     nome: 'Meio-Orc',
@@ -106,6 +118,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '9m (30 pés)',
     resumo: 'Guerreiros incansáveis que recusam cair mesmo quando levados ao limite.',
     tracos: ['Visão no Escuro (18m)', 'Ameaçador (Intimidação)', 'Resistência Implacável', 'Ataques Selvagens'],
+    bonusAtributos: { strength: 2, constitution: 1 },
   },
   Orc: {
     nome: 'Orc',
@@ -113,6 +126,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '9m (30 pés)',
     resumo: 'Ferozes e incansáveis, avançam com surtos de adrenalina e tenacidade implacável.',
     tracos: ['Surto de Adrenalina (Disparada como Ação Bônus + PV Temp)', 'Visão no Escuro (36m)', 'Resistência Implacável'],
+    bonusAtributos: { strength: 2, constitution: 1 },
   },
   Tiefling: {
     nome: 'Tiefling',
@@ -120,6 +134,7 @@ export const RACAS_DETALHES: Record<string, RacaDetalhes> = {
     deslocamento: '9m (30 pés)',
     resumo: 'Marcados por legados infernais, abissais ou ctônicos, canalizam magia inata e resistência.',
     tracos: ['Visão no Escuro (18m)', 'Legado Planar (Abissal, Ctônico ou Infernal)', 'Presença Sobrenatural (Taumaturgia)'],
+    bonusAtributos: { charisma: 2, intelligence: 1 },
   },
 }
 
