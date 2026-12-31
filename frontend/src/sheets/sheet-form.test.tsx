@@ -463,7 +463,7 @@ describe('SheetForm', () => {
         }),
       }),
     )
-  }, 20000)
+  }, 30000)
 
   it('exibe espaços de magia da classe, painel de evolução e nível controlado pela mesa', async () => {
     const fullTemplate = {

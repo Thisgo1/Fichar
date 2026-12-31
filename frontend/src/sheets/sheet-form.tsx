@@ -1549,9 +1549,9 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
           const isAbilities = section.key === 'abilities'
           const isDefense = section.key === 'defense'
           const colSpan =
-            isAbilities || section.key === 'gear'
+            isAbilities
               ? 'lg:col-span-7'
-              : isDefense || section.key === 'spells'
+              : isDefense
                 ? 'lg:col-span-5'
                 : 'lg:col-span-12'
 
@@ -2006,7 +2006,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
 
                         {showClassCards && (
                           <div
-                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]"
                             role="group"
                             aria-label="Escolher classe por card"
                           >
@@ -2202,7 +2202,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                         </div>
                         {showSpeciesCards && (
                           <div
-                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]"
                             role="group"
                             aria-label={`Escolher ${field.label.toLowerCase()} por card`}
                           >
@@ -2319,7 +2319,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                         </div>
                         {showBackgroundCards && (
                           <div
-                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]"
                             role="group"
                             aria-label="Escolher antecedente por card"
                           >
@@ -2441,7 +2441,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                         </div>
                         {showOriginFeatCards && canPickOriginFeat && (
                           <div
-                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]"
                             role="group"
                             aria-label="Escolher talento de origem por card"
                           >
@@ -2601,7 +2601,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                         </div>
                         {showSubclassCards && selectedClass && options.length > 0 && (
                           <div
-                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]"
                             role="group"
                             aria-label={`Escolher subclasse de ${selectedClass} por card`}
                           >
@@ -2853,7 +2853,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                               )}
                             </div>
                             <div
-                              className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                              className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]"
                               role="group"
                               aria-label="Escolher magias do compêndio por card"
                             >
@@ -3455,7 +3455,7 @@ export function SheetForm({ template, initialName = '', initialValues = {}, mesa
                               )}
                             </div>
                             <div
-                              className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                              className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]"
                               role="group"
                               aria-label="Escolher equipamentos do compêndio por card"
                             >
